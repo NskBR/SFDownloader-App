@@ -493,17 +493,11 @@ pub async fn resume_owned(
 
         // A restauração sempre ocorre pausada para que nenhum tráfego comece antes
         // de o controle da tarefa e os limites estarem registrados.
-        let guard = manager.entries().read().await;
-        if let Some(entry) = guard.get(&info_hash) {
-            let session_guard = manager.session().read().await;
-            if let Some(ref session) = *session_guard {
-                session
-                    .unpause(&entry.handle)
-                    .await
-                    .map_err(|error| format!("Falha ao retomar o torrent: {error}"))?;
-            }
-        }
-        drop(guard);
+        let handle = manager.entries().read().await.get(&info_hash)
+            .map(|entry| entry.handle.clone())
+            .ok_or_else(|| "Torrent não encontrado após restaurar.".to_string())?;
+        let session = manager.session().read().await.clone()
+            .ok_or_else(|| "Sessão de torrent não disponível.".to_string())?;
 
         if runtime.has(&task.id) {
             for _ in 0..50 {
@@ -516,14 +510,24 @@ pub async fn resume_owned(
 
         let control = TaskControl::new();
         control.set_speed_limit(task.speed_limit_download).await;
+        let connection = database.connect()?;
         runtime.register(task.id.clone(), control.clone())?;
 
-        let connection = database.connect()?;
-        let _ = downloads::update_progress(
+        if let Err(error) = session.unpause(&handle).await {
+            runtime.remove(&task.id);
+            return Err(format!("Falha ao retomar o torrent: {error}"));
+        }
+        let stats = handle.stats();
+        let status = if matches!(stats.state, librqbit::TorrentStatsState::Initializing { .. }) {
+            DownloadStatus::CheckingFiles
+        } else {
+            DownloadStatus::Downloading
+        };
+        if let Err(error) = downloads::update_progress(
             &connection,
             &crate::database::models::UpdateDownloadInput {
                 id: task.id.clone(),
-                status: crate::database::models::DownloadStatus::CheckingFiles,
+                status: status.clone(),
                 total_downloaded: task.total_downloaded,
                 speed_current: 0.0,
                 speed_average: task.speed_average,
@@ -532,7 +536,20 @@ pub async fn resume_owned(
                 upload_speed: None,
                 total_uploaded: None,
             },
-        );
+        ) {
+            let _ = session.pause(&handle).await;
+            runtime.remove(&task.id);
+            return Err(format!("Falha ao atualizar o estado do torrent: {error}"));
+        }
+        use tauri::Emitter;
+        let _ = app.emit("download-progress", serde_json::json!({
+            "id": task.id,
+            "downloaded": task.total_downloaded,
+            "total": task.file_size,
+            "speed": 0.0,
+            "status": status.as_str(),
+            "error": null
+        }));
 
         let database_clone = database.clone();
         let spawned_task = task.clone();
@@ -553,7 +570,10 @@ pub async fn resume_owned(
 
         let _ =
             windows::open_torrent_progress_window(app.clone(), info_hash, task.id.clone()).await;
-        return Ok(task);
+        // Return the current lifecycle state, not the paused snapshot read before resume.
+        return downloads::find(&connection, &task.id)
+            .map_err(|error| error.to_string())?
+            .ok_or_else(|| "Download não encontrado após retomar.".to_string());
     }
     if runtime.has(&task.id) {
         for _ in 0..50 {

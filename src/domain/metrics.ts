@@ -1,4 +1,5 @@
 export interface MetricsSnapshot {
+  speedMeasuredBytes?:number;
   totalBytes: number;
   completedBytes: number;
   cancelledBytes: number;

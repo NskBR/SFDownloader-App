@@ -646,7 +646,14 @@ impl ManagedTorrent {
         // if paused, need to update chunk tracker
 
         let mut g = self.locked.write();
+        let paused = g.paused;
         match &mut g.state {
+            ManagedTorrentState::Initializing(init) if paused => {
+                // A deferred check has no running worker. Keep file selection
+                // editable without starting I/O; an active check owns another Arc.
+                let init = Arc::get_mut(init).context("can't update a running integrity check")?;
+                init.only_files = Some(only_files.iter().copied().collect());
+            }
             ManagedTorrentState::Initializing(_) => bail!("can't update initializing torrent"),
             ManagedTorrentState::Error(_) => {}
             ManagedTorrentState::None => {}

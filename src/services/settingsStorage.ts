@@ -141,6 +141,7 @@ export function normalizeSettings(value: unknown, fallbackLanguage: AppSettings[
     maxParallelDownloads: numberFrom(value.maxParallelDownloads, base.maxParallelDownloads, 1, 50, true),
     speedLimitDownloadMbps: numberFrom(value.speedLimitDownloadMbps, base.speedLimitDownloadMbps, 0, 16_384),
     theme: valueFrom(value.theme, themes, base.theme),
+    interfaceStyle:valueFrom(value.interfaceStyle,["default","classic98"],"default"),
     fontFamily: typeof value.fontFamily === "string" && /^custom:[a-f0-9]{64}$/.test(value.fontFamily)
       ? value.fontFamily as AppFont : valueFrom(value.fontFamily, appFontIds, base.fontFamily),
     testTheme: {
@@ -232,6 +233,7 @@ export function syncExtensionTheme(settings: AppSettings): void {
         : `linear-gradient(${gradient.angle}deg, ${stops})`;
     }
 
+    if(settings.interfaceStyle==="classic98"){accent="#000080";bg="#c0c0c0";}
     void invoke("update_extension_theme", { accent, bg, language: settings.language }).catch(() => {});
   } catch {}
 }

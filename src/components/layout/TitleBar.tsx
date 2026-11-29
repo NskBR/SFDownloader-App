@@ -224,7 +224,7 @@ export function TitleBar({
                 <circle cx="50" cy="50" r="46" className="update-ring-track" />
                 <circle cx="50" cy="50" r="46" pathLength="100" className="update-ring-progress" strokeDasharray="24 100" />
               </svg>
-              <img src={logo} alt="" draggable={false} />
+              <img src={logo} data-app-logo="true" alt="" draggable={false} />
             </div>
             <h2>{updateProgress.status === "failed" ? "Não foi possível atualizar" : updateProgress.status === "cancelling" ? "Cancelando…" : "Preparando atualização…"}</h2>
             <p role="status">{updateProgress.status === "failed" ? updateProgress.message : "Verificando o instalador e salvando seus downloads."}</p>
@@ -234,7 +234,7 @@ export function TitleBar({
         </div>, document.body)}
       <div className="titlebar-side" data-tauri-drag-region>
         {appleControls && windowControls}
-        {showBrandInTitleBar && <img className="titlebar-brand-logo" src={logo} alt="SF Downloader" draggable={false}/>}
+        {showBrandInTitleBar && <img className="titlebar-brand-logo" src={logo} data-app-logo="true" alt="SF Downloader" draggable={false}/>}
         {navigation}
         {!navigation && updateControls}
       </div>

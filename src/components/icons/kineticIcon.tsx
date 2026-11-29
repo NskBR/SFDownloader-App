@@ -1,3 +1,4 @@
+import {Retro98Icon} from "./retro98";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import type { LucideProps } from "lucide-react";
@@ -38,6 +39,7 @@ export function kineticIcon(Icon: typeof Settings, name: string) {
     }, []);
     const iconStyle=useSyncExternalStore(subscribe,()=>document.documentElement.dataset.iconStyle ?? "filled");
     const OldIcon=Classic[name as keyof typeof Classic] as React.ComponentType<LucideProps>;
+    if(iconStyle==="retro98")return <Retro98Icon name={name} size={size} className={className} style={style} aria-label={label}/>;
     if(iconStyle==="classic" && OldIcon)return <OldIcon size={size} className={className} style={style} color={color} aria-label={label}/>;
     const iconProps: ComponentProps<typeof Settings> = {
       variant: "filled", trigger: "manual", active, size, css:false,

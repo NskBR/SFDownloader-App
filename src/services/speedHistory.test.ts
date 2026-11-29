@@ -34,3 +34,12 @@ it('averages measured percentage buckets with equal weight per download and pres
  const b=comparisonSpeedSamples([{time:900000,speed:40,progress:0},{time:902000,speed:100,progress:50}]);
  expect(averageProgressSpeeds([a,b])).toEqual([{progress:0,speed:30,segment:0},{progress:50,speed:80,segment:0}]);
 });
+
+it('groups hundreds of MP3 downloads into one equally weighted curve and keeps individual mode',async()=>{
+ const {groupSpeedSeries}=await import('./speedHistory');
+ const rows=Array.from({length:500},(_,i)=>({id:String(i),fileName:`Song ${i}.${i%2?'MP3':'mp3'}`,points:[{time:1000,speed:i+1,progress:25}]}));
+ const grouped=groupSpeedSeries(rows,new Map(),true);
+ expect(grouped).toHaveLength(1);expect(grouped[0].label).toBe('MP3 (500)');expect(grouped[0].points[0].speed).toBe(250.5);
+ expect(groupSpeedSeries(rows,new Map(),false)).toHaveLength(500);
+ expect(groupSpeedSeries([{id:'torrent',fileName:'folder',downloadType:'torrent',points:rows[0].points}],new Map(),true)[0].label).toBe('TORRENT (1)');
+});

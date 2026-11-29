@@ -69,6 +69,7 @@ export const defaultTestTheme: TestThemeSettings = {
 };
 
 export interface AppSettings {
+  interfaceStyle?: "default" | "classic98";
   localThemeId?:string;
   themeWallpapers:Record<string,string>;
   rootDownloadFolder: string;
@@ -121,6 +122,7 @@ export interface AppSettings {
 }
 
 export const defaultSettings: AppSettings = {
+  interfaceStyle:"default",
   windowBorder:{...defaultWindowBorder},
   navigationPosition:"left", navigationLabels:true, iconStyle:"filled",
   accentRgbConfig: {...defaultRgbConfig,colors:[...defaultRgbConfig.colors]},

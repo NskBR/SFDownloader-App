@@ -18,3 +18,5 @@ Per-torrent upload limits can be changed live and retained through pause/resume.
 - On verification completion, honor the latest pause/resume intent and create a peer stream when resuming an initially paused check. Regression tests gate initialization to reproduce a resume during verification.
 
 - Peer snapshots expose progress from the advertised bitfield, excluding padding bits. Encryption remains unknown because the engine provides no negotiated encryption status.
+
+- Storage exposes per-file payload flushing. SFDownloader uses bounded writeback batches to wait for disk completion instead of continuously accumulating cached torrent writes; pause drains the remaining batch.

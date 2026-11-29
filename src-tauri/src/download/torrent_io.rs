@@ -5,14 +5,28 @@ use librqbit::storage::{
 };
 use librqbit::{ManagedTorrentShared, TorrentMetadata};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, BTreeSet},
     io::IoSlice,
+    time::{Duration, Instant},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex, OnceLock, Weak,
     },
 };
+// Bound dirty payload accepted by this torrent before waiting for the disk.
+// This is application-level backpressure, not a change to Windows cache policy.
+const WRITEBACK_BYTES: usize = 8 * 1024 * 1024;
+const WRITEBACK_INTERVAL: Duration = Duration::from_secs(2);
+struct Writeback {
+    pending: usize,
+    files: BTreeSet<usize>,
+    last_flush: Instant,
+}
+impl Default for Writeback {
+    fn default() -> Self { Self { pending: 0, files: BTreeSet::new(), last_flush: Instant::now() } }
+}
+
 #[derive(Default)]
 struct Counters {
     read: AtomicU64,
@@ -49,6 +63,7 @@ impl StorageFactory for MeteredStorageFactory {
         Ok(MeteredStorage {
             inner: Box::new(inner),
             counters,
+            writeback: Arc::default(),
             output_dir: self.output_dir.clone(),
             paths: Vec::new(),
             sparse: Arc::new(Vec::new()),
@@ -62,11 +77,32 @@ impl StorageFactory for MeteredStorageFactory {
 pub struct MeteredStorage {
     inner: Box<dyn TorrentStorage>,
     counters: Arc<Counters>,
+    writeback: Arc<Mutex<Writeback>>,
     output_dir: PathBuf,
     paths: Vec<PathBuf>,
     sparse: Arc<Vec<Option<super::torrent_sparse::SparseMap>>>,
     modified: Arc<Vec<AtomicBool>>,
 }
+impl MeteredStorage {
+    fn flush_pending(&self, writeback: &mut Writeback) -> anyhow::Result<()> {
+        if writeback.pending == 0 { return Ok(()); }
+        for &file in &writeback.files { self.inner.flush_file(file)?; }
+        writeback.pending = 0;
+        writeback.files.clear();
+        writeback.last_flush = Instant::now();
+        Ok(())
+    }
+    fn record_write(&self, writeback: &mut Writeback, file: usize, bytes: usize) -> anyhow::Result<()> {
+        if bytes == 0 { return Ok(()); }
+        writeback.pending = writeback.pending.saturating_add(bytes);
+        writeback.files.insert(file);
+        if writeback.pending >= WRITEBACK_BYTES || writeback.last_flush.elapsed() >= WRITEBACK_INTERVAL {
+            self.flush_pending(writeback)?;
+        }
+        Ok(())
+    }
+}
+
 impl TorrentStorage for MeteredStorage {
     fn init(
         &mut self,
@@ -109,6 +145,7 @@ impl TorrentStorage for MeteredStorage {
         Ok(())
     }
     fn pwrite_all(&self, file_id: usize, offset: u64, buf: &[u8]) -> anyhow::Result<()> {
+        let mut writeback = self.writeback.lock().map_err(|_| anyhow::anyhow!("torrent writeback lock failed"))?;
         if let Some(flag) = self.modified.get(file_id) {
             flag.store(true, Ordering::Release);
         }
@@ -116,6 +153,7 @@ impl TorrentStorage for MeteredStorage {
         self.counters
             .written
             .fetch_add(buf.len() as u64, Ordering::Relaxed);
+        self.record_write(&mut writeback, file_id, buf.len())?;
         Ok(())
     }
     fn pwrite_all_vectored(
@@ -124,6 +162,7 @@ impl TorrentStorage for MeteredStorage {
         offset: u64,
         bufs: [IoSlice<'_>; 2],
     ) -> anyhow::Result<usize> {
+        let mut writeback = self.writeback.lock().map_err(|_| anyhow::anyhow!("torrent writeback lock failed"))?;
         if let Some(flag) = self.modified.get(file_id) {
             flag.store(true, Ordering::Release);
         }
@@ -134,6 +173,7 @@ impl TorrentStorage for MeteredStorage {
         self.counters
             .written
             .fetch_add(size as u64, Ordering::Relaxed);
+        self.record_write(&mut writeback, file_id, size)?;
         Ok(size)
     }
     fn remove_file(&self, file_id: usize, filename: &Path) -> anyhow::Result<()> {
@@ -156,9 +196,12 @@ impl TorrentStorage for MeteredStorage {
         self.inner.ensure_file_length(file_id, length)
     }
     fn take(&self) -> anyhow::Result<Box<dyn TorrentStorage>> {
+        let mut writeback = self.writeback.lock().map_err(|_| anyhow::anyhow!("torrent writeback lock failed"))?;
+        self.flush_pending(&mut writeback)?;
         Ok(Box::new(Self {
             inner: self.inner.take()?,
             counters: self.counters.clone(),
+            writeback: self.writeback.clone(),
             output_dir: self.output_dir.clone(),
             paths: self.paths.clone(),
             sparse: self.sparse.clone(),
@@ -212,12 +255,56 @@ mod tests {
         MeteredStorage {
             inner: Box::new(Memory(Mutex::new(vec![]))),
             counters: Arc::default(),
+            writeback: Arc::default(),
             output_dir: PathBuf::new(),
             paths: Vec::new(),
             sparse: Arc::new(Vec::new()),
             modified: Arc::new(Vec::new()),
         }
     }
+    struct FlushTracked {
+        inner: Box<dyn TorrentStorage>,
+        flushed: Arc<Mutex<Vec<usize>>>,
+        fail: Arc<AtomicBool>,
+    }
+    impl TorrentStorage for FlushTracked {
+        fn init(&mut self, s: &ManagedTorrentShared, m: &TorrentMetadata) -> anyhow::Result<()> { self.inner.init(s,m) }
+        fn pread_exact(&self,id:usize,o:u64,b:&mut[u8])->anyhow::Result<()> {self.inner.pread_exact(id,o,b)}
+        fn pwrite_all(&self,id:usize,o:u64,b:&[u8])->anyhow::Result<()> {self.inner.pwrite_all(id,o,b)}
+        fn flush_file(&self,id:usize)->anyhow::Result<()> {
+            if self.fail.load(Ordering::Relaxed) { anyhow::bail!("simulated flush error"); }
+            self.flushed.lock().unwrap().push(id); Ok(())
+        }
+        fn ensure_file_length(&self,id:usize,n:u64)->anyhow::Result<()> {self.inner.ensure_file_length(id,n)}
+        fn remove_file(&self,id:usize,p:&Path)->anyhow::Result<()> {self.inner.remove_file(id,p)}
+        fn remove_directory_if_empty(&self,p:&Path)->anyhow::Result<()> {self.inner.remove_directory_if_empty(p)}
+        fn take(&self)->anyhow::Result<Box<dyn TorrentStorage>> {Ok(Box::new(Self {inner:self.inner.take()?,flushed:self.flushed.clone(),fail:self.fail.clone()}))}
+    }
+    fn tracked() -> (MeteredStorage, Arc<Mutex<Vec<usize>>>, Arc<AtomicBool>) {
+        let mut s=storage();let flushed=Arc::new(Mutex::new(Vec::new()));let fail=Arc::new(AtomicBool::new(false));
+        s.inner=Box::new(FlushTracked{inner:Box::new(Memory(Mutex::new(vec![]))),flushed:flushed.clone(),fail:fail.clone()});
+        (s,flushed,fail)
+    }
+    #[test]
+    fn writeback_flushes_all_touched_files_at_bounded_batch_size() {
+        let(s,flushed,_)=tracked();let half=vec![1;WRITEBACK_BYTES/2];
+        s.pwrite_all(1,0,&half).unwrap();assert!(flushed.lock().unwrap().is_empty());
+        s.pwrite_all(2,0,&half).unwrap();
+        assert_eq!(*flushed.lock().unwrap(),vec![1,2]);assert_eq!(s.writeback.lock().unwrap().pending,0);
+        assert_eq!(s.counters.written.load(Ordering::Relaxed),WRITEBACK_BYTES as u64);
+    }
+    #[test]
+    fn writeback_flushes_slow_streams_and_before_pause_without_losing_errors() {
+        let(s,flushed,fail)=tracked();
+        s.writeback.lock().unwrap().last_flush=Instant::now()-Duration::from_secs(3);
+        s.pwrite_all_vectored(3,0,[IoSlice::new(b"ab"),IoSlice::new(b"c")]).unwrap();assert_eq!(*flushed.lock().unwrap(),vec![3]);
+        s.pwrite_all(4,0,b"def").unwrap();fail.store(true,Ordering::Relaxed);
+        assert!(s.take().is_err());assert_eq!(s.writeback.lock().unwrap().pending,3);
+        fail.store(false,Ordering::Relaxed);let moved=s.take().unwrap();
+        assert_eq!(*flushed.lock().unwrap(),vec![3,4]);assert_eq!(s.writeback.lock().unwrap().pending,0);
+        moved.pwrite_all(5,0,b"x").unwrap();moved.take().unwrap();assert_eq!(*flushed.lock().unwrap(),vec![3,4,5]);
+    }
+
     #[test]
     fn only_successful_io_counts_and_preallocation_is_not_a_write() {
         let s = storage();

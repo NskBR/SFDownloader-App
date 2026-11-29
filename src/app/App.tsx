@@ -71,18 +71,21 @@ export function App() {
   useEffect(()=>{document.documentElement.lang=settings.language},[settings.language]);
   useEffect(()=>{
     applyThemeSettings(settings);
-  },[settings.scrollbarStyle,settings.windowControlsStyle,settings.windowBorder,settings.accentColor, settings.appColor, settings.interfaceGradient, settings.testTheme, settings.gameTheme, settings.sidebarAnimation, settings.navigationPosition,settings.navigationLabels,settings.iconStyle,settings.rgbConfig,settings.accentRgbConfig]);
-  useEffect(() => applyFontSettings(settings.fontFamily), [settings.fontFamily]);
+  },[settings.interfaceStyle,settings.scrollbarStyle,settings.windowControlsStyle,settings.windowBorder,settings.accentColor, settings.appColor, settings.interfaceGradient, settings.testTheme, settings.gameTheme, settings.sidebarAnimation, settings.navigationPosition,settings.navigationLabels,settings.iconStyle,settings.rgbConfig,settings.accentRgbConfig]);
+  useEffect(() => applyFontSettings(settings.interfaceStyle==="classic98"?"tahoma":settings.fontFamily), [settings.fontFamily,settings.interfaceStyle]);
   useEffect(() => {
     void invoke("cache_theme_settings", { themeSettings: settings }).catch(console.error);
   }, [settings]);
   useEffect(() => {
     let disposed = false;
     const acceptCompletion = completionSoundGate();
+    const speedMetadata=new Map<string,{fileName:string;downloadType?:string}>();
+    void downloadService.listDownloads().then(tasks=>{if(!disposed)tasks.forEach(task=>speedMetadata.set(task.id,task));}).catch(()=>{});
+    const createdMetadata=listen<import("../domain/download").DownloadTask>("download-created",({payload})=>{speedMetadata.set(payload.id,payload);});
     const flush=()=>{void flushSpeedHistory().catch(error=>console.error("[METRICS] Falha ao salvar velocidades:",error));};window.addEventListener('pagehide',flush);
     const saveTimer=window.setInterval(flush,10000);
     const listener = listen<DownloadProgress>("download-progress", ({ payload }) => {
-      if(!disposed)recordSpeed(payload);
+      if(!disposed)recordSpeed(payload,Date.now(),speedMetadata.get(payload.id));
       if (!acceptCompletion(payload) || !currentSettings.current.playSoundOnComplete) return;
       if (disposed) return;
       void invoke("play_completion_sound",{soundId:currentSettings.current.completionSound??"default"}).catch((error) => {
@@ -92,6 +95,7 @@ export function App() {
     return () => {
       disposed = true;
       window.removeEventListener('pagehide',flush);window.clearInterval(saveTimer);flush();
+      void createdMetadata.then(unlisten=>unlisten());
       void listener.then((unlisten) => unlisten());
     };
   }, []);

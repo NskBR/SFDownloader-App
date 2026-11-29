@@ -245,6 +245,10 @@ pub struct AddTorrentOptions {
     /// Start in paused state.
     #[serde(default)]
     pub paused: bool,
+    /// When paused, defer the initial integrity check until explicitly unpaused.
+    /// Metadata and the handle remain available without reading torrent payloads.
+    #[serde(default)]
+    pub defer_initial_check: bool,
     /// A regex to only download files matching it.
     pub only_files_regex: Option<String>,
     /// An explicit list of file IDs to download.
@@ -1397,9 +1401,11 @@ impl Session {
 
         let _e = managed_torrent.shared.span.clone().entered();
 
-        managed_torrent
-            .start(peer_rx, opts.paused)
-            .context("error starting torrent")?;
+        if !(opts.paused && opts.defer_initial_check) {
+            managed_torrent
+                .start(peer_rx, opts.paused)
+                .context("error starting torrent")?;
+        }
 
         if let Some(name) = metadata.info.name() {
             info!(?name, "added torrent");

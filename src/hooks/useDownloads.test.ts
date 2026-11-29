@@ -109,7 +109,7 @@ describe("useDownloads", () => {
   it("updates local state after pause and resume controls", async () => {
     listDownloads.mockResolvedValue([task()]);
     pauseDownload.mockResolvedValue(true);
-    resumeDownload.mockResolvedValue(undefined);
+    resumeDownload.mockResolvedValue(task());
     const { result } = renderHook(() => useDownloads(defaultSettings));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -117,5 +117,31 @@ describe("useDownloads", () => {
     expect(result.current.downloads[0].status).toBe("paused");
     await act(async () => result.current.resume("download-1"));
     expect(result.current.downloads[0].status).toBe("downloading");
+  });
+
+  it("keeps a restored torrent paused until resume and then shows checking", async () => {
+    const paused = task({ downloadType: "torrent", status: "paused", speedCurrent: 0 });
+    listDownloads.mockResolvedValue([paused]);
+    resumeDownload.mockResolvedValue({ ...paused, status: "checking_files" });
+    const { result } = renderHook(() => useDownloads(defaultSettings));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.downloads[0].status).toBe("paused");
+    expect(resumeDownload).not.toHaveBeenCalled();
+    act(() => listeners.get("download-progress")?.({ payload: { id: paused.id, downloaded: 20, total: 100, speed: 0, status: "paused" } }));
+    await act(async () => result.current.resume(paused.id));
+    expect(result.current.downloads[0].status).toBe("checking_files");
+  });
+
+  it("preserves verification events that arrive before the resume response", async () => {
+    const paused = task({ downloadType: "torrent", status: "paused" });
+    listDownloads.mockResolvedValue([paused]);
+    resumeDownload.mockImplementation(async () => {
+      listeners.get("download-progress")?.({ payload: { id: paused.id, downloaded: 20, total: 100, speed: 0, status: "checking_files" } });
+      return paused;
+    });
+    const { result } = renderHook(() => useDownloads(defaultSettings));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => result.current.resume(paused.id));
+    expect(result.current.downloads[0].status).toBe("checking_files");
   });
 });

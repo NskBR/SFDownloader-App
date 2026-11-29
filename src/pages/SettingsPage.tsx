@@ -1,3 +1,4 @@
+import {SpecialThemesCard} from "../components/settings/SpecialThemesCard";
 import {CompletionSoundDialog} from "../components/settings/CompletionSoundDialog";
 import {PersonalizationPanel} from "../components/settings/PersonalizationPanel";
 import {ScrollbarPicker} from "../components/settings/ScrollbarPicker";
@@ -636,8 +637,8 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
 
               <div className="cfg-card-content">
                 <div className="cfg-themes-grid" id="app-theme-gallery">
-                  {settingsThemePresets.filter((theme, index) => themesExpanded || index < 6 || theme.id === selectedThemeId).map((theme) => {
-                    const isSelected = !draft.localThemeId && draft.gameTheme === "none" && !draft.testTheme.enabled && selectedThemeId === theme.id;
+                  {settingsThemePresets.filter((theme, index) => themesExpanded || index < 5 || (draft.interfaceStyle!=="classic98" && theme.id === selectedThemeId)).map((theme) => {
+                    const isSelected = draft.interfaceStyle!=="classic98" && !draft.localThemeId && draft.gameTheme === "none" && !draft.testTheme.enabled && selectedThemeId === theme.id;
 
                     return (
                       <div key={theme.id} className="cfg-theme-tile-wrapper"><button
@@ -650,6 +651,7 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                               appColor: "slate" as const,
                               accentColor: draft.defaultThemeInitialized ? draft.accentColor : "blue" as const,
                               defaultThemeInitialized: true,
+                              interfaceStyle:"default" as const,
                               gameTheme: "none" as const,
                               localThemeId:undefined, testTheme: { ...draft.testTheme, enabled: false },
                               interfaceGradient: { ...draft.interfaceGradient, enabled: false },
@@ -659,6 +661,7 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                           } else if (theme.isGradient && theme.stops) {
                             const next = {
                               ...draft,
+                              interfaceStyle:"default" as const,
                               gameTheme: "none" as const,
                               localThemeId:undefined, testTheme: { ...draft.testTheme, enabled: false },
                               interfaceGradient: {
@@ -721,10 +724,11 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                       </button>{(theme.id==='rgb-spectrum' || theme.id==='slate') && <button type="button" className="cfg-rgb-gear" aria-label={theme.id==='slate'?'Personalizar tema padrão':'Configurar tema RGB'} title={theme.id==='slate'?'Personalizar tema padrão':'Configurar RGB'} onClick={()=>theme.id==='slate'?setCustomizerModalOpen(true):setRgbDialogOpen(true)}><Settings2 size={15}/></button>}</div>
                     );
                   })}
+            <SpecialThemesCard value={draft.interfaceStyle} onPreview={interfaceStyle=>previewPersonalization({...draft,interfaceStyle})} onCancel={()=>previewPersonalization(draft)} onApply={interfaceStyle=>{const next={...draft,interfaceStyle};setDraft(next);onSave(next);}}/>
                 </div>
                 <button type="button" className="cfg-theme-gallery-toggle" aria-expanded={themesExpanded} aria-controls="app-theme-gallery" onClick={() => setThemesExpanded(expanded => !expanded)}>
                   <ChevronDown size={16} aria-hidden="true" />
-                  {themesExpanded ? "Recolher temas" : `Ver todos os ${settingsThemePresets.length} temas`}
+                  {themesExpanded ? "Recolher temas" : `Ver todos os ${settingsThemePresets.length+1} temas`}
                 </button>
               </div>
             </div>
@@ -777,11 +781,11 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
             </div>
 
             <GameThemesCard selected={draft.gameTheme} wallpapers={draft.themeWallpapers} onSelect={(gameTheme,wallpaperId) => {
-              const next = { ...draft, localThemeId:undefined, gameTheme, themeWallpapers:wallpaperId?{...draft.themeWallpapers,[gameTheme]:wallpaperId}:draft.themeWallpapers, testTheme: { ...draft.testTheme, enabled: false } };
+              const next = { ...draft, interfaceStyle:"default" as const, localThemeId:undefined, gameTheme, themeWallpapers:wallpaperId?{...draft.themeWallpapers,[gameTheme]:wallpaperId}:draft.themeWallpapers, testTheme: { ...draft.testTheme, enabled: false } };
               setDraft(next); void save(next);
             }} />
 
-            <LocalThemes selected={draft.localThemeId} onSelect={localThemeId=>{const next={...draft,localThemeId,gameTheme:"none" as const,testTheme:{...draft.testTheme,enabled:false}};setDraft(next);void save(next);}}/>
+            <LocalThemes selected={draft.localThemeId} onSelect={localThemeId=>{const next={...draft,interfaceStyle:"default" as const,localThemeId,gameTheme:"none" as const,testTheme:{...draft.testTheme,enabled:false}};setDraft(next);void save(next);}}/>
 
             <div className="cfg-card">
               <div className="cfg-card-header">

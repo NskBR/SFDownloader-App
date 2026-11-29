@@ -730,6 +730,7 @@ export function DownloadsPage({
                 item.status === "extracting";
               const isPaused = item.status === "paused";
               const isDownloading = item.status === "downloading";
+              const isChecking = item.status === "checking_files";
 
               const statusClass = item.status === "checking_files" ? "checking" : isDownloading
                 ? "downloading"
@@ -972,7 +973,7 @@ export function DownloadsPage({
                       </button>
                     )}
 
-                    {(isPaused || isFailed || isWaiting) && (
+                    {(isPaused || isFailed || (isWaiting && !isChecking)) && (
                       <button
                         className="card-action-btn"
                         title={t.downloads.resumeDownload}
@@ -985,7 +986,7 @@ export function DownloadsPage({
                       </button>
                     )}
 
-                    {isDownloading && (
+                    {(isDownloading || isChecking) && (
                       <button
                         className="card-action-btn"
                         title={t.downloads.pauseDownload}

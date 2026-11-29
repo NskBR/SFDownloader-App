@@ -58,6 +58,10 @@ impl FilesystemStorage {
 }
 
 impl TorrentStorage for FilesystemStorage {
+    fn flush_file(&self, file_id: usize) -> anyhow::Result<()> {
+        self.opened_files.get(file_id).context("no such file")?.lock_read()?.sync_data().context("flushing torrent payload")
+    }
+
     fn pread_exact(&self, file_id: usize, offset: u64, buf: &mut [u8]) -> anyhow::Result<()> {
         self.opened_files
             .get(file_id)

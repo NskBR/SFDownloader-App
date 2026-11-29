@@ -1,3 +1,4 @@
+@import "./classic98.css";
 @import "./window-border.css";
 @import "./light-theme.css";
 @import "./kineticons.css";
@@ -4819,13 +4820,13 @@ html, body, #root, .window-frame {
 .dw-load-error { display:flex; gap:10px; align-items:center; margin:0; font-size:12px; color:var(--st-failed); overflow-wrap:anywhere; }
 
 /* The Padrão preset is one solid color, including the sidebar and titlebar. */
-html.window-type-main[data-appcolor="slate"][data-gradient="false"]:not([data-test-theme="true"]) .window-frame {
+html.window-type-main[data-appcolor="slate"][data-gradient="false"]:not([data-test-theme="true"]):not([data-interface-style="classic98"]) .window-frame {
   background:#161A1E !important;
 }
-html.window-type-main[data-appcolor="slate"][data-gradient="false"]:not([data-test-theme="true"]) :is(.sidebar,.titlebar,.main-content,.app-shell) {
+html.window-type-main[data-appcolor="slate"][data-gradient="false"]:not([data-test-theme="true"]):not([data-interface-style="classic98"]) :is(.sidebar,.titlebar,.main-content,.app-shell) {
   background:transparent !important;
 }
-html.window-type-main[data-appcolor="slate"][data-gradient="false"]:not([data-test-theme="true"]) .sidebar::before { background:none; }
+html.window-type-main[data-appcolor="slate"][data-gradient="false"]:not([data-test-theme="true"]):not([data-interface-style="classic98"]) .sidebar::before { background:none; }
 
 /* Pointer focus stays quiet; keyboard navigation retains a deliberate focus ring. */
 button:focus:not(:focus-visible) { outline:none; }

@@ -56,11 +56,15 @@ pub async fn run_torrent(
     let mut verification_rate = VerificationRate::default();
     let mut write_rate = VerificationRate::default();
     let mut peer_fetched_bytes: HashMap<String, u64> = HashMap::new();
+    let mut metrics_tick=Instant::now();
+    let mut metrics_saved=Instant::now();
+    let mut metrics_pending_ms=0i64;
     let mut interval = tokio::time::interval(tokio::time::Duration::from_millis(500));
     loop {
         interval.tick().await;
 
         if control.was_paused() {
+            let _=crate::database::repositories::metrics::record_torrent_progress(&connection,&task.id,current_downloaded,"paused",metrics_pending_ms);
             let _ = downloads::update_progress(
                 &connection,
                 &UpdateDownloadInput {
@@ -90,6 +94,7 @@ pub async fn run_torrent(
         }
 
         if control.was_cancelled() {
+            let _=crate::database::repositories::metrics::record_torrent_progress(&connection,&task.id,current_downloaded,"cancelled",metrics_pending_ms);
             let _ = manager
                 .cancel_torrent(&app, &database, &info_hash, false)
                 .await;
@@ -224,6 +229,13 @@ pub async fn run_torrent(
                 },
             );
 
+            let tick_now=Instant::now();
+            let active_ms=if matches!(stats.state,librqbit::TorrentStatsState::Live){tick_now.duration_since(metrics_tick).as_millis().min(i64::MAX as u128) as i64}else{0};
+            metrics_tick=tick_now;
+            metrics_pending_ms=metrics_pending_ms.saturating_add(active_ms);
+            if is_finished || stats.error.is_some() || tick_now.duration_since(metrics_saved).as_secs()>=5 {
+                if crate::database::repositories::metrics::record_torrent_progress(&connection,&task.id,real_downloaded,ui_status,metrics_pending_ms).is_ok(){metrics_pending_ms=0;metrics_saved=tick_now;}
+            }
             let _ = app.emit(
                 "download-progress",
                 serde_json::json!({
@@ -256,6 +268,7 @@ pub async fn run_torrent(
             }
 
             if is_finished {
+                super::completion::record_usage(&database,&task,real_downloaded,io.map(|v|v.0 as i64).unwrap_or(0),io.map(|v|v.1 as i64).unwrap_or(real_downloaded),average_speed,"completed");
                 // Política da Beta: após terminar o download, interromper o upload.
                 // A tarefa e seus arquivos continuam disponíveis para o usuário.
                 let session_guard = manager.session().read().await;

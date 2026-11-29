@@ -38,17 +38,34 @@ it('loads peer addresses and counters only when details are opened',async()=>{
 });
 
 it('shows resuming immediately and ignores repeated clicks while resume is pending',async()=>{
- let finish!:()=>void;mocks.resume.mockClear();mocks.resume.mockImplementation(()=>new Promise<void>(resolve=>{finish=resolve;}));
+ let finish!:(value:unknown)=>void;mocks.resume.mockClear();mocks.resume.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
  mocks.listDownloads.mockResolvedValue([{id:'three',fileName:'paused-pack',fileSize:100,totalDownloaded:20,speedCurrent:0,status:'paused',finalPath:'C:/Downloads/pack',extension:'torrent'}]);
  render(<TorrentProgressWindow downloadId="three"/>);await screen.findByText('paused-pack');
  const button=screen.getByRole('button',{name:/^Resume$|^Retomar$/i});fireEvent.click(button);fireEvent.click(button);
  expect(mocks.resume).toHaveBeenCalledTimes(1);expect(button.hasAttribute('disabled')).toBe(true);expect(screen.getByRole('status').textContent).toMatch(/Resuming|Retomando/);
- await act(async()=>finish());expect(button.hasAttribute('disabled')).toBe(false);
+ await act(async()=>finish({status:'checking_files'}));expect(button.hasAttribute('disabled')).toBe(false);
+ expect(document.querySelector('main.status-checking_files')).toBeTruthy();
+ expect(document.querySelector('main.status-downloading')).toBeNull();
 });
 
 it('does not show an error if resume reports that the task is already active',async()=>{
  mocks.resume.mockRejectedValueOnce('Este download já está ativo.');
- mocks.listDownloads.mockResolvedValue([{id:'four',fileName:'active-pack',fileSize:100,totalDownloaded:20,speedCurrent:0,status:'paused',finalPath:'C:/Downloads/pack',extension:'torrent'}]);
+ const paused={id:'four',fileName:'active-pack',fileSize:100,totalDownloaded:20,speedCurrent:0,status:'paused',finalPath:'C:/Downloads/pack',extension:'torrent'};
+ mocks.listDownloads.mockResolvedValueOnce([paused]).mockResolvedValue([{...paused,status:'checking_files'}]);
  render(<TorrentProgressWindow downloadId="four"/>);await screen.findByText('active-pack');fireEvent.click(screen.getByRole('button',{name:/^Resume$|^Retomar$/i}));
  await screen.findByRole('button',{name:/^Pause$|^Pausar$/i});expect(screen.queryByRole('alert')).toBeNull();
+ expect(document.querySelector('main.status-checking_files')).toBeTruthy();
+});
+
+it('does not overwrite a verification event with a stale paused resume response',async()=>{
+ const paused={id:'five',fileName:'event-pack',fileSize:100,totalDownloaded:20,speedCurrent:0,status:'paused',finalPath:'C:/Downloads/pack',extension:'torrent'};
+ mocks.listDownloads.mockResolvedValue([paused]);
+ mocks.resume.mockImplementation(async()=>{
+   mocks.receive?.({payload:{id:'five',status:'checking_files',downloaded:20,total:100,speed:0}});
+   return paused;
+ });
+ render(<TorrentProgressWindow downloadId="five"/>);await screen.findByText('event-pack');
+ fireEvent.click(screen.getByRole('button',{name:/^Resume$|^Retomar$/i}));
+ await waitFor(()=>expect(document.querySelector('main.status-checking_files')).toBeTruthy());
+ expect(document.querySelector('main.status-paused')).toBeNull();
 });

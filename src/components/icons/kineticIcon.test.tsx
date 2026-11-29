@@ -18,3 +18,13 @@ it('switches to classic icons without restarting the app',()=>{
  act(()=>{document.documentElement.dataset.iconStyle='classic';window.dispatchEvent(new Event('sf-icon-style'));});
  expect(screen.queryByTestId('filled')).toBeNull();expect(screen.getByTestId('classic')).toBeTruthy();
 });
+
+it('uses original coloured pixel artwork only for the special retro theme and restores other sets',()=>{
+ render(<Icon size={20} aria-label="Configurações"/>);
+ act(()=>{document.documentElement.dataset.iconStyle='retro98';window.dispatchEvent(new Event('sf-icon-style'));});
+ const retro=screen.getByRole('img',{name:'Configurações'});
+ expect(retro.getAttribute('data-retro-icon')).toBe('Settings');expect(retro.getAttribute('viewBox')).toBe('0 0 16 16');expect(retro.querySelectorAll('[fill]').length).toBeGreaterThan(1);
+ expect(screen.queryByTestId('filled')).toBeNull();
+ act(()=>{document.documentElement.dataset.iconStyle='filled';window.dispatchEvent(new Event('sf-icon-style'));});
+ expect(screen.getByTestId('filled')).toBeTruthy();
+});

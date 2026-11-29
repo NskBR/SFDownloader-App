@@ -2,6 +2,15 @@
 
 Todas as alterações relevantes do SFDownloader são registradas neste arquivo.
 
+## 2.0.6 — 29/11/2026
+
+- Torrents pausados só verificam os arquivos ao clicar em Retomar.
+- A lista e a janela de progresso mostram “Verificando arquivos” durante a checagem e oferecem a opção de pausar.
+- Tema Clássico 98 na galeria, com prévia ao vivo, ícones e logo retrô, superfícies em relevo e ajustes nas barras de título.
+- Logo do tema também nas janelas em execução e na bandeja, com restauração ao sair do estilo.
+- Torrents contabilizados no total baixado e curvas mensais agrupadas por tipo de arquivo.
+- [Notas completas](docs/release-notes/2.0.6.txt).
+
 ## 2.0.5 — 25/11/2026
 
 - Correções de verificação, retomada, seleção de arquivos e alocação de espaço dos torrents.

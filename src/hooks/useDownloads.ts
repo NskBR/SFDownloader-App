@@ -135,9 +135,12 @@ export function useDownloads(settings: AppSettings) {
   };
   const resume = async (id: string) => {
     try {
+      const previousProgress = latest.current.get(id);
       const resumed = await service.resumeDownload(id);
+      const progress = latest.current.get(id);
+      const resumedStatus = progress && progress !== previousProgress ? progress.status : resumed.status;
       setDownloads((items) =>
-        items.map((i) => (i.id === id ? { ...i, status: i.downloadType === "media" ? (latest.current.get(id)?.status ?? resumed?.status ?? "pending") : "downloading" } : i)),
+        items.map((i) => (i.id === id ? { ...i, status: i.downloadType === "media" || i.downloadType === "torrent" ? resumedStatus : "downloading" } : i)),
       );
     } catch (cause) {
       setError(

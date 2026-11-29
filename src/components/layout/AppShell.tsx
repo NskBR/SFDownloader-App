@@ -282,10 +282,10 @@ export function AppShell({
           />
           <div className="brand">
             {isCompact ? (
-              <img className="brand__logo" src={logo} alt="SF Downloader" draggable={false} />
+              <img className="brand__logo" src={logo} data-app-logo="true" alt="SF Downloader" draggable={false} />
             ) : (
               <div className="brand__identity">
-                <img className="brand__logo" src={logo} alt="SF Downloader" draggable={false} />
+                <img className="brand__logo" src={logo} data-app-logo="true" alt="SF Downloader" draggable={false} />
               </div>
             )}
           </div>
@@ -390,7 +390,7 @@ export function AppShell({
             <DialogVisualRail kind="about"/>
             <header>
               <div className="help-brand">
-                <img className="help-logo" src={logo} alt="SF Downloader" />
+                <img className="help-logo" src={logo} data-app-logo="true" alt="SF Downloader" />
                 <div>
                   <span>SF DOWNLOADER</span>
                   <h2 id="about-dialog-title">{t.about.title}</h2>

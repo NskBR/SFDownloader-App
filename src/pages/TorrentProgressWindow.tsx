@@ -411,12 +411,15 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
         setStatus("paused");
         setSpeed(0);
       } else {
-        await service.resumeDownload(taskId);
-        setStatus("downloading");
+        const resumed = await service.resumeDownload(taskId);
+        // A progress event may already have advanced the task while the command
+        // was pending. Never replace that state with a stale command response.
+        setStatus(current => ["paused", "failed", "cancelled"].includes(current) ? resumed.status : current);
       }
     } catch (cause) {
       if(resuming && String(cause).includes("Este download já está ativo.")){
-        setStatus("downloading");
+        const current = (await service.listDownloads()).find(item => item.id === taskId);
+        if (current) setStatus(current.status);
       }else{
         setError(String(cause));
       }

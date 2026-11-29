@@ -114,6 +114,25 @@ export function MetricsPage() {
   }, []);
 
   useEffect(load, [load]);
+  // Refresh accumulated metrics and historical groups without remounting charts.
+  useEffect(()=>{
+    let active=true,busy=false;
+    const refresh=async()=>{
+      if(busy||document.visibilityState==='hidden')return;
+      busy=true;
+      try{
+        const [totals,history]=await Promise.allSettled([getMetrics(),listDownloads()]);
+        if(!active)return;
+        if(totals.status==='fulfilled'){setMetrics(totals.value);setError(null);}
+        if(history.status==='fulfilled'){setTasks(history.value);setHistoryError(false);}
+      }finally{busy=false;}
+    };
+    const timer=window.setInterval(()=>void refresh(),5000);
+    const visible=()=>{if(document.visibilityState==='visible')void refresh();};
+    document.addEventListener('visibilitychange',visible);
+    return()=>{active=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
+  },[]);
+
 
   const handleConfirmReset = async () => {
     setResetting(true);
@@ -150,7 +169,7 @@ export function MetricsPage() {
   const completedCount = metrics?.completedCount ?? 0;
   const totalDurationMs = metrics?.totalDurationMs ?? 0;
   const averageSpeed =
-    totalDurationMs > 0 ? completedBytes / (totalDurationMs / 1000) : 0;
+    totalDurationMs > 0 ? (metrics?.speedMeasuredBytes ?? completedBytes) / (totalDurationMs / 1000) : 0;
   const statusTotal = completedBytes + cancelledBytes + failedBytes;
 
   const segments: Segment[] = [

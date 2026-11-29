@@ -46,3 +46,15 @@ it('adapts custom white backgrounds and restores the previous palette on cancel'
  applyThemeSettings(white);expect(document.documentElement.dataset.theme).toBe('light');expect(document.documentElement.style.getPropertyValue('--surface')).toBe('#f5f5f5');
  applyThemeSettings(defaultSettings);expect(document.documentElement.dataset.theme).toBe('midnight');expect(document.documentElement.style.getPropertyValue('--surface')).toBe('');
 });
+
+it('previews classic skin without overwriting the saved modern appearance',()=>{
+ const saved={...defaultSettings,accentColor:'red' as const,windowControlsStyle:'apple' as const,iconStyle:'filled' as const};
+ applyThemeSettings({...saved,interfaceStyle:'classic98'});
+ expect(document.documentElement.dataset.interfaceStyle).toBe('classic98');
+ expect(document.documentElement.dataset.theme).toBe('light');
+ expect(document.documentElement.dataset.windowControls).toBe('default');
+ applyThemeSettings(saved);
+ expect(document.documentElement.dataset.interfaceStyle).toBe('default');
+ expect(document.documentElement.style.getPropertyValue('--ember-solid')).toBe('#ef4444');
+ expect(saved.windowControlsStyle).toBe('apple');
+});

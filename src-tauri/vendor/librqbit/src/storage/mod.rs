@@ -155,6 +155,9 @@ pub trait TorrentStorage: Send + Sync {
         Ok(size)
     }
 
+    /// Drain buffered payload writes for a file. Memory-only stores need no action.
+    fn flush_file(&self, _file_id: usize) -> anyhow::Result<()> { Ok(()) }
+
     /// Remove a file from the storage. If not supported, or it doesn't matter, just return Ok(())
     fn remove_file(&self, file_id: usize, filename: &Path) -> anyhow::Result<()>;
 
@@ -175,6 +178,10 @@ pub trait TorrentStorage: Send + Sync {
 }
 
 impl<U: TorrentStorage + ?Sized> TorrentStorage for Box<U> {
+    fn flush_file(&self, file_id: usize) -> anyhow::Result<()> {
+        (**self).flush_file(file_id)
+    }
+
     fn is_known_zero_range(&self, file_id: usize, offset: u64, length: u64) -> bool {
         (**self).is_known_zero_range(file_id, offset, length)
     }

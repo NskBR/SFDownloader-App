@@ -39,6 +39,21 @@ function hookState(error: string | null, downloads: DownloadTask[] = []) {
 }
 
 describe("DownloadsPage empty and error states", () => {
+  it("offers pause instead of resume while a torrent is verifying", () => {
+    const task = { id: "checking-torrent", fileName: "checking-pack", downloadType: "torrent",
+      status: "checking_files", fileSize: 1024, totalDownloaded: 128, speedCurrent: 0,
+      originalUrl: "magnet:?xt=urn:btih:test", createdAt: "2026-11-26T00:00:00Z" } as DownloadTask;
+    const state = hookState(null, [task]);
+    useDownloads.mockReturnValue(state);
+    const { container } = render(<DownloadsPage settings={{...defaultSettings,rootDownloadFolder:"C:/Downloads"}} onSave={vi.fn()} filter="downloads"/>);
+    const card = within(container.querySelector(".download-card") as HTMLElement);
+    expect(card.getAllByText(/Verificando arquivos|Verifying files/i).length).toBeGreaterThan(0);
+    expect(card.queryByRole("button", { name: /^Retomar$|^Resume$/i })).toBeNull();
+    fireEvent.click(card.getByRole("button", { name: /^Pausar$|^Pause$/i }));
+    expect(state.pause).toHaveBeenCalledWith(task.id);
+    expect(state.resume).not.toHaveBeenCalled();
+  });
+
   it("offers a separate persisted upload limit only for torrents",async()=>{
     const task={id:'torrent',fileName:'example.torrent',downloadType:'torrent',fileSize:1024,totalDownloaded:100,status:'downloading',originalUrl:'magnet:?xt=urn:btih:test',speedCurrent:100,speedAverage:100,speedLimitUpload:524288,createdAt:'2026-11-25T00:00:00Z'} as DownloadTask;
     const state=hookState(null,[task]);useDownloads.mockReturnValue(state);

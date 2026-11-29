@@ -1,3 +1,4 @@
+import {invoke} from "@tauri-apps/api/core";
 import {applySavedWindowBorder} from "../domain/windowBorder";
 import {backgroundIsLight} from "../domain/backgroundPalette";
 import {resolveLocalTheme} from "./localThemes";
@@ -8,6 +9,7 @@ import type { AppSettings, GradientConfig, GradientStop } from "../domain/settin
 import { applyFontSettings } from "../domain/appFonts";
 import {normalizeRgbConfig,rgbFrame,type RgbConfig} from "../domain/rgbTheme";
 
+let nativeBrand: boolean | undefined;
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -169,24 +171,32 @@ function stopCosmicFlow() {
 
 let localThemeRevision=0;
 export function applyThemeSettings(settings: AppSettings): void {
+  const classic=settings.interfaceStyle==="classic98";
+  if(nativeBrand!==classic){
+    nativeBrand=classic;
+    void invoke("set_interface_brand",{classic}).catch(()=>{if(nativeBrand===classic)nativeBrand=undefined;});
+  }
+  document.documentElement.dataset.interfaceStyle=classic?"classic98":"default";
   applySavedWindowBorder(settings.windowBorder);
   const generation=++localThemeRevision;
-  if(settings.localThemeId){void resolveLocalTheme(settings.localThemeId).then(theme=>{if(generation===localThemeRevision)void applyTestTheme(theme,settings.sidebarAnimation!==false);}).catch(error=>{console.error(error);if(generation===localThemeRevision)void applyTestTheme(defaultTestTheme,false);});}
+  if(classic){void applyTestTheme(defaultTestTheme,false);}
+  else if(settings.localThemeId){void resolveLocalTheme(settings.localThemeId).then(theme=>{if(generation===localThemeRevision)void applyTestTheme(theme,settings.sidebarAnimation!==false);}).catch(error=>{console.error(error);if(generation===localThemeRevision)void applyTestTheme(defaultTestTheme,false);});}
   else void applyTestTheme(settings.gameTheme && settings.gameTheme !== "none" ? createGameTheme(settings.gameTheme,settings.themeWallpapers?.[settings.gameTheme]) : settings.testTheme ?? defaultTestTheme, settings.sidebarAnimation !== false);
-  applyFontSettings(settings.fontFamily);
+  applyFontSettings(classic?"tahoma":settings.fontFamily);
   const root = document.documentElement;
   root.dataset.interfaceMotion=String(settings.sidebarAnimation!==false);
-  const controls=settings.windowControlsStyle??"default";
+  const controls=classic?"default":settings.windowControlsStyle??"default";
   if(root.dataset.windowControls!==controls){root.dataset.windowControls=controls;window.dispatchEvent(new Event('sf-window-controls'));}
   root.dataset.scrollbarStyle=settings.scrollbarStyle??"default";
   root.dataset.navigationPosition=settings.navigationPosition ?? "left";
   root.dataset.navigationLabels=String(settings.navigationLabels!==false);
-  if(root.dataset.iconStyle!==(settings.iconStyle??"filled")){root.dataset.iconStyle=settings.iconStyle??"filled";window.dispatchEvent(new Event("sf-icon-style"));}
+  const icons=classic?"retro98":settings.iconStyle??"filled";
+  if(root.dataset.iconStyle!==icons){root.dataset.iconStyle=icons;window.dispatchEvent(new Event("sf-icon-style"));}
   root.dataset.appColor = settings.appColor;
   root.dataset.appcolor = settings.appColor;
   for (const token of ["--panel", "--surface", "--surface-2"]) root.style.removeProperty(token);
   const lightPreset=!settings.localThemeId && settings.gameTheme==='none' && !settings.testTheme.enabled && settings.interfaceGradient.enabled && settings.interfaceGradient.rgb!==true && backgroundIsLight(settings.interfaceGradient);
-  root.dataset.theme=lightPreset?'light':'midnight';
+  root.dataset.theme=classic||lightPreset?'light':'midnight';
   root.dataset.accent = settings.accentColor;
   root.style.setProperty("--ui-scale", `${settings.uiScale}`);
 
@@ -200,7 +210,7 @@ export function applyThemeSettings(settings: AppSettings): void {
   root.style.setProperty("--ember-strong", a.strong);
   root.style.setProperty("--ember-soft", a.soft);
   root.style.setProperty("--st-downloading", a.solid);
-  if (settings.accentColor === "gradient_flow" || rgbTheme) {
+  if (!classic && (settings.accentColor === "gradient_flow" || rgbTheme)) {
     startCosmicFlow(root, normalizeRgbConfig(settings.rgbConfig), settings.sidebarAnimation !== false && !window.matchMedia("(prefers-reduced-motion: reduce)").matches, settings.accentColor === "gradient_flow", rgbTheme, normalizeRgbConfig(settings.accentRgbConfig));
   } else {
     stopCosmicFlow();

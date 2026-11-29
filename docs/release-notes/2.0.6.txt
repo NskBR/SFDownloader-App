@@ -1,0 +1,23 @@
+Correções e melhorias
+
+• Torrents pausados continuam pausados ao abrir o SFDownloader. A verificação dos arquivos começa ao clicar em Retomar.
+• A lista de downloads e a janela do torrent mostram “Verificando arquivos” durante a checagem. É possível pausar nessa etapa.
+• Escrita de torrents com contrapressão e sincronização em lotes, incluindo o lote pendente ao pausar. A mudança reduz o acúmulo de dados entregues ao cache do Windows; a redução de travamentos em carga prolongada ainda precisa de validação no equipamento afetado.
+
+Tema Clássico 98
+
+• Novo estilo inspirado nos desktops clássicos: superfícies cinza, barra de título azul, botões em relevo, campos brancos, abas, bordas retas e barras de progresso segmentadas.
+• Card compacto na galeria “Tema do aplicativo”, em Personalização. A prévia ampliada aparece no modal ao selecionar o Clássico 98.
+• Prévia ao vivo com Aplicar e Cancelar. A configuração anterior de cores, fontes e temas é preservada para quando sair desse estilo.
+• Tipografia Tahoma e ícones principais coloridos em estilo pixelado, exclusivos do Clássico 98.
+• Logo retrô derivado da silhueta original do SF, com paleta limitada e relevo discreto. Aplicado na interface, no ícone das janelas em execução na barra de tarefas e na bandeja do sistema; ao sair do tema, os ícones originais são restaurados. Atalhos fixados podem manter o ícone original em cache no Windows.
+• Aparência clássica aplicada também aos modais, menus, barras de rolagem e janelas auxiliares.
+• Altura da barra de título das janelas de download ajustada para acomodar título, subtítulo e ícone sem cortes.
+• Botões de ação, aviso, extensão e controles da janela dimensionados e centralizados dentro da faixa azul da barra de título.
+
+Métricas
+
+• Torrents passam a contribuir para o total de bytes baixados. O histórico ainda presente na lista é reconciliado sem duplicar os bytes nas verificações ou retomadas, respeitando a redefinição das métricas.
+• O gráfico mensal de velocidade agrupa arquivos por tipo, como MP3, ZIP e TORRENT. Cada curva mostra a média dos arquivos do grupo; a opção de visualizar downloads individuais continua disponível, assim como a média geral em dourado.
+• Corrigido o gráfico de Atividade recente no Clássico 98: as colunas deixam de receber caixas e relevo de botão, mantendo destaque ao selecionar e foco pelo teclado.
+• Métricas e gráfico mensal atualizam automaticamente a cada 5 segundos enquanto a tela está aberta, recalculando a média dourada com novas medições sem ocultar o gráfico durante a consulta.

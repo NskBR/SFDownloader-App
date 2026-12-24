@@ -342,7 +342,6 @@ html.window-type-main[data-test-theme="true"] .window-frame .help-close-action:h
   box-shadow:inset 0 0 0 1px var(--ember-solid) !important;
 }
 
-.game-themes-resource-note { margin:0; padding:0 14px 14px; color:var(--text-2); font-size:11px; line-height:1.5; }
 .game-theme-entry { position:relative; min-width:0; }
 .game-theme-entry > .game-theme-tile { width:100%; height:100%; }
 .game-theme-delete { position:absolute; top:14px; left:14px; display:grid; place-items:center; width:25px; height:25px; border-radius:6px; color:var(--text); }
@@ -374,7 +373,13 @@ html.window-type-main[data-test-theme="true"] .window-frame .game-theme-entry > 
   box-shadow:none !important;
 }
 .game-themes-card { overflow-anchor:none; }
-.game-themes-community { margin:0; padding:0 14px 12px; font-size:11px; color:var(--text-2); line-height:1.5; }
+.theme-help-heading {display:flex;align-items:center;gap:5px}
+.theme-help-trigger {display:grid;place-items:center;width:22px;height:22px;border:0;padding:0;border-radius:50%;background:transparent;color:#60a5fa;cursor:help}
+html[data-theme="light"] .theme-help-trigger {color:#2563eb}
+.theme-help-trigger:hover,.theme-help-trigger:focus-visible {background:#3984ff20}
+.theme-help-panel {position:fixed;inset:auto;margin:0;width:min(320px,calc(100vw - 16px));padding:12px 14px;box-sizing:border-box;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);box-shadow:0 8px 24px #0002;font:500 13px/1.5 var(--font)}
+.theme-help-panel p {margin:0}
+.theme-help-panel .game-themes-community {margin-top:8px;color:var(--text-2)}
 .game-themes-community button { color:var(--ember-solid); text-decoration:underline; margin-left:5px; }
 /* Portal stays outside wallpaper clipping; translucent surfaces follow the theme. */
 .help-overlay { isolation:isolate; }
@@ -393,7 +398,8 @@ html[data-test-theme="true"][data-test-preset] .help-overlay .help-dialog {
 html[data-test-theme="true"][data-test-preset] .help-overlay .help-dialog > footer { background:color-mix(in srgb,var(--game-surface,#161a1e) 35%,transparent); }
 html[data-test-theme="true"][data-test-preset] .help-overlay .help-close-action { color:#161a1e; background:var(--ember-solid); }
 
-.game-themes-catalog-notice {padding:0 14px 12px;margin:0;color:var(--text-2);font-size:12px;line-height:1.5;}
+.gallery-subtitle {position:relative}
+.gallery-subtitle [role="status"] {position:absolute;inset:0;overflow:hidden}
 .game-themes-header {flex-wrap:wrap;gap:10px;}.game-themes-check {margin-left:auto;white-space:nowrap;}
 .theme-check-spinning {animation:theme-catalog-spin 1s linear infinite;}
 @keyframes theme-catalog-spin {to {transform:rotate(360deg);}}

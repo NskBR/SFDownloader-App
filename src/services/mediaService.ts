@@ -13,6 +13,7 @@ export interface MediaPreview {
   duration: number;
   thumbnail: string | null;
   resolutions: number[];
+  availableFps?: Record<string, number[]>;
   frameRates?: Record<string, number>;
   viewCount?: number | null;
   channelVerified?: boolean;
@@ -24,7 +25,7 @@ export interface MediaPreview {
 export type MediaFormat = "mp4" | "mp3";
 export interface MediaDetails {
   task: DownloadTask;
-  options: { thumbnail?: string | null; format: MediaFormat; quality: number; videoId: string; playlist?: { id: string; title: string; index: number; count: number } | null };
+  options: { thumbnail?: string | null; format: MediaFormat; fps?: number | null; quality: number; videoId: string; playlist?: { id: string; title: string; index: number; count: number } | null };
   phase: string;
   error: string | null;
 }
@@ -53,6 +54,7 @@ export function mediaPlatform(value: string): "YouTube" | "TikTok" | "Instagram"
 export const isMediaUrl = (value: string): boolean => mediaPlatform(value) !== null;
 export const openMediaConfirmation = (url: string) => invoke<void>("open_media_confirmation", { url });
 export interface MediaQueryWait { seconds: number; reason: "queue" | "cooldown" | "rate-limit" | "query" }
+export const previewYouTube = () => invoke<{title: string; thumbnail: string | null; collection?: boolean; channel?: string; tiles?: string[]} | null>("preview_youtube");
 export const inspectMedia = async (onWait?: (wait: MediaQueryWait) => void) => {
   const unlisten = onWait ? await listen<MediaQueryWait>("media-query-wait", event => onWait(event.payload)) : undefined;
   try { return await invoke<MediaPreview>("inspect_media"); } finally { unlisten?.(); }
@@ -65,8 +67,8 @@ export function mediaQueryError(error: unknown): { message: string; retryAfterSe
   return {message:String(error),retryAfterSeconds:0};
 }
 export const mediaDetails = (id: string) => invoke<MediaDetails>("media_download_details", { id });
-export const startMediaDownload = (format: MediaFormat, quality: number, rootFolder: string, settings: AppSettings, selectedVideoIds?: string[]) => invoke<DownloadTask>("start_media_download", {
-  input: { format, quality, rootFolder, autoOrganize: settings.autoOrganizeEnabled || settings.organizeFoldersOnDemand,
+export const startMediaDownload = (format: MediaFormat, quality: number, rootFolder: string, settings: AppSettings, selectedVideoIds?: string[], fps?: number, cover?: boolean) => invoke<DownloadTask>("start_media_download", {
+  input: { format, quality, fps, cover, rootFolder, autoOrganize: settings.autoOrganizeEnabled || settings.organizeFoldersOnDemand,
     maxParallelDownloads: settings.maxParallelDownloads,
     speedLimitDownload: Math.max(0, Math.round(settings.speedLimitDownloadMbps * 1024 * 1024)),
     priority: downloadPriorityValue(settings.downloadPriority), ...(selectedVideoIds ? {selectedVideoIds} : {}) },

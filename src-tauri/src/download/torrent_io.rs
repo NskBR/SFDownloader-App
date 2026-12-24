@@ -16,15 +16,18 @@ use std::{
 };
 // Bound dirty payload accepted by this torrent before waiting for the disk.
 // This is application-level backpressure, not a change to Windows cache policy.
-const WRITEBACK_BYTES: usize = 8 * 1024 * 1024;
-const WRITEBACK_INTERVAL: Duration = Duration::from_secs(2);
+const WRITEBACK_BYTES: usize = 16 * 1024 * 1024;
+const WRITEBACK_INTERVAL: Duration = Duration::from_secs(6);
+const SLOW_FLUSH: Duration = Duration::from_millis(50);
+const MIN_BATCH: usize = 4 * 1024 * 1024;
 struct Writeback {
     pending: usize,
     files: BTreeSet<usize>,
     last_flush: Instant,
+    batch: usize,
 }
 impl Default for Writeback {
-    fn default() -> Self { Self { pending: 0, files: BTreeSet::new(), last_flush: Instant::now() } }
+    fn default() -> Self { Self { pending: 0, files: BTreeSet::new(), last_flush: Instant::now(), batch: WRITEBACK_BYTES } }
 }
 
 #[derive(Default)]
@@ -59,8 +62,10 @@ impl StorageFactory for MeteredStorageFactory {
         let hash = super::torrent_metadata::sanitize_info_hash(&format!("{:?}", shared.info_hash));
         let mut registry = registry().lock().unwrap_or_else(|e| e.into_inner());
         registry.retain(|_, v| v.strong_count() > 0);
+        let checkpoint = super::torrent_checkpoint::Checkpoint::new(&hash, &self.output_dir);
         registry.insert(hash, Arc::downgrade(&counters));
         Ok(MeteredStorage {
+            checkpoint: Some(checkpoint),
             inner: Box::new(inner),
             counters,
             writeback: Arc::default(),
@@ -75,6 +80,7 @@ impl StorageFactory for MeteredStorageFactory {
     }
 }
 pub struct MeteredStorage {
+    checkpoint: Option<super::torrent_checkpoint::Checkpoint>,
     inner: Box<dyn TorrentStorage>,
     counters: Arc<Counters>,
     writeback: Arc<Mutex<Writeback>>,
@@ -86,7 +92,17 @@ pub struct MeteredStorage {
 impl MeteredStorage {
     fn flush_pending(&self, writeback: &mut Writeback) -> anyhow::Result<()> {
         if writeback.pending == 0 { return Ok(()); }
+        let start = Instant::now();
         for &file in &writeback.files { self.inner.flush_file(file)?; }
+        // A slow device should not accumulate another full batch before yielding.
+        let elapsed = start.elapsed();
+        writeback.batch = if elapsed >= SLOW_FLUSH {
+            (writeback.batch / 2).max(MIN_BATCH)
+        } else if elapsed < SLOW_FLUSH / 2 {
+            (writeback.batch + MIN_BATCH).min(WRITEBACK_BYTES)
+        } else {
+            writeback.batch
+        };
         writeback.pending = 0;
         writeback.files.clear();
         writeback.last_flush = Instant::now();
@@ -96,7 +112,7 @@ impl MeteredStorage {
         if bytes == 0 { return Ok(()); }
         writeback.pending = writeback.pending.saturating_add(bytes);
         writeback.files.insert(file);
-        if writeback.pending >= WRITEBACK_BYTES || writeback.last_flush.elapsed() >= WRITEBACK_INTERVAL {
+        if writeback.pending >= writeback.batch || writeback.last_flush.elapsed() >= WRITEBACK_INTERVAL {
             self.flush_pending(writeback)?;
         }
         Ok(())
@@ -104,6 +120,17 @@ impl MeteredStorage {
 }
 
 impl TorrentStorage for MeteredStorage {
+    fn paused_payload_changed(&self) -> bool {
+        self.checkpoint.as_ref().is_some_and(|c| c.changed(&self.paths))
+    }
+    fn resume_bits(&self, bytes: usize) -> Option<Vec<u8>> {
+        self.checkpoint.as_ref()?.load(&self.paths, bytes)
+    }
+    fn checkpoint(&self, bits: &[u8]) {
+        if let Some(cache) = &self.checkpoint {
+            cache.save(&self.paths, bits);
+        }
+    }
     fn init(
         &mut self,
         shared: &ManagedTorrentShared,
@@ -189,7 +216,7 @@ impl TorrentStorage for MeteredStorage {
             .paths
             .get(file_id)
             .and_then(|path| std::fs::metadata(path).ok())
-            .is_some_and(|meta| meta.len() < length)
+            .is_some_and(|meta| meta.len() <= length)
         {
             return Ok(());
         }
@@ -199,6 +226,7 @@ impl TorrentStorage for MeteredStorage {
         let mut writeback = self.writeback.lock().map_err(|_| anyhow::anyhow!("torrent writeback lock failed"))?;
         self.flush_pending(&mut writeback)?;
         Ok(Box::new(Self {
+            checkpoint: self.checkpoint.clone(),
             inner: self.inner.take()?,
             counters: self.counters.clone(),
             writeback: self.writeback.clone(),
@@ -253,6 +281,7 @@ mod tests {
     }
     fn storage() -> MeteredStorage {
         MeteredStorage {
+            checkpoint: None,
             inner: Box::new(Memory(Mutex::new(vec![]))),
             counters: Arc::default(),
             writeback: Arc::default(),
@@ -286,6 +315,19 @@ mod tests {
         (s,flushed,fail)
     }
     #[test]
+    fn sequential_writes_bound_sync_frequency_and_drain_on_pause() {
+        let (store, flushed, _) = tracked();
+        let block = vec![1; 16 * 1024];
+        for _ in 0..(64 * 1024 * 1024 / block.len()) {
+            store.pwrite_all(0, 0, &block).unwrap();
+        }
+        assert_eq!(flushed.lock().unwrap().len(), 4);
+        store.pwrite_all(0, 0, b"tail").unwrap();
+        store.take().unwrap();
+        assert_eq!(flushed.lock().unwrap().len(), 5);
+    }
+
+    #[test]
     fn writeback_flushes_all_touched_files_at_bounded_batch_size() {
         let(s,flushed,_)=tracked();let half=vec![1;WRITEBACK_BYTES/2];
         s.pwrite_all(1,0,&half).unwrap();assert!(flushed.lock().unwrap().is_empty());
@@ -296,7 +338,7 @@ mod tests {
     #[test]
     fn writeback_flushes_slow_streams_and_before_pause_without_losing_errors() {
         let(s,flushed,fail)=tracked();
-        s.writeback.lock().unwrap().last_flush=Instant::now()-Duration::from_secs(3);
+        s.writeback.lock().unwrap().last_flush=Instant::now()-WRITEBACK_INTERVAL;
         s.pwrite_all_vectored(3,0,[IoSlice::new(b"ab"),IoSlice::new(b"c")]).unwrap();assert_eq!(*flushed.lock().unwrap(),vec![3]);
         s.pwrite_all(4,0,b"def").unwrap();fail.store(true,Ordering::Relaxed);
         assert!(s.take().is_err());assert_eq!(s.writeback.lock().unwrap().pending,3);
@@ -350,6 +392,8 @@ mod sparse_verification_tests {
         existing: bool,
     ) -> (librqbit::TorrentStats, u64, u64) {
         let root = std::env::temp_dir().join(format!("sf-sparse-check-{}", uuid::Uuid::new_v4()));
+        // The I/O registry is keyed by info hash. Give concurrent fixtures distinct torrent names.
+        let file_name = format!("pack-{zero_middle}-{corrupt_first}-{existing}.bin");
         let source = root.join("source");
         let output = root.join("destination/nested");
         std::fs::create_dir_all(&source).unwrap();
@@ -358,9 +402,9 @@ mod sparse_verification_tests {
         contents[..PIECE].fill(7);
         let len = contents.len();
         contents[len - PIECE..].fill(8);
-        std::fs::write(source.join("pack.bin"), &contents).unwrap();
+        std::fs::write(source.join(&file_name), &contents).unwrap();
         let torrent = create_torrent(
-            &source.join("pack.bin"),
+            &source.join(&file_name),
             CreateTorrentOptions {
                 piece_length: Some(PIECE as u32),
                 ..Default::default()
@@ -370,7 +414,7 @@ mod sparse_verification_tests {
         .await
         .unwrap();
         if existing {
-            let mut file = std::fs::File::create(output.join("pack.bin")).unwrap();
+            let mut file = std::fs::File::create(output.join(&file_name)).unwrap();
             let mut returned = 0;
             let ok = unsafe {
                 windows_sys::Win32::System::IO::DeviceIoControl(
@@ -437,7 +481,7 @@ mod sparse_verification_tests {
         ));
         let read = totals(&hash).unwrap().0;
         let stats = handle.stats();
-        let size = std::fs::metadata(output.join("pack.bin")).unwrap().len();
+        let size = std::fs::metadata(output.join(&file_name)).unwrap().len();
         session
             .delete(librqbit::api::TorrentIdOrHash::Id(handle.id()), false)
             .await

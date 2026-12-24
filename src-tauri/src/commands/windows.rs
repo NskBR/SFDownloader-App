@@ -14,7 +14,8 @@ static CREATING_WINDOWS: LazyLock<Mutex<HashSet<String>>> =
 // para detalhes, cancelamento e estados que precisam de mais espaço vertical.
 const LIVE_DOWNLOAD_WINDOW_WIDTH: f64 = 440.0;
 const HTTP_DOWNLOAD_WINDOW_HEIGHT: f64 = 220.0;
-const TORRENT_DOWNLOAD_WINDOW_HEIGHT: f64 = 232.0;
+const TORRENT_DOWNLOAD_WINDOW_WIDTH: f64 = 552.0;
+const TORRENT_DOWNLOAD_WINDOW_HEIGHT: f64 = 354.0;
 
 // Dedupe por URL para impedir janelas de confirmação duplicadas da MESMA URL
 // disparadas em sequência por caminhos diferentes (paste, Enter, deep link,
@@ -54,12 +55,14 @@ pub async fn open_download_confirmation(
     app: AppHandle,
     token: String,
     url: String,
+    quality: Option<u16>,
+    media_settings: Option<crate::browser_bridge::MediaSettings>,
 ) -> Result<(), String> {
     if crate::download::media::media_source(&url).is_ok() {
         let window = app
             .get_webview_window("main")
             .ok_or("Janela principal indisponível.")?;
-        return crate::commands::media::open_media_confirmation(app, window, url).await;
+        return crate::commands::media::open_media_confirmation(app, window, url, quality, media_settings).await;
     }
     let is_torrent = url.starts_with("magnet:") || url.to_lowercase().ends_with(".torrent");
     let label = if is_torrent {
@@ -110,7 +113,7 @@ pub async fn open_download_confirmation(
         .center();
 
     let build_result = if is_torrent {
-        builder.inner_size(800.0, 510.0).resizable(false).build()
+        builder.inner_size(820.0, 456.0).resizable(false).build()
     } else {
         builder.inner_size(520.0, 266.0).resizable(false).build()
     };
@@ -199,7 +202,7 @@ pub async fn open_progress_window(app: AppHandle, id: String) -> Result<(), Stri
 
     let build_result = if is_torrent {
         builder
-            .inner_size(LIVE_DOWNLOAD_WINDOW_WIDTH, TORRENT_DOWNLOAD_WINDOW_HEIGHT)
+            .inner_size(TORRENT_DOWNLOAD_WINDOW_WIDTH, TORRENT_DOWNLOAD_WINDOW_HEIGHT)
             .resizable(false)
             .build()
     } else {
@@ -273,7 +276,7 @@ pub async fn open_torrent_progress_window(
 
     let build_result = WebviewWindowBuilder::new(&app, &label, window_url)
         .title("SF Downloader - Torrent")
-        .inner_size(LIVE_DOWNLOAD_WINDOW_WIDTH, TORRENT_DOWNLOAD_WINDOW_HEIGHT)
+        .inner_size(TORRENT_DOWNLOAD_WINDOW_WIDTH, TORRENT_DOWNLOAD_WINDOW_HEIGHT)
         .resizable(false)
         .decorations(false)
         .shadow(false)
@@ -328,7 +331,7 @@ pub async fn open_torrent_file_selection_window(
 
     let build_result = WebviewWindowBuilder::new(&app, &label, window_url)
         .title("Editar arquivos do torrent")
-        .inner_size(640.0, 500.0)
+        .inner_size(640.0, 277.0)
         .resizable(false)
         .decorations(false)
         .shadow(false)
@@ -459,4 +462,25 @@ pub async fn open_browser_integration_window(app: AppHandle) -> Result<(), Strin
 
     build_result.map_err(|error| format!("Falha ao abrir integração: {error}"))?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn torrent_destination_space(path: String) -> Option<(u64, u64)> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+        return tauri::async_runtime::spawn_blocking(move || {
+            let path = std::path::Path::new(&path);
+            if !path.is_absolute() { return None; }
+            let folder = path.ancestors().find(|p| p.is_dir())?;
+            let wide: Vec<u16> = folder.as_os_str().encode_wide().chain([0]).collect();
+            let (mut free, mut total) = (0, 0);
+            // The path is NUL-terminated and both output buffers live through this call.
+            let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, &mut total, std::ptr::null_mut()) };
+            (ok != 0 && total > 0).then_some((free, total))
+        }).await.ok().flatten();
+    }
+    #[cfg(not(windows))]
+    { let _ = path; None }
 }

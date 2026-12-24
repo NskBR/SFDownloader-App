@@ -1,0 +1,20 @@
+## Improvements
+- Disk — Torrent writes now wait for storage to catch up and sync in batches, including pending writes when paused. This limits data queued in the Windows cache. Long-term stability still needs testing on affected hardware.
+- Gallery — Classic 98 has a compact card under Personalization → App theme. Select it to see a larger preview in a dialog.
+- Classic 98 — The classic style now covers dialogs, menus, scrollbars and secondary windows.
+- Chart — Monthly speed charts group files by type, such as MP3, ZIP and TORRENT. Each curve shows a group average. Individual downloads and the gold overall average remain available.
+- Metrics — Metrics and the monthly chart refresh every five seconds while open. New samples update the gold average without hiding the chart.
+
+## Additions
+- Classic 98 — A classic desktop style with gray surfaces, a blue title bar, raised buttons, white fields, tabs, square edges and segmented progress bars.
+- Preview — Live preview includes Apply and Cancel. Your previous colors, fonts and themes return when you leave this style.
+- Icons — Classic 98 uses Tahoma and colorful pixel-style icons for the main controls.
+- Logo — A retro version of the original SF silhouette uses a limited palette and subtle relief in the app, taskbar and system tray. Switching away restores the original icons. Windows may cache the original icon for pinned shortcuts.
+
+## Fixes
+- Pause — Paused torrents stay paused when SFDownloader opens. File verification starts when you click Resume.
+- Progress — The download list and torrent window show Verifying files during checks. You can pause verification.
+- Window — Download title bars now fit the title, subtitle and icon without clipping.
+- Buttons — Actions, alerts, extension buttons and window controls now fit and align within the blue title bar.
+- Metrics — Torrent data now counts toward total downloaded bytes. Existing history is reconciled without double counting on verification or resume, and metrics resets are respected.
+- Activity — Recent activity bars in Classic 98 no longer look like raised buttons. Selection highlighting and keyboard focus remain visible.

@@ -202,6 +202,51 @@ mod tests {
     use std::time::Duration;
 
     #[tokio::test]
+    async fn restart_reuses_only_unchanged_verified_pieces() {
+        const PIECE: usize = 16 * 1024;
+        let root = std::env::temp_dir().join(format!("sf-restart-{}", uuid::Uuid::new_v4()));
+        let output = root.join("out");
+        std::fs::create_dir_all(&output).unwrap();
+        let source = root.join("sample.bin");
+        let payload = output.join("sample.bin");
+        let mut bytes = vec![13u8; 512 * PIECE];
+        std::fs::write(&source, &bytes).unwrap();
+        bytes.truncate(400 * PIECE);
+        std::fs::write(&payload, &bytes).unwrap();
+        let torrent = librqbit::create_torrent(
+            &source, librqbit::CreateTorrentOptions {piece_length:Some(PIECE as u32),..Default::default()},
+            &librqbit::spawn_utils::BlockingSpawner::new(1),
+        ).await.unwrap();
+        let meta = root.join("sample.torrent");
+        std::fs::write(&meta, torrent.as_bytes().unwrap()).unwrap();
+        for attempt in 0..3 {
+            if attempt == 2 {
+                bytes[100 * PIECE] ^= 1;
+                std::fs::write(&payload, &bytes).unwrap();
+            }
+            let session = Session::new_with_opts(output.clone(), SessionOptions {
+                dht:None,disable_trackers:true,listen:None,persistence:None,..Default::default()
+            }).await.unwrap();
+            let handle = add_handle_with_limits(&session,meta.to_str().unwrap(),&output,true,None,Default::default()).await.unwrap();
+            session.unpause(&handle).await.unwrap();
+            tokio::time::timeout(Duration::from_secs(20),handle.wait_until_initialized()).await.unwrap().unwrap();
+            let hash = super::super::torrent_metadata::sanitize_info_hash(&format!("{:?}",handle.info_hash()));
+            let read = super::super::torrent_io::totals(&hash).unwrap().0;
+            let verified = handle.stats().progress_bytes;
+            println!("restart test {attempt}: read={read} verified={verified}");
+            assert_eq!(verified, (if attempt==2 {399} else {400} * PIECE) as u64);
+            if attempt==1 { assert_eq!(read,(2*PIECE) as u64); }
+            else { assert_eq!(read,bytes.len() as u64); }
+            session.pause(&handle).await.unwrap();
+            session.delete(librqbit::api::TorrentIdOrHash::Id(handle.id()),false).await.unwrap();
+            drop(handle);
+            session.stop().await;
+            drop(session);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[tokio::test]
     async fn restored_paused_torrent_reads_nothing_until_explicit_resume() {
         let root = std::env::temp_dir().join(format!("sf-deferred-check-{}", uuid::Uuid::new_v4()));
         let output = root.join("output");
@@ -295,6 +340,17 @@ mod tests {
         let io_after_pause = super::super::torrent_io::totals(&hash);
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(super::super::torrent_io::totals(&hash), io_after_pause);
+        session.unpause(&handle).await.unwrap();
+        assert!(matches!(handle.stats().state, librqbit::TorrentStatsState::Live));
+        assert_eq!(super::super::torrent_io::totals(&hash), io_after_pause);
+        session.pause(&handle).await.unwrap();
+        let mut edited = vec![7u8; 64 * 1024];
+        edited[20000] = 9;
+        std::fs::write(output.join("pack.bin"), &edited).unwrap();
+        session.unpause(&handle).await.unwrap();
+        tokio::time::timeout(Duration::from_secs(10),handle.wait_until_initialized()).await.unwrap().unwrap();
+        assert_eq!(handle.stats().progress_bytes, 48 * 1024);
+        session.pause(&handle).await.unwrap();
         session
             .delete(librqbit::api::TorrentIdOrHash::Id(handle.id()), false)
             .await

@@ -54,3 +54,44 @@ test('popup switches the whole palette between light and dark backgrounds',async
     assert.equal(root.style.getPropertyValue('--ember'),'#10b981');
   }finally{f.close();}
 });
+
+test("preferences show the current filters and return to the active page",async()=>{
+  const f=fixture(null,{disabledExtensions:[".ZIP",".PNG"]});
+  try {
+    await f.flush();
+    const doc=f.window.document;
+    assert.match(doc.querySelector("#filter-count").textContent,/2 formatos/);
+    doc.querySelector("#filters").click();
+    assert.equal(doc.querySelector("#prefs").hidden,false);
+    assert.equal(doc.querySelector("#disabled-extensions-input").value,"ZIP PNG");
+    doc.querySelector("nav button").click();
+    assert.equal(doc.querySelector("#prefs").hidden,true);
+  } finally {f.close();}
+});
+
+test('site capture and platform visibility are independent',async()=>{
+  const f=fixture(null,{tabUrl:'https://x.com/home'});
+  try {
+    await f.flush();
+    const doc=f.window.document;
+    doc.querySelector('#site-capture').click();
+    doc.querySelectorAll('#platforms input')[1].click();
+    await f.flush();
+    assert.equal(f.state.excludedHosts.join(), 'x.com');
+    assert.equal(f.state.hiddenButtons.join(), 'twitter');
+  } finally { f.close(); }
+});
+test('activity renders progress and allows clearing local history',async()=>{
+  const f=fixture({state:'ok',rows:[{name:'demo.zip',bytes:5,size:10}]},{recentLinks:['https://example.org']});
+  try {
+    await f.flush();
+    const doc=f.window.document;
+    doc.querySelector('[aria-controls="activity"]').click();
+    await f.flush();
+    assert.equal(doc.querySelector('progress').position,0.5);
+    assert.equal(doc.querySelector('#recent-list a').textContent,'example.org');
+    doc.querySelector('#clear').click();
+    await f.flush();
+    assert.equal(doc.querySelector('#recent-list a'),null);
+  } finally { f.close(); }
+});

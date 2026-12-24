@@ -2,6 +2,15 @@
 
 Todas as alterações relevantes do SFDownloader são registradas neste arquivo.
 
+## 2.0.7
+
+- Nova identidade visual com ícones adaptados a temas claros e escuros.
+- Prévia de vídeos do YouTube enquanto o yt-dlp consulta os formatos.
+- Assistente de pastas, seleção de fontes e edição da logo por camada.
+- Retomada de torrents com registro de partes verificadas e gravação adaptada à resposta do disco.
+- Extensões Chromium e Firefox 0.4.4 com seleção de qualidade e painel de atividade.
+- [Notas completas](docs/release-notes/2.0.7.txt) · [English release notes](docs/release-notes/en-US/2.0.7.txt).
+
 ## 2.0.6 — 29/11/2026
 
 - Torrents pausados só verificam os arquivos ao clicar em Retomar.

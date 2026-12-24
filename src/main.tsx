@@ -18,7 +18,17 @@ import { applyExternalSettings, loadSettings, SETTINGS_STORAGE_KEY } from "./ser
 import { applyThemeSettings } from "./services/theme";
 import type { AppSettings } from "./domain/settings";
 import "./styles/app.css";
+import {installTooltips} from "./components/ui/tooltips";
+import "./styles/warm-palettes.css";
 import "./styles/dialog-language.css";
+import "./styles/rgb-controls.css";
+import "./styles/download-surfaces.css";
+import "./styles/field-focus.css";
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource-variable/nunito/index.css";
+import "@fontsource-variable/source-sans-3/index.css";
+import "./styles/font-picker.css";
 
 // Prevent only the browser default; custom React context-menu handlers still run.
 document.addEventListener("contextmenu", event => event.preventDefault());
@@ -111,6 +121,9 @@ window.addEventListener("storage", (event) => {
     applyWindowZoom(updated.uiScale);
   }
 });
+
+const disposeTooltips = installTooltips();
+if (import.meta.hot) import.meta.hot.dispose(disposeTooltips);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -19,6 +19,10 @@ use crate::{
     type_aliases::{BF, FileInfos, PeerHandle},
 };
 
+#[derive(Debug, thiserror::Error)]
+#[error("initial check paused")]
+pub(crate) struct CheckPaused;
+
 pub fn update_hash_from_file<Sha1: ISha1>(
     file_id: usize,
     file_info: &FileInfo,
@@ -74,9 +78,29 @@ impl<'a> FileOps<'a> {
         &self,
         progress: &AtomicU64,
         pause_requested: &AtomicBool,
+        allow_resume: bool,
     ) -> anyhow::Result<BF> {
         let mut have_pieces =
             BF::from_boxed_slice(vec![0u8; self.torrent.lengths().piece_bitfield_bytes()].into());
+        progress.store(0, Ordering::Relaxed);
+        let mut cached = None;
+        if allow_resume {
+            let bytes = self.torrent.lengths().piece_bitfield_bytes();
+            if let Some(bits) = self.files.resume_bits(bytes).filter(|b| b.len() == bytes) {
+                let saved = BF::from_boxed_slice(bits.into_boxed_slice());
+                // Rehash both ends of the saved set. Any mismatch invalidates it all.
+                let mut samples = saved.iter_ones();
+                if let Some(first) = samples.next() {
+                    let last = samples.next_back().unwrap_or(first);
+                    let valid = |i: usize| self.torrent.lengths()
+                        .validate_piece_index(i as u32)
+                        .is_some_and(|id| matches!(self.check_piece(id), Ok(true)));
+                    if valid(first) && (first == last || valid(last)) {
+                        cached = Some(saved);
+                    }
+                }
+            }
+        }
         let mut broken_files = std::collections::HashSet::<usize>::new();
         let mut zero_hashes = std::collections::HashMap::<u32, [u8; 20]>::new();
         let mut regions = Vec::<(usize, u64, usize)>::new();
@@ -86,7 +110,10 @@ impl<'a> FileOps<'a> {
 
         for piece_info in self.torrent.lengths().iter_piece_infos() {
             if pause_requested.load(Ordering::Relaxed) {
-                bail!("initial check paused");
+                if cached.as_ref().is_none_or(|old| have_pieces.count_ones() > old.count_ones()) {
+                    self.files.checkpoint(have_pieces.as_raw_slice());
+                }
+                bail!(CheckPaused);
             }
 
             regions.clear();
@@ -107,6 +134,11 @@ impl<'a> FileOps<'a> {
                 remaining -= length;
             }
             progress.fetch_add(piece_info.len as u64, Ordering::Relaxed);
+            let index = piece_info.piece_index.get() as usize;
+            if cached.as_ref().is_some_and(|bits| bits[index]) {
+                have_pieces.set(index, true);
+                continue;
+            }
             if regions
                 .iter()
                 .any(|(index, _, _)| broken_files.contains(index))
@@ -165,6 +197,7 @@ impl<'a> FileOps<'a> {
             }
         }
 
+        self.files.checkpoint(have_pieces.as_raw_slice());
         Ok(have_pieces)
     }
 

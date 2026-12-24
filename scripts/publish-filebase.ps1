@@ -22,6 +22,10 @@ $notes = if (Test-Path -LiteralPath $notesPath -PathType Leaf) {
     [IO.File]::ReadAllText($notesPath).Trim()
 } else { '' }
 $manifest = [ordered]@{ app = 'SFDownloader'; platform = 'windows-x64'; version = $version; file = $name; url = $url; size = $installer.Length; sha256 = $hash; notes = $notes }
+$englishPath = Join-Path $root "docs/release-notes/en-US/$version.txt"
+if (Test-Path -LiteralPath $englishPath -PathType Leaf) {
+    $manifest['notes_en'] = [IO.File]::ReadAllText($englishPath).Trim()
+}
 $manifestJson = $manifest | ConvertTo-Json
 $utf8 = [Text.UTF8Encoding]::new($false)
 if ($utf8.GetByteCount($manifestJson) -gt 65536) { throw 'O manifesto excede 64 KiB. Reduza as notas da versao.' }

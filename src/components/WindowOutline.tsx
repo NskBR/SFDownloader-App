@@ -1,5 +1,5 @@
 import {roundedOutlinePath} from "../domain/windowOutlineGeometry";
-import {rgbFrame} from "../domain/rgbTheme";
+import {rgbVector,rgbShift} from "../domain/rgbTheme";
 import {useEffect,useRef,useState} from "react";
 import {normalizeWindowBorder} from "../domain/windowBorder";
 export function WindowOutline(){
@@ -29,19 +29,24 @@ export function WindowOutline(){
   return()=>{resize.disconnect();changes.disconnect();};
  },[]);
  const config=normalizeWindowBorder({rgb}).rgb;
+ const delta=rgbVector(config.angle,geometry.width,geometry.height);
+ const x=(geometry.width-delta.x)/2, y=(geometry.height-delta.y)/2;
  useEffect(()=>{
-  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const gradient=ref.current?.querySelector("linearGradient");
+  if(!gradient)return;
+  const moving=mode==="rgb-true" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   let id=0;
   const paint=(time:number)=>{
-   const root=document.documentElement;
-   if(root.dataset.windowBorder!=='rgb')return;
-   const moving=root.dataset.interfaceMotion!=='false'&&!reduced?.matches;
-   ref.current?.querySelectorAll('stop').forEach((stop,index)=>{
-    stop.setAttribute('stop-color',rgbFrame(config,(moving?time:0)+index*config.duration*1000/config.colors.length).stop1);
-   });
-   if(moving)id=requestAnimationFrame(paint);
+    const shift=moving ? rgbShift(config,time) : 0;
+    gradient.setAttribute("gradientTransform",`translate(${delta.x*shift} ${delta.y*shift})`);
+    if(moving)id=requestAnimationFrame(paint);
   };
-  paint(0);return()=>cancelAnimationFrame(id);
- },[rgb,mode]);
- return <svg ref={ref} className="app-window-outline" viewBox={`0 0 ${geometry.width} ${geometry.height}`} aria-hidden="true"><defs><linearGradient id="window-outline-spectrum" x1="0%" y1="0%" x2="100%" y2="100%" gradientTransform={`rotate(${config.angle},.5,.5)`}>{config.colors.map((color,i)=><stop key={i} offset={`${i/(config.colors.length-1)*100}%`} stopColor={color}/>)}</linearGradient></defs>{geometry.polygon?<path d={geometry.path}/>:<rect x="0" y="0" width={geometry.width} height={geometry.height} rx={geometry.radius}/>}</svg>;
+  paint(performance.now());
+  return()=>cancelAnimationFrame(id);
+ },[rgb,mode,delta.x,delta.y]);
+ return <svg ref={ref} className="app-window-outline" viewBox={`0 0 ${geometry.width} ${geometry.height}`} aria-hidden="true">
+   <defs><linearGradient id="window-outline-spectrum" gradientUnits="userSpaceOnUse" spreadMethod="repeat"
+     x1={x} y1={y} x2={x+delta.x} y2={y+delta.y}>
+     {[...config.colors,config.colors[0]].map((color,i)=><stop key={i} offset={i/config.colors.length} stopColor={color}/>)}
+   </linearGradient></defs>{geometry.polygon?<path d={geometry.path}/>:<rect x="0" y="0" width={geometry.width} height={geometry.height} rx={geometry.radius}/>}</svg>;
 }

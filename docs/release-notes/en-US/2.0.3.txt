@@ -1,0 +1,11 @@
+## Improvements
+- Version check — The app checks extension versions once per app update and remembers the result across restarts. Checks stay pending without an error until a valid report arrives.
+- Connection — Connection monitoring now runs separately from version comparisons, avoiding repeated checks on every status request.
+- Diagnostics — Valid reports are stored per extension source and expire without recent confirmation. When multiple sources are active, diagnostics use the lowest reported version.
+- Compatibility — The extension remains at 0.4.0 with the same signed Firefox XPI.
+
+## Additions
+- Setup — Use Check extension version in the last setup step to check again after installing or updating.
+
+## Fixes
+- Extension — Fixed intermittent version warnings. Missing or invalid sync data no longer clears a valid version.

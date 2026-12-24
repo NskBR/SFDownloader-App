@@ -1,8 +1,9 @@
 import {clearSpeedHistory} from "../services/speedHistory";
+import {DownloadSpeedChart} from "../components/DownloadSpeedChart";
 import {MetricsInsights} from "../components/MetricsInsights";
 import type {DownloadTask} from "../domain/download";
 import "../styles/metrics-dashboard.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BarChart3, RotateCcw, RefreshCw, Download, Upload, AlertTriangle, X } from "lucide-react";
 import { getMetrics, resetMetrics, exportMetrics, importMetrics, listDownloads } from "../services/downloadService";
 import type { MetricsSnapshot } from "../domain/metrics";
@@ -11,7 +12,8 @@ import { useTranslation } from "../i18n";
 const GB = 1024 * 1024 * 1024;
 
 function formatBytes(value: number): string {
-  if (value <= 0) return "0 GB";
+  if (value < 1024) return Math.max(0,Math.round(value))+" B";
+  if (value < 1048576) return (value/1024).toFixed(1)+" KB";
   const gb = value / GB;
   if (gb >= 1) return `${gb.toFixed(gb >= 100 ? 0 : 1)} GB`;
   const mb = value / (1024 * 1024);
@@ -98,6 +100,7 @@ function Donut({ segments, centerLabel, centerValue }: {
 export function MetricsPage() {
   const { t } = useTranslation();
   const [metrics, setMetrics] = useState<MetricsSnapshot | null>(null);
+  const [view,setView]=useState("Atividade");
   const [loading, setLoading] = useState(true);
   const [tasks,setTasks]=useState<DownloadTask[]>([]);
   const [historyError,setHistoryError]=useState(false);
@@ -112,6 +115,25 @@ export function MetricsPage() {
       if(history.status==='fulfilled')setTasks(history.value);else setHistoryError(true);
     }).finally(()=>setLoading(false));
   }, []);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = scrollRef.current;
+    if (!panel) return;
+    const updateFade = () => {
+      const more = String(panel.scrollHeight - panel.clientHeight - panel.scrollTop > 1);
+      if (panel.dataset.moreBelow !== more) panel.dataset.moreBelow = more;
+    };
+    updateFade();
+    panel.addEventListener("scroll", updateFade, { passive: true });
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(panel);
+    for (const child of Array.from(panel.children)) observer.observe(child);
+    return () => {
+      observer.disconnect();
+      panel.removeEventListener("scroll", updateFade);
+    };
+  }, [view, error, loading, metrics]);
 
   useEffect(load, [load]);
   // Refresh accumulated metrics and historical groups without remounting charts.
@@ -192,7 +214,7 @@ export function MetricsPage() {
       <header className="metrics-header">
         <div>
           <h1>{t.metrics.title}</h1>
-          <p>{t.metrics.subtitle}</p>
+          <p>{view==="Atividade"?"Downloads concluídos que permanecem no histórico.":view==="Velocidade"?"Medições mensais salvas neste dispositivo.":t.metrics.subtitle}</p>
         </div>
         <div className="metrics-actions">
           <button
@@ -244,29 +266,34 @@ export function MetricsPage() {
         </div>
       </header>
 
-      <div className="metrics-dashboard-scroll">
+      <nav className="metrics-views" aria-label="Visualização de métricas">
+        {["Atividade","Velocidade","Acumulado"].map(name=>
+          <button key={name} aria-pressed={view===name} onClick={()=>setView(name)}>{name}</button>)}
+      </nav>
+      <div className="metrics-dashboard-scroll" ref={scrollRef} key={view}>
       {error&&<p role="alert" className="metrics-dashboard-error">{error}</p>}
+      {view==="Atividade" ? <MetricsInsights tasks={tasks} loading={loading} error={historyError} formatBytes={formatBytes}/>
+        : view==="Velocidade" ? <div className="metrics-history-insights"><DownloadSpeedChart tasks={tasks}/></div> : <>
       <div className="metrics-body">
         <div className="metrics-chart-card">
           <h2 className="metrics-panel-title">{t.metrics.downloadStatus}</h2>
           <Donut
             segments={segments}
-            centerLabel={t.metrics.downloadedCenter}
-            centerValue={formatBytes(completedBytes)}
+            centerLabel="concluído"
+            centerValue={statusTotal ? Math.round(completedBytes/statusTotal*100)+"%" : "—"}
           />
 
         </div>
 
         <div className="metrics-stats">
           <div className="metric-card metric-card--hero">
-            <span className="metric-label">{t.metrics.totalDownloaded}</span>
+            <div className="metric-total"><span className="metric-label">{t.metrics.totalDownloaded}</span>
             <strong className="metric-value metric-value--hero">
               {formatBytes(metrics?.totalBytes ?? 0)}
-            </strong>
+            </strong></div>
+            <span className="metric-sub">{t.metrics.totalIncludesPartial}</span>
             <span className="metric-sub">
-              {completedCount > 0
-                ? `${completedCount} ${completedCount === 1 ? t.metrics.downloadCompleted : t.metrics.downloadsCompleted}`
-                : t.metrics.noDownloadsYet}
+              {completedCount} {completedCount === 1 ? t.metrics.downloadCompleted : t.metrics.downloadsCompleted}
             </span>
           </div>
 
@@ -284,11 +311,11 @@ export function MetricsPage() {
         </div>
       </div>
 
-      <div className="metrics-derived"><article><span>Tamanho médio concluído</span><strong>{completedCount?formatBytes(completedBytes/completedCount):'—'}</strong></article><article><span>Tempo acumulado de downloads concluídos</span><strong>{totalDurationMs>0?`${Math.floor(totalDurationMs/3600000)}h ${Math.floor(totalDurationMs/60000)%60}min`:'—'}</strong><small>Soma das durações; não é tempo de uso do app.</small></article><article><span>Parcela concluída do volume registrado</span><strong>{statusTotal?`${Math.round(completedBytes/statusTotal*100)}%`:'—'}</strong><small>Percentual de bytes, não de tentativas.</small></article></div>
-      <MetricsInsights tasks={tasks} loading={loading} error={historyError} formatBytes={formatBytes}/>
+      <div className="metrics-derived"><article><span>Tamanho médio concluído</span><strong>{completedCount?formatBytes(completedBytes/completedCount):'—'}</strong></article><article><span>Tempo acumulado de downloads concluídos</span><strong>{totalDurationMs>0?`${Math.floor(totalDurationMs/3600000)}h ${Math.floor(totalDurationMs/60000)%60}min`:'—'}</strong><small>Soma das durações; não é tempo de uso do app.</small></article><article><span>Volume em falhas e cancelamentos</span><strong>{formatBytes(failedBytes+cancelledBytes)}</strong></article></div>
+      </>}
       </div>
 
-      {!metrics && (
+      {view==="Acumulado" && !metrics && !loading && (
         <p className="metrics-empty">
           <BarChart3 size={16} /> {t.metrics.empty}
         </p>

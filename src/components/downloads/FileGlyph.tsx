@@ -2,7 +2,40 @@ import { useId } from "react";
 import type { FileIconProps } from "./FileIcon";
 
 /** Shared vector silhouette; color and symbol identify the file family. */
+import { useSyncExternalStore } from "react";
+
+const art = import.meta.glob<string>("../../assets/file-icons/styles/*/*.svg", {
+  eager: true, query: "?raw", import: "default",
+});
+function subscribe(listener: () => void) {
+  window.addEventListener("sf-file-icon-style", listener);
+  return () => window.removeEventListener("sf-file-icon-style", listener);
+}
+const currentStyle = () => document.documentElement.dataset.fileIconStyle || "selo";
+const cache = new Map<string, string>();
+
 export function FileGlyph(props: FileIconProps) {
+  const selected = useSyncExternalStore(subscribe, currentStyle, () => "selo");
+  const variant = props.variant || selected;
+  const label = (props.label || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "FILE";
+  const family = label === "TORRENT" ? label : props.isArchive ? "ZIP"
+    : /^(MP3|WAV|FLAC|OGG|AAC|M4A|WMA|OPUS)$/.test(label) ? "MP3"
+    : props.isMedia ? "MP4" : /^(EXE|MSI|APK|MSIX|XPI)$/.test(label) ? "EXE" : "PDF";
+  const template = art["../../assets/file-icons/styles/" + variant + "/" + family + ".svg"];
+  if (!template) return <ClassicGlyph {...props}/>;
+  const key = variant + family + label;
+  let src = cache.get(key);
+  if (!src) {
+    const svg = template.replace(">" + family + "</text>", ">" + label + "</text>")
+      .replace(/font-size="(\d+)"/, (_, size) => 'font-size="' + Math.min(+size, Math.floor(120 / label.length)) + '"');
+    src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    if (cache.size < 512) cache.set(key, src);
+  }
+  return <img src={src} alt={"Arquivo " + label} width={props.width ?? 48} height={props.height ?? 56}
+    style={{objectFit:"contain", ...props.style}} className={props.className} draggable={false}/>;
+}
+
+function ClassicGlyph(props: FileIconProps) {
   const id = useId().replace(/:/g, "");
   const label = (props.label || "FILE").toUpperCase();
   const torrent = label === "TORRENT";

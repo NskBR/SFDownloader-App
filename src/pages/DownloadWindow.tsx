@@ -479,7 +479,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
           <span className="dw-title-copy">
             <span
               className="dw-title-name"
-              title={task.fileName}
+              data-tooltip-overflow="" data-tooltip={task.fileName}
               data-tauri-drag-region
             >
               {task.fileName}
@@ -519,7 +519,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                 <div className="dw-right-info">
                   <p className="dw-origin">
                     <Link2 size={14} aria-hidden="true" />
-                    <span className="dw-origin-domain" title={domain}>{domain}</span>
+                    <span className="dw-origin-domain" data-tooltip-overflow="" data-tooltip={domain}>{domain}</span>
                   </p>
 
                   {isCompleted && (
@@ -590,10 +590,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                         {isActive ? <Pause /> : <Play />}
                       </button>
                     )}
-<div
-                  className="dw-file-badge"
-                  title={`Arquivo: ${task.fileName}`}
-                >
+                <div className="dw-file-badge">
                   <FileIcon extension={task.extension} width={64} height={74} />
                 </div>
               </div>

@@ -1,0 +1,63 @@
+## Improvements
+- Torrent resume — Pausing saves the verified pieces. When you reopen a torrent, the app checks file metadata and samples pieces before reusing that record. Detected changes trigger a fresh check.
+- Torrent writes — Write batches adapt to disk response times. Pausing syncs pending writes.
+- Window space — Smaller side margins leave more room for downloads and settings. Custom outlines reserve space for the selected thickness.
+- Form fields — Search and fields with icons now show a themed focus highlight around the entire control.
+- Downloads and torrents — Confirmation, progress, details and file selection match the media windows with fewer dividers and clearer text.
+- Media windows — Confirmation, track lists and progress use contrasting backgrounds in place of outlines and dividers.
+- Collections — Album, playlist and mix previews show a mosaic of thumbnails when cover art is unavailable.
+- Extension — Activity separates active downloads from recent requests. Click the button to choose a format in the app or the arrow to choose in the browser. On X, the compact video button opens the picker directly.
+- Available formats — The panel checks video resolutions and updates frame rates for the selected resolution. The YouTube button uses your app logo.
+- Browser media — The panel stays anchored to its button while scrolling. Choose resolution and FPS under Video or set audio quality and cover art under MP3.
+- YouTube — The title and thumbnail appear while yt-dlp checks available qualities. Confirm the download as soon as formats load.
+- Videos — Choose resolution and FPS separately for individual videos. The window previews the controls while checking formats.
+- Torrents — Confirmation shows the destination, free space on Windows and file selection. The progress window charts the last minute of activity and shows download, upload, peers and trackers.
+- Edit files — The window adjusts to the file count, shows the selection size and identifies protected files.
+- Torrent windows — The background follows the RGB theme. RGB accents animate primary buttons and the progress bar while preserving pause, verification and error colors.
+- Downloads — The footer takes up less space. Cards fade near the bottom while scrolling and become fully visible at the end of the list.
+- Personalization — New themes appear diagonally from the top left to the bottom right. Switching is instant when animations are off.
+- Extension 0.4.4 — Current page and Preferences separate media capture from settings. The popup and browser toolbar retain the app’s theme and custom logo even when the app is closed.
+- RGB theme — RGB Spectrum is now called RGB Theme. The background gradient has even intensity and editor sliders show your colors. Preview speeds from 60 seconds to 1 second per cycle.
+- Interface — Tooltips match the theme. Search, sorting and view controls share the same height and spacing.
+- Readability — Standard themes use Segoe UI by default and consistent sizing for headings, menus and search. You can still choose another font.
+- Personalization — Logo, icon, file and window button settings now have separate tabs.
+- Update download — The folder animation follows download progress. The panel shows size, average speed and time remaining.
+- Browser integration — Setup highlights the current step and groups connections and browser selection on the first screen.
+- Statistics — Review 7, 14 or 30 days of activity. Compare file types and sources by count or volume. Monthly speeds and lifetime totals have dedicated tabs.
+- Speed — Search and select downloads to compare by file or type. The average gives each selected download equal weight at every 5% of progress.
+- Update history — All release notes follow the app language in English and Portuguese. The panel highlights each topic and groups changes under Improvements, Additions and Fixes without divider lines.
+- Logo colors — Adapt to theme adjusts contrast for Crema and the original SF logo against the background. Crema’s bolt stays white with an outline when needed.
+- Download interface — Cards, search and buttons have subtler outlines. The extension tooltip shows the status of each browser and profile.
+- Download cards — Backgrounds, hover effects and single or multiple selections follow the theme palette.
+- Tooltips — Hints stay open while hovering. Truncated filenames show their full text on hover. File icons no longer repeat the filename.
+- Updates — Check for updates and read release notes on one screen. The version list and notes scroll independently.
+- Extension installation — An animation demonstrates dragging the package into the browser. For Firefox, an info icon explains unavailable packages. The footer shows Install only when the XPI is ready.
+- Neon scrollbar — The bright center and edge glow follow the accent color.
+
+## Additions
+- Offline fonts — Compare Inter, Manrope, Nunito and Source Sans 3 in Personalization. TTF and OTF imports remain available.
+- Size and weight — Adjust text size from 90% to 115% and choose from nine font weights. Preview as you drag and reset each setting separately.
+- Extension 0.4.4 — Set capture by domain and buttons by platform. Use Alt+Shift+D to open the current media or right-click the download icon to choose quality and start directly when available.
+- Extension activity — View active downloads, check the connection and clear local link and site history.
+- Interface — Standard themes distinguish cards and controls with contrasting surfaces instead of decorative borders.
+- Firefox — The popup fits the available browser width. Drag the signed 0.4.4 XPI from setup into Firefox and confirm installation.
+- File icons — Badge is the new default. Choose from eight styles in Personalization → Icons and controls → Files.
+- Themes — Rose and Charcoal and Rose and Parchment introduce warm dark and light palettes.
+- Logo — Choose the Crema cup or original SF logo, edit layer colors or match the theme. Your custom colors stay saved.
+- Bolt outline — Choose Crema’s outline color and preview widths from 0 to 4 px in 0.5 px steps. Set it to 0 to remove the outline.
+- Startup — The animated cup uses the last applied theme colors and respects your animation preference.
+
+## Fixes
+- Navigation — The active section highlight no longer covers Settings and Metrics icons in the sidebar footer.
+- Focus — Clicking password and other fields no longer shows an inner white rectangle. Keyboard focus remains visible.
+- X (Twitter) — Fixed the download button on video posts.
+- Scrolling — Switching between the six scrollbar styles, including Hidden, keeps content in place.
+- Personalization — Each panel saves only changed options to preserve settings from other panels.
+- Classic 98 — The theme respects custom window outlines and your scrollbar style.
+- Chromium extension — The popup keeps a width of 380 px to prevent cramped controls and excessive wrapping.
+- Extensions — The Update button sits beside the version to keep connection cards aligned.
+- RGB controls — Text and icons use a fixed palette color. Selectors and buttons show the animated gradient again.
+- RGB — The gradient keeps moving in the same direction across cycles on the logo, outline and accents.
+- Sidebar — Crema and Rosé cups align with navigation icons in both collapsed and expanded layouts.
+- Logo editor — The preview and controls stay in place when switching layers, colors and outlines. Reset layer stays disabled until you make a change.
+- Brand visibility — The larger sidebar logo has a compact taskbar and tray variant. On light themes a blue outline highlights the white bolt.

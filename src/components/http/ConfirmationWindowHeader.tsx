@@ -15,7 +15,7 @@ export function ConfirmationWindowHeader({ title, onMinimize, onClose, archivePr
     <header className="confirm-header" data-tauri-drag-region>
       <div className="confirm-header-left">
         <Download className="confirm-header-icon" size={20} />
-        <span className="confirm-title" title={title}>{title}</span>
+        <span className="confirm-title" data-tooltip-overflow="" data-tooltip={title}>{title}</span>
         {archiveProtected && <span className="archive-password-indicator nodrag" tabIndex={0} title="Esse arquivo é protegido por senha" aria-label="Esse arquivo é protegido por senha"><LockKeyhole size={16}/></span>}
       </div>
       <div className="confirm-window-controls nodrag">

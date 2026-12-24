@@ -49,9 +49,14 @@ export function VirtualDownloadList<T extends {id:string}>({items,view,renderIte
   });
   element.querySelectorAll('[data-row-key]').forEach(row=>observer.observe(row));return()=>observer.disconnect();
  },[mounted.map(row=>row.key).join(','),columns,view]);
+ useLayoutEffect(()=>{
+   const el=viewport.current;
+   if(el) el.dataset.moreBelow=String(el.scrollHeight-el.scrollTop-el.clientHeight>1);
+ },[total,size.height,view,columns,items]);
  return <div ref={viewport} className={`cards-scroll-container view-${view} virtual-downloads`} onScroll={event=>{
    const next=event.currentTarget.scrollTop;
    event.currentTarget.dataset.scrolled=next>1?"true":"false";
+   event.currentTarget.dataset.moreBelow=String(event.currentTarget.scrollHeight-next-event.currentTarget.clientHeight>1);
    const start=rows.findIndex(row=>row.top+row.height>=next-buffer);
    let end=start;
    while(end>=0&&end<rows.length&&rows[end].top<=next+size.height+buffer)end++;

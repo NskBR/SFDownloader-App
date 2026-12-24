@@ -3,14 +3,8 @@ import {
   Info,
   FolderOpen,
   Minus,
-  Plus,
+  Orbit, Disc3, Pencil, HardDrive, ChevronDown, Check,
   Layers,
-  FileText,
-  FileVideo,
-  FileAudio,
-  FileArchive,
-  Disc,
-  File,
   Loader2,
   Clock,
   Key,
@@ -19,6 +13,8 @@ import { useEffect, useMemo, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import "./torrent-transfer.css";
+import { invoke } from "@tauri-apps/api/core";
 import { Toggle } from "../components/ui/Toggle";
 import { TorrentWindowCloseButton } from "../components/torrent/TorrentWindowCloseButton";
 import { loadSettings } from "../services/settingsStorage";
@@ -50,45 +46,8 @@ function isDuplicateTorrent(message: string): boolean {
 
 const METADATA_FETCH_TIMEOUT_MS = 45_000;
 
-export const formatFileSize = (value: number | null | undefined): string => {
-  if (value === null || value === undefined || value < 0) return "Desconhecido";
-  if (value === 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  const index = Math.min(
-    Math.floor(Math.log(value) / Math.log(1024)),
-    units.length - 1,
-  );
-  const size = value / Math.pow(1024, index);
-  return `${size.toLocaleString("pt-BR", {
-    minimumFractionDigits: index >= 3 ? 2 : index ? 1 : 0,
-    maximumFractionDigits: 2,
-  })} ${units[index]}`;
-};
-
-function getFileItemIcon(filename: string) {
-  const ext = filename.split(".").pop()?.toLowerCase() || "";
-  if (["iso", "img", "nrg", "vcd"].includes(ext)) {
-    return <Disc size={16} className="tc-file-icon" />;
-  }
-  if (["mkv", "mp4", "avi", "mov", "wmv", "flv", "webm"].includes(ext)) {
-    return <FileVideo size={16} className="tc-file-icon" />;
-  }
-  if (["mp3", "flac", "wav", "aac", "ogg", "m4a"].includes(ext)) {
-    return <FileAudio size={16} className="tc-file-icon" />;
-  }
-  if (["zip", "rar", "7z", "tar", "gz", "bz2", "xz"].includes(ext)) {
-    return <FileArchive size={16} className="tc-file-icon" />;
-  }
-  if (["txt", "nfo", "md", "doc", "docx", "pdf", "sfv", "info"].includes(ext)) {
-    return <FileText size={16} className="tc-file-icon" />;
-  }
-  return (
-    <File
-      size={16}
-      className="tc-file-icon"
-    />
-  );
-}
+import {formatFileSize, getFileItemIcon} from "../components/torrent/filePresentation";
+export {formatFileSize} from "../components/torrent/filePresentation";
 
 export function TorrentConfirmationPage({ token }: { token: string }) {
   const { t } = useTranslation();
@@ -114,6 +73,16 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
   const [destination, setDestination] = useState(
     savedFolder || payload?.destination || settings.rootDownloadFolder || "",
   );
+  const [collapsed, setCollapsed] = useState(false);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [space, setSpace] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    let current = true;
+    setSpace(null);
+    if (destination) void invoke<[number, number] | null>("torrent_destination_space", {path:destination})
+      .then(value => { if (current) setSpace(value); }).catch(() => {});
+    return () => { current = false; };
+  }, [destination]);
   const [torrentName, setTorrentName] = useState(
     payload?.preview?.fileName || "Torrent Download",
   );
@@ -384,99 +353,49 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
     );
   }
 
+
+  const saveName = () => {
+    if (draftName?.trim()) setTorrentName(draftName.trim());
+    setDraftName(null);
+  };
   return (
-    <div className="torrent-confirm-window">
-      {/* Header com drag region */}
-      <header className="tc-header" data-tauri-drag-region>
-        <div className="tc-header-title" data-tauri-drag-region>
-          <div className="tc-header-icon-box">
-            <Download size={18} />
-          </div>
-          <div data-tauri-drag-region>
-            <h1
-              data-tauri-drag-region
-              className="text-truncate"
-              title={torrentName}
-            >
-              {torrentName}
-            </h1>
-            <p data-tauri-drag-region>
-              Adicionar Torrent • Configure seu download antes de iniciar.
-            </p>
-          </div>
-        </div>
-        <div className="tc-window-controls">
-          <button
-            type="button"
-            className="tc-minimize-btn"
-            title={t.common.minimize}
-            aria-label={t.common.minimize}
-            onClick={() => void appWindow.minimize()}
-          >
-            <Minus size={20} />
-          </button>
-          <TorrentWindowCloseButton title={t.common.close} className="tc-close-btn" onClose={close} size={22} />
-        </div>
+    <div className="tx-shell tx-confirm">
+      <header className="tx-head" data-tauri-drag-region>
+        <Orbit size={19}/> Adicionar torrent
+        <button title={t.common.minimize} onClick={() => void appWindow.minimize()}><Minus size={18}/></button>
+        <TorrentWindowCloseButton title={t.common.close} onClose={close} size={18}/>
       </header>
-
-      {status === "failed" && error && (
-        <div className="tc-error-banner">{error}</div>
-      )}
-
-      {/* Main 2-Column Body */}
-      <main className="tc-body-grid">
-        {/* Left Column: Settings */}
-        <div className="tc-left-col">
-          {/* 1. Nome do Torrent */}
-          <div className="tc-card">
-            <label className="tc-card-label"><FileText size={19} />Nome do torrent</label>
-            <input
-              type="text"
-              className="tc-input-name"
-              value={torrentName}
-              onChange={(e) => setTorrentName(e.target.value)}
-              title={torrentName}
-            />
-          </div>
-
-          {/* 2. Pasta de destino + Alterar */}
-          <div className="tc-card tc-destination-card">
-            <label className="tc-card-label"><FolderOpen size={19} />Salvar em</label>
-            <div className="tc-path-row">
-              <div className="tc-path-box" title={destination}>
-                {destination}
-              </div>
-              <button
-                type="button"
-                className="tc-btn-outline"
-                onClick={chooseFolder}
-              >
-                Alterar
-              </button>
-            </div>
-            {/* 3. Criar subpasta */}
-            <div className="tc-toggle-inline tc-option-divider">
-              <Toggle checked={createSubfolder} onChange={setCreateSubfolder} />
-              <span>Criar subpasta</span>
-            </div>
-            <div className="tc-toggle-inline tc-option-divider">
-              <Toggle checked={autoStart} onChange={setAutoStart} />
-              <div className="tc-toggle-copy">
-                <strong>Iniciar automaticamente</strong>
-                <span>Inicia o download assim que for adicionado.</span>
-              </div>
-            </div>
-          </div>
+      <div className="tx-hero">
+        <span className="tx-disc"><Disc3 size={26}/></span>
+        <div className="tx-copy">
+          {draftName === null ? <h1 title={torrentName}>{torrentName}</h1> :
+            <input autoFocus aria-label="Nome do torrent" value={draftName} onChange={e=>setDraftName(e.target.value)}
+              onKeyDown={e=>{if(e.key==="Enter")saveName();if(e.key==="Escape")setDraftName(null);}}/>}
+          <small>{status==="ready" ? totalFilesCount+" arquivo"+(totalFilesCount===1?"":"s")+" · "+formatFileSize(totalSize) : "BitTorrent"}</small>
         </div>
-
-        {/* Right Column: Torrent Content */}
-        <div className="tc-right-col">
-          <div className="tc-card tc-content-card">
-            <div className="tc-card-header">
-              <FileText size={16} className="tc-icon-cyan" />
-              <strong>Conteúdo do torrent</strong>
-            </div>
-
+        <button className="tx-btn" title={createSubfolder?"Renomear subpasta":"Ative Criar subpasta para renomear"} disabled={busy || !createSubfolder || status!=="ready"} onClick={()=>draftName===null?setDraftName(torrentName):saveName()}>
+          {draftName===null?<><Pencil size={14}/>Renomear</>:<><Check size={14}/>Salvar</>}
+        </button>
+      </div>
+      <main className="tx-columns">
+        <section className="tx-settings">
+          <strong>Salvar em</strong>
+          <button className="tx-path" title={destination} onClick={chooseFolder}>
+            <FolderOpen size={16}/><span>{destination}</span><b>Alterar</b>
+          </button>
+          <div>Criar subpasta<Toggle disabled={draftName!==null} label="Criar subpasta" checked={createSubfolder} onChange={setCreateSubfolder}/></div>
+          <div>Iniciar automaticamente<Toggle label="Iniciar automaticamente" checked={autoStart} onChange={setAutoStart}/></div>
+          {space && space[1]>0 && <section className="tx-space">
+            <div><HardDrive size={16}/>{/^[a-z]:/i.test(destination) ? "Disco local ("+destination.slice(0,2)+")":"Destino"}
+            <span>{formatFileSize(space[0])} livres</span></div>
+            <div className="tx-track"><i style={{width:(1-space[0]/space[1])*100+"%"}}/></div>
+          </section>}
+          {error && status!=="failed" && <p role="alert" className="tx-warning">{error}</p>}
+        </section>
+        <section className="tx-files">
+          <div className="tx-tools"><strong>Arquivos do torrent</strong>
+            {status==="ready" && <><button onClick={selectAll}>Selecionar tudo</button><span>·</span><button onClick={clearSelection}>Limpar seleção</button></>}
+          </div>
             {status === "fetchingMetadata" && (
               <div className="tc-state-panel">
                 <Loader2
@@ -517,58 +436,7 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
               </div>
             )}
 
-            {status === "ready" && (
-              <>
-                {/* 1. Resumo Superior com Duas Colunas Responsivas */}
-                <div className="tc-stats-header">
-                  <div className="tc-stat-pair">
-                    <div>
-                      <span className="tc-stat-label">Tamanho total</span>
-                      <strong
-                        className="tc-stat-val"
-                        title={`${totalSize.toLocaleString("pt-BR")} bytes`}
-                      >
-                        {formatFileSize(totalSize)}
-                      </strong>
-                    </div>
-                    <div className="text-right">
-                      <span className="tc-stat-label">Selecionados</span>
-                      <strong
-                        className="tc-stat-val"
-                        title={`${selectedSize.toLocaleString("pt-BR")} bytes`}
-                      >
-                        {selectedCount} de {totalFilesCount} ·{" "}
-                        {formatFileSize(selectedSize)}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Botões de Seleção */}
-                <div className="tc-actions-bar">
-                  <button
-                    type="button"
-                    className="tc-btn-outline"
-                    onClick={selectAll}
-                  >
-                    Selecionar tudo
-                  </button>
-                  <button
-                    type="button"
-                    className="tc-btn-dark"
-                    onClick={clearSelection}
-                  >
-                    Limpar seleção
-                  </button>
-                </div>
-
-                {/* Tabela de Arquivos Reais */}
-                <div className="tc-table-wrap">
-                  <div className="tc-table-header-row">
-                    <span className="col-name">Nome</span>
-                    <span className="col-size">Tamanho</span>
-                  </div>
-                  <div className="tc-table-body">
+          {status==="ready" && <div className="tx-tree">
                     {fileList.length === 1 ? (
                       /* Torrent de Arquivo Único: Apenas 1 linha real sem pasta fictícia */
                       <div
@@ -577,7 +445,7 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
                       >
                         <input
                           type="checkbox"
-                          checked={fileList[0].selected}
+                          aria-label={fileList[0].name} checked={fileList[0].selected}
                           onChange={() => toggleFile(fileList[0].id)}
                         />
                         {getFileItemIcon(fileList[0].name)}
@@ -595,7 +463,8 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
                       /* Torrent Multi-arquivo: Pasta Raiz + Arquivos Filhos */
                       <>
                         <div className="tc-file-row folder-root">
-                          <input
+                          <button aria-expanded={!collapsed} aria-label="Mostrar arquivos" onClick={()=>setCollapsed(!collapsed)}><ChevronDown size={14}/></button>
+                          <input aria-label="Todos os arquivos"
                             type="checkbox"
                             checked={selectedCount === totalFilesCount}
                             onChange={(e) =>
@@ -614,11 +483,11 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
                           </span>
                         </div>
 
-                        {fileList.map((f) => (
+                        {!collapsed && fileList.map((f) => (
                           <div key={f.id} className="tc-file-row child">
                             <input
                               type="checkbox"
-                              checked={f.selected}
+                              aria-label={f.name} checked={f.selected}
                               onChange={() => toggleFile(f.id)}
                             />
                             {getFileItemIcon(f.name)}
@@ -635,11 +504,8 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
                         ))}
                       </>
                     )}
-                  </div>
-                </div>
-              </>
-            )}
 
+          </div>}
             {status === "failed" && (
               <div className="tc-state-panel tc-failed-panel">
                 <span>
@@ -647,55 +513,24 @@ export function TorrentConfirmationPage({ token }: { token: string }) {
                 </span>
                 <button
                   type="button"
-                  className="tc-btn-outline"
+                  className="tx-btn"
                   onClick={() => void retryMetadata()}
                 >
                   Tentar novamente
                 </button>
               </div>
             )}
-          </div>
-        </div>
+
+        </section>
       </main>
-
-      {/* Footer Simplificado */}
-      <footer className="tc-footer">
-        <div className="tc-footer-left">
-          <div className="tc-layers-icon-box">
-            <Layers size={18} />
-          </div>
-          <div>
-            <strong>
-              {status === "fetchingMetadata"
-                ? "Obtendo metadados P2P..."
-                : status === "ready"
-                  ? `${selectedCount} arquivo${selectedCount !== 1 ? "s" : ""} selecionado${selectedCount !== 1 ? "s" : ""} · ${formatFileSize(selectedSize)}`
-                  : "Erro nos metadados"}
-            </strong>
-          </div>
-        </div>
-
-        <div className="tc-footer-right">
-          <button type="button" className="tc-btn-dark" onClick={close}>
-            {t.common.cancel}
-          </button>
-          <button
-            type="button"
-            className="tc-btn-cyan-solid"
-            onClick={finish}
-            disabled={
-              busy ||
-              status !== "ready" ||
-              !!error ||
-              totalSize === 0 ||
-              fileList.length === 0 ||
-              selectedCount === 0
-            }
-          >
-            <Plus size={16} />
-            <span>{t.confirmation.startDownload}</span>
-          </button>
-        </div>
+      <footer className="tx-foot">
+        <Layers size={19}/>
+        {status==="ready" ? <><strong>{formatFileSize(selectedSize)}</strong><small>{selectedCount} de {totalFilesCount} selecionados</small></> :
+          <small>{status==="failed"?"Erro nos metadados":"Obtendo metadados P2P…"}</small>}
+        <button className="tx-btn tx-push" onClick={close}>{t.common.cancel}</button>
+        <button className="tx-btn tx-primary" onClick={finish} disabled={busy || draftName!==null || status!=="ready" || !totalSize || !selectedCount}>
+          <Download size={16}/>{t.confirmation.startDownload}
+        </button>
       </footer>
     </div>
   );

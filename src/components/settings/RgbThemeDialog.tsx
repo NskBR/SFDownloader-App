@@ -2,7 +2,7 @@ import {useDialogDismissGuard} from "../ui/useDialogDismissGuard";
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {X,Plus,Trash2} from '../icons';
-import {normalizeRgbConfig,rgbFrame,rgbSpeeds,type RgbConfig,type RgbProfile} from '../../domain/rgbTheme';
+import {normalizeRgbConfig,rgbFrame,rgbCycle,type RgbConfig,type RgbProfile} from '../../domain/rgbTheme';
 
 function RgbPreview({config}:{config:RgbConfig}) {
   const ref=useRef<HTMLDivElement>(null);
@@ -21,7 +21,7 @@ function RgbPreview({config}:{config:RgbConfig}) {
   return <div ref={ref} className="rgb-live-preview" aria-label="Prévia das cores RGB"><div className="rgb-preview-window"><div className="rgb-preview-heading"><i/><span>Seu tema RGB</span><b>•••</b></div><div className="rgb-preview-content"><i/><div><span/><span/></div><button type="button" tabIndex={-1} disabled>Baixar</button></div><div className="rgb-preview-progress"/></div></div>;
 }
 
-export function RgbThemeDialog({config,profiles,onApply,onClose,onPreview,onCancelPreview,title='Espectro RGB'}:{title?:string;config:RgbConfig|undefined;profiles:RgbProfile[];onApply:(config:RgbConfig,profiles:RgbProfile[])=>void;onClose:()=>void;onPreview?:(config:RgbConfig)=>void;onCancelPreview?:()=>void}) {
+export function RgbThemeDialog({config,profiles,onApply,onClose,onPreview,onCancelPreview,title='Tema RGB'}:{title?:string;config:RgbConfig|undefined;profiles:RgbProfile[];onApply:(config:RgbConfig,profiles:RgbProfile[])=>void;onClose:()=>void;onPreview?:(config:RgbConfig)=>void;onCancelPreview?:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const applied=useRef(false);
   const initial=useRef(JSON.stringify([normalizeRgbConfig(config),profiles]));
@@ -33,7 +33,14 @@ export function RgbThemeDialog({config,profiles,onApply,onClose,onPreview,onCanc
   const [selectedColor,setSelectedColor]=useState(0);
   const [message,setMessage]=useState('');
   useEffect(()=>{dialog.current?.showModal();},[]);
-  useEffect(()=>{previewCallback.current?.(normalizeRgbConfig(draft));},[draft]);
+  const draggingColor=useRef(false);
+  useEffect(()=>{
+    const preview=()=>previewCallback.current?.(normalizeRgbConfig(draft));
+    if (!draggingColor.current) { preview(); return; }
+    draggingColor.current=false;
+    const timer=window.setTimeout(preview,150);
+    return ()=>window.clearTimeout(timer);
+  },[draft]);
   useEffect(()=>()=>{if(!applied.current)cancelCallback.current?.();},[]);
   const warning=useDialogDismissGuard(dialog,JSON.stringify([draft,saved])!==initial.current,onClose);
   const update=(patch:Partial<RgbConfig>)=>setDraft(current=>({...current,...patch}));
@@ -43,17 +50,32 @@ export function RgbThemeDialog({config,profiles,onApply,onClose,onPreview,onCanc
     setSaved(current=>[...current.filter(profile=>profile.name!==label),{name:label,config:normalizeRgbConfig(draft)}]);
     setMessage('Perfil preparado. Clique em Aplicar e salvar para confirmar.');
   };
+  const track=(percent:number)=>({
+    backgroundSize:percent+"% 6px,100% 6px",
+    backgroundImage:"linear-gradient(90deg,"+draft.colors.join(",")+"),linear-gradient(var(--line),var(--line))",
+  });
   return createPortal(<dialog ref={dialog} className="rgb-dialog rgb-editor-dialog" onCancel={event=>{event.preventDefault();onClose();}} aria-labelledby="rgb-dialog-title">
     <header><div className="sf-editor-heading"><span className="sf-editor-mark sf-editor-mark--rgb" aria-hidden="true"/><div><h2 id="rgb-dialog-title">{title}</h2><p>Crie seu próprio ritmo de cores.</p></div></div><button type="button" className="rgb-icon-button" onClick={onClose} aria-label="Fechar"><X size={18}/></button></header>
     <div className="rgb-dialog-body">
       <RgbPreview config={draft}/>
-      <label>Direção <output>{draft.angle}°</output><input className="rgb-direction-slider" type="range" min="0" max="360" step="15" value={draft.angle} style={{background:`linear-gradient(90deg,#af8aff ${draft.angle/3.6}%,#383640 ${draft.angle/3.6}%)`}} onChange={e=>update({angle:Number(e.target.value)})}/></label>
-      <fieldset><legend>Velocidade do RGB</legend><div className="rgb-speed-options" role="group" aria-label="Velocidade do RGB">{rgbSpeeds.map(speed=><button key={speed.label} type="button" aria-pressed={draft.duration>27?speed.label==='Lento':draft.duration>10?speed.label==='Médio':speed.label==='Rápido'} onClick={()=>update({duration:speed.duration})}>{speed.label}</button>)}</div></fieldset>
-      <label className="rgb-reverse"><input type="checkbox" checked={draft.reverse} onChange={e=>update({reverse:e.target.checked})}/> Inverter sequência das cores</label>
+      <label>Direção <output>{draft.angle}°</output><input className="rgb-direction-slider" type="range" min="0" max="360" step="15" value={draft.angle} style={track(draft.angle/3.6)} onChange={e=>update({angle:Number(e.target.value)})}/></label>
+      <label>Velocidade do RGB <output>{draft.duration} s por ciclo</output>
+        <input className="rgb-direction-slider" type="range" aria-label="Velocidade do RGB"
+          aria-valuetext={draft.duration+(draft.duration===1?" segundo":" segundos")+" por ciclo"} min={0} max={rgbCycle.max-rgbCycle.min}
+          step={1} value={rgbCycle.max-draft.duration}
+          style={track((rgbCycle.max-draft.duration)*100/(rgbCycle.max-rgbCycle.min))}
+          onChange={e=>update({duration:rgbCycle.max-e.currentTarget.valueAsNumber})}/>
+        <span className="rgb-speed-scale" aria-hidden="true"><span>Lento</span><span>Rápido</span></span>
+      </label>
+      <label className="rgb-reverse">Inverter sequência das cores<input className="navigation-label-switch" type="checkbox" role="switch" checked={draft.reverse} onChange={e=>update({reverse:e.target.checked})}/></label>
       <fieldset><legend>Cores da sequência <small>2 a 8 cores</small></legend>
         <div className="rgb-color-editor">
           <div className="rgb-color-strip" style={{background:`linear-gradient(90deg,${draft.colors.join(',')})`}}>
-            {draft.colors.map((color,index)=><input key={index} type="color" value={color} aria-label={`Cor ${index+1}`} title={`Editar cor ${index+1}`} onFocus={()=>setSelectedColor(index)} onClick={()=>setSelectedColor(index)} onChange={e=>update({colors:draft.colors.map((c,i)=>i===index?e.target.value:c)})}/>)}
+            {draft.colors.map((color,index)=><input key={index} type="color" value={color} aria-label={`Cor ${index+1}`} title={`Editar cor ${index+1}`} onFocus={()=>setSelectedColor(index)} onClick={()=>setSelectedColor(index)} onChange={e=>{
+              draggingColor.current=true;
+              const hex=e.currentTarget.value;
+              setDraft(current=>({...current,colors:current.colors.map((c,i)=>i===index?hex:c)}));
+            }}/>)}
           </div>
           <button type="button" className="rgb-icon-button rgb-add-color" disabled={draft.colors.length>=8} aria-label="Adicionar cor" onClick={()=>{setSelectedColor(draft.colors.length);update({colors:[...draft.colors,'#00c8ff']});}}><Plus size={18}/></button>
         </div>

@@ -5,7 +5,7 @@ import {ExtensionDragDemo} from "./ExtensionDragDemo";
 import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {invoke} from "@tauri-apps/api/core";
-import {Chrome,Flame,ArrowLeft,ArrowRight,X,Check,Copy,Puzzle} from "./icons";
+import {Chrome,Flame,ArrowLeft,ArrowRight,X,Check,Copy,Puzzle,Info} from "./icons";
 import * as service from "../services/downloadService";
 import "../styles/integration-wizard.css";
 
@@ -65,13 +65,43 @@ export function BrowserIntegrationWizard({onClose}:{onClose:()=>void}) {
   const headings=['Escolha seu navegador',browser==='chromium'?'Adicione a extensão':'Instale no Firefox'];
   return createPortal(<div className="integration-wizard-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section ref={dialog} className="integration-wizard" role="dialog" aria-modal="true" aria-labelledby="integration-wizard-title" tabIndex={-1}>
-      <header><span className="integration-wizard-brand"><Puzzle size={20}/>Integração com o navegador</span><button type="button" onClick={onClose} aria-label="Fechar"><X size={18}/></button></header>
-      <div className="integration-wizard-progress"><span>Etapa {step+1} de 2</span><progress max={2} value={step+1} aria-label="Progresso da instalação"/></div>
-      <div className="integration-wizard-body"><div className="integration-wizard-heading"><h2 id="integration-wizard-title" ref={title} tabIndex={-1}>{headings[step]}</h2></div>
-      {step===0 && <><BrowserConnectionsList toggling={toggling} onToggle={peer=>void toggleConnections([peer],!!peer.disabled)} onToggleAll={enabled=>void toggleConnections(instances,enabled)} instances={instances} onInstall={openInstanceInstall} onRefresh={()=>void refreshConnections()} refreshing={refreshing}/><p>Vamos configurar a extensão em poucos passos.</p><div className="integration-wizard-browsers">{(['chromium','firefox'] as const).map(value=><button type="button" key={value} aria-pressed={browser===value} onClick={()=>setBrowser(value)}>{value==='chromium'?<Chrome size={28}/>:<Flame size={28}/>}<strong>{value==='chromium'?'Chrome e derivados':'Firefox'}</strong><small>{value==='chromium'?'Chrome, Edge, Brave e outros':'Instalação com XPI assinado'}</small></button>)}</div></>}
-      {step===1 && (browser==='chromium'?<><p>Cole o endereço abaixo no navegador e ative o <strong>Modo do desenvolvedor</strong>. Depois arraste a extensão para essa página.</p><button type="button" className="integration-wizard-address" aria-label="Copiar endereço" onClick={copy} title="Copiar endereço"><code>chrome://extensions</code>{copied?<Check size={17}/>:<Copy size={17}/>}</button><button type="button" className="integration-wizard-drag" disabled={!folder} onMouseDown={e=>{if(e.button===0 && folder){e.preventDefault();run(()=>invoke('start_drag_folder',{path:folder}));}}}><ExtensionDragDemo/><strong>Arrastar extensão para o navegador</strong></button></>:<><p>Abra o pacote assinado e confirme “Adicionar” no Firefox. Depois abra a extensão e ative a captura automática.</p><button type="button" disabled={!xpi} onClick={()=>run(()=>service.openFile(xpi))}><Flame size={18}/>Instalar no Firefox</button>{xpiState==='loading'&&<p className="integration-wizard-package-note" role="status">Preparando o pacote do Firefox…</p>}{xpiState==='pending'&&<p className="integration-wizard-package-note" role="status">O pacote do Firefox aguarda assinatura. A instalação será liberada quando ele estiver disponível.</p>}{xpiState==='error'&&<details className="integration-wizard-package-error"><summary>Não foi possível preparar o pacote. Ver detalhes</summary><p>{packageError}</p></details>}</>)}
+      <aside className="integration-steps">
+        <Puzzle size={32}/>
+        <strong>Integração com o navegador</strong>
+        <div className="integration-wizard-progress"><span>Etapa {step+1} de 2</span><progress max={2} value={step+1} aria-label="Progresso da instalação"/></div>
+        {["Navegador","Instalação"].map((name,i)=><div key={name} aria-current={step===i?"step":undefined}>
+          <span>{step>i?<Check size={14}/>:i+1}</span>{name}
+        </div>)}
+      </aside>
+      <header><h2 id="integration-wizard-title" ref={title} tabIndex={-1}>{headings[step]}</h2>
+        {step===1 && browser==='firefox' && xpiState!=='ready' && (
+          <button type="button" className="xpi-info" aria-label="Informações sobre o pacote do Firefox"
+            data-tooltip={xpiState==='pending'
+              ? 'O pacote do Firefox aguarda assinatura da Mozilla. Para evitar instalar uma versão antiga, o arraste e a instalação serão liberados quando o SFDownloader incluir o novo XPI assinado.'
+              : xpiState==='loading' ? 'Preparando o XPI assinado do Firefox…' : 'Não foi possível preparar o pacote do Firefox. '+packageError}>
+            <Info size={18}/>
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label="Fechar"><X size={18}/></button></header>
+      <div className="integration-wizard-body">
+      {step===0 && <><BrowserConnectionsList toggling={toggling} onToggle={peer=>void toggleConnections([peer],!!peer.disabled)} onToggleAll={enabled=>void toggleConnections(instances,enabled)} instances={instances} onInstall={openInstanceInstall} onRefresh={()=>void refreshConnections()} refreshing={refreshing}/><p>Selecione o navegador para instalar a extensão.</p><div className="integration-wizard-browsers">{(['chromium','firefox'] as const).map(value=><button type="button" key={value} aria-pressed={browser===value} onClick={()=>setBrowser(value)}>{value==='chromium'?<Chrome size={28}/>:<Flame size={28}/>}<strong>{value==='chromium'?'Chrome e derivados':'Firefox'}</strong><small>{value==='chromium'?'Chrome, Edge, Brave e outros':'Instalação com XPI assinado'}</small></button>)}</div></>}
+      {step===1 && (browser==='chromium'?<><p>Cole o endereço abaixo no navegador e ative o <strong>Modo do desenvolvedor</strong>. Depois arraste a extensão para essa página.</p><button type="button" className="integration-wizard-address" aria-label="Copiar endereço" onClick={copy} title="Copiar endereço"><code>chrome://extensions</code>{copied?<Check size={17}/>:<Copy size={17}/>}</button></>:<p>Arraste o arquivo XPI para uma janela do Firefox e confirme “Adicionar”.</p>)}
+      {step===1 && <button type="button" className="integration-wizard-drag"
+        disabled={!(browser==='firefox'?xpi:folder)}
+        onMouseDown={e=>{
+          const path=browser==='firefox'?xpi:folder;
+          if(e.button!==0 || !path)return;
+          e.preventDefault();
+          run(()=>invoke('start_drag_folder',{path}));
+        }}>
+        <ExtensionDragDemo firefox={browser==='firefox'}/>
+        <strong>{browser==='firefox'?'Arrastar XPI para o Firefox':'Arrastar extensão para o navegador'}</strong>
+      </button>}
+
       {error && <p className="integration-wizard-error" role="alert">{error}</p>}</div>
-      <footer><div>{step===1&&<button type="button" onClick={()=>{setStep(0);setError('');void refreshConnections();}}><ArrowLeft size={16}/>Voltar às conexões</button>}</div><button type="button" className="integration-wizard-next" onClick={()=>step===1?onClose():setStep(1)}>{step===1?'Concluir':'Continuar'}{step===1?<Check size={16}/>:<ArrowRight size={16}/>}</button></footer>
+      <footer><div>{step===1&&<button type="button" onClick={()=>{setStep(0);setError('');void refreshConnections();}}><ArrowLeft size={16}/>Voltar às conexões</button>}</div>
+        {step===1 && browser==='firefox' && xpi && <button type="button" onClick={()=>run(()=>service.openFile(xpi))}><Flame size={16}/>Instalar no Firefox</button>}
+        <button type="button" className="integration-wizard-next" onClick={()=>step===1?onClose():setStep(1)}>{step===1?'Concluir':'Continuar'}{step===1?<Check size={16}/>:<ArrowRight size={16}/>}</button></footer>
     </section>
   </div>,document.body);
 }

@@ -4,60 +4,90 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b0d12">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22><path fill=%22%237d5cff%22 d=%22M6 0 2 6h3l-1 4 4-6H5z%22/></svg>">
+  <link rel="icon" href="/src/assets/sf-logo.svg">
   <title>SF Downloader</title>
-  <script>
-    // Tauri injects the window metadata before this document is parsed.
-    // Auxiliary windows have their own loading UI; only main uses the cup splash.
-    const bootLabel = window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label;
-    if (!bootLabel || bootLabel === "main") document.documentElement.dataset.bootMain = "true";
-  </script>
+  <script src="/startup-palette.js"></script>
   <style>
     html,body,#root{width:100%;height:100%;margin:0;padding:0;background:transparent!important;overflow:hidden}
     .boot-loader{
       position:fixed;inset:0;width:100%;height:100%;
       display:none;flex-direction:column;align-items:center;justify-content:center;
       gap:14px;
-      color:#94a3b8;font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-      background:radial-gradient(circle at 50% 40%,#1a1e29 0%,#0b0d12 70%);
+      color:var(--boot-text,#94a3b8);font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:var(--boot-background,radial-gradient(circle at 50% 40%,#1a1e29 0%,#0b0d12 70%));
       border-radius:12px;overflow:hidden;user-select:none;
     }
     html[data-boot-main="true"] .boot-loader{display:flex}
     html:not([data-boot-main="true"]) .boot-loader{display:none!important}
-    .sf-splash-cup-wrap{position:relative;display:grid;place-items:center;filter:drop-shadow(0 10px 24px rgba(0,0,0,0.5))}
-    .sf-splash-steam .sf-steam-1{animation:sf-steam-drift 2.2s cubic-bezier(0.4,0,0.2,1) infinite;transform-origin:bottom center}
-    .sf-splash-steam .sf-steam-2{animation:sf-steam-drift 2.2s cubic-bezier(0.4,0,0.2,1) infinite .6s;transform-origin:bottom center}
-    @keyframes sf-steam-drift{0%{opacity:0;transform:translateY(6px) scaleX(0.9)}40%{opacity:0.55}80%{opacity:0.2;transform:translateY(-8px) scaleX(1.15)}100%{opacity:0;transform:translateY(-14px) scaleX(1.3)}}
-    .sf-splash-arrow{filter:drop-shadow(0 2px 5px rgba(245,158,11,0.45));animation:sf-arrow-subtle-bounce 2s ease-in-out infinite}
-    @keyframes sf-arrow-subtle-bounce{0%,100%{transform:translate(76px,85px)}50%{transform:translate(76px,87px)}}
-    .sf-splash-text{font-size:13.5px;font-weight:500;letter-spacing:.6px;color:#94a3b8;margin:0}
+    .sf-splash-cup-wrap{
+      --glaze:var(--boot-accent,#f59e0b);
+      --ink:var(--boot-text,#94a3b8);
+      --china:var(--boot-surface,#273449);
+      display:grid;place-items:center;
+    }
+    .sf-mug{transform-origin:85px 129px;animation:sf-lift 3.6s ease-in-out infinite}
+    .sf-shadow{transform-origin:90px 138px;animation:sf-depth 3.6s ease-in-out infinite}
+    .sf-foam{transform-origin:84px 64px;animation:sf-swirl 3.6s ease-in-out infinite}
+    .sf-vapor path{stroke-dasharray:22 48;opacity:.55;animation:sf-rise 2.4s linear infinite}
+    .sf-vapor path:nth-child(2){animation-delay:-.8s}
+    .sf-vapor path:nth-child(3){animation-delay:-1.6s}
+    .sf-splash-arrow{animation:sf-drop 1.8s ease-in-out infinite}
+    @keyframes sf-lift{0%,100%{transform:translateY(0)}45%{transform:translateY(-8px) rotate(-3deg)}75%{transform:translateY(-3px) rotate(2deg)}}
+    @keyframes sf-depth{50%{transform:scaleX(.78);opacity:.45}}
+    @keyframes sf-swirl{0%,100%{transform:translateX(-4px) rotate(-3deg)}50%{transform:translateX(4px) rotate(4deg)}}
+    @keyframes sf-rise{0%{stroke-dashoffset:22;opacity:0}35%{opacity:.75}100%{stroke-dashoffset:-48;opacity:0}}
+    @keyframes sf-drop{0%,60%,100%{transform:translateY(0)}35%{transform:translateY(5px)}48%{transform:translateY(-1px)}}
+    .sf-splash-text{font-size:13.5px;font-weight:500;letter-spacing:.6px;color:var(--boot-text,#94a3b8);margin:0}
     .sf-splash-dots{display:flex;align-items:center;gap:8px}
     .sf-splash-dot{width:6px;height:6px;border-radius:50%;background:#334155;transition:all .3s ease}
     .sf-dot-1{animation:sf-dot-glow 1.2s ease-in-out infinite 0s}
     .sf-dot-2{animation:sf-dot-glow 1.2s ease-in-out infinite .25s}
     .sf-dot-3{animation:sf-dot-glow 1.2s ease-in-out infinite .5s}
-    @keyframes sf-dot-glow{0%,100%{background:#334155;transform:scale(1);box-shadow:none}40%{background:#f59e0b;transform:scale(1.25);box-shadow:0 0 8px rgba(245,158,11,.7)}}
+    @keyframes sf-dot-glow{0%,100%{background:#334155;transform:scale(1);box-shadow:none}40%{background:var(--boot-accent,#f59e0b);transform:scale(1.25);box-shadow:0 0 8px color-mix(in srgb,var(--boot-accent,#f59e0b) 70%,transparent)}}
+    html[data-boot-motion="false"] .boot-loader *, html[data-boot-motion="false"] .boot-loader {animation:none!important}
+    @media (prefers-reduced-motion: reduce) {.boot-loader *{animation:none!important}}
   </style>
 </head>
 <body>
-  <div id="root">
-    <div class="boot-loader">
+    <div class="boot-loader sf-splash-screen" role="status">
       <div class="sf-splash-cup-wrap">
-        <svg class="sf-splash-cup-svg" viewBox="0 0 160 140" width="130" height="114" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="76" cy="128" rx="46" ry="7" fill="#000000" fillOpacity="0.45" />
-          <g class="sf-splash-steam">
-            <path class="sf-steam-1" d="M68 40 C64 32, 74 24, 70 14 C67 7, 72 3, 73 0" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.4" />
-            <path class="sf-steam-2" d="M84 40 C80 30, 90 22, 86 12 C83 5, 88 2, 89 0" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.4" />
-          </g>
-          <path d="M112 55 C132 55, 136 92, 114 97" stroke="#5b6b84" strokeWidth="7" strokeLinecap="round" fill="none" />
-          <path d="M112 55 C132 55, 136 92, 114 97" stroke="#34435a" strokeWidth="4" strokeLinecap="round" fill="none" />
-          <path d="M34 48 C34 98, 52 120, 76 120 C100 120, 118 98, 118 48 Z" fill="#273449" stroke="#7c8ba5" strokeWidth="2" />
-          <ellipse cx="76" cy="48" rx="42" ry="12" fill="#111827" stroke="#94a3b8" strokeWidth="2" />
-          <ellipse cx="76" cy="53" rx="36" ry="9" fill="#f59e0b" />
-          <g class="sf-splash-arrow" transform="translate(76, 85)">
-            <line x1="0" y1="-14" x2="0" y2="4" stroke="#f59e0b" strokeWidth="2.8" strokeLinecap="round" />
-            <polyline points="-6,-1 0,5 6,-1" stroke="#f59e0b" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <line x1="-9" y1="11" x2="9" y2="11" stroke="#f59e0b" strokeWidth="2.8" strokeLinecap="round" />
+        <svg class="sf-splash-cup-svg" viewBox="0 0 180 152" width="162" height="137" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="sf-ceramic" x2="1" y2=".3">
+              <stop stop-color="color-mix(in srgb,var(--glaze) 55%,white)"/>
+              <stop offset=".32" stop-color="var(--glaze)"/>
+              <stop offset=".83" stop-color="color-mix(in srgb,var(--glaze) 74%,black)"/>
+              <stop offset="1" stop-color="var(--glaze)"/>
+            </linearGradient>
+            <linearGradient id="sf-brew" x2="0" y2="1">
+              <stop stop-color="#351f22"/><stop offset="1" stop-color="#945035"/>
+            </linearGradient>
+            <clipPath id="sf-rim"><ellipse cx="83" cy="61" rx="43" ry="10"/></clipPath>
+          </defs>
+          <ellipse class="sf-shadow" cx="90" cy="138" rx="52" ry="5" fill="#000" fill-opacity=".18"/>
+          <g class="sf-mug" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M126 76 C166 61 155 108 120 108" stroke="url(#sf-ceramic)" stroke-width="11"/>
+            <path d="M134 72 Q149 69 150 81" stroke="white" stroke-opacity=".44" stroke-width="2"/>
+            <path d="M35 61 Q36 120 68 128 Q83 132 98 128 Q130 120 131 61Z" fill="url(#sf-ceramic)"/>
+            <path d="M43 76 Q45 94 52 102" stroke="white" stroke-opacity=".35" stroke-width="4"/>
+            <ellipse cx="83" cy="61" rx="48" ry="14" fill="color-mix(in srgb,var(--glaze) 45%,white)"/>
+            <g clip-path="url(#sf-rim)">
+              <path fill="var(--china)" d="M39 50H127V72H39Z"/>
+              <g class="sf-foam">
+                <ellipse cx="83" cy="67" rx="49" ry="12" fill="url(#sf-brew)"/>
+                <path d="M49 64 Q58 57 82 60 T115 62 Q109 66 94 65" stroke="#efbb87" stroke-width="2.5"/>
+                <path d="M66 65 Q75 63 82 65" stroke="#ffe1bc" stroke-width="2"/>
+              </g>
+            </g>
+            <g class="sf-vapor" stroke="var(--ink)" stroke-width="3.5">
+              <path d="M67 54 C76 43 55 41 66 25"/>
+              <path d="M84 51 C97 34 69 34 86 10"/>
+              <path d="M101 54 C113 42 91 37 104 22"/>
+            </g>
+            <g stroke="white" stroke-width="4">
+              <path class="sf-splash-arrow" d="M83 83V100 M74 92L83 101L92 92"/>
+              <path d="M70 106V108Q70 111 74 111H92Q96 111 96 108V106"/>
+            </g>
           </g>
         </svg>
       </div>
@@ -68,7 +98,7 @@
         <span class="sf-splash-dot sf-dot-3"></span>
       </div>
     </div>
-  </div>
+  <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

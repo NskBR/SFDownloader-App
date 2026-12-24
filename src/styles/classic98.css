@@ -15,7 +15,7 @@ html:root[data-interface-style="classic98"][data-interface-style="classic98"] {
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] body {font-family:var(--font)!important;}
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] :is(button,input,textarea,select,h1,h2,h3,h4,strong,label) {font-family:var(--font)!important;letter-spacing:normal!important;}
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] :is(.window-frame,.dw-window,.media-confirm-window,.http-confirm-window,.torrent-confirm-window,.confirm-window,.download-window) {border-radius:0!important;clip-path:inset(0)!important;background:#c0c0c0!important;box-shadow:var(--classic-raised)!important;border:2px solid #c0c0c0!important;}
-html:root[data-interface-style="classic98"][data-interface-style="classic98"] .app-window-outline {display:none!important;}
+html:root[data-interface-style="classic98"][data-interface-style="classic98"][data-window-border="off"] .app-window-outline {display:none!important;}
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] :is(.titlebar,.dw-title,.download-window-title,.media-window-title,.http-window-title,.torrent-window-title) {height:30px;min-height:30px;padding:2px 4px;background:linear-gradient(90deg,#000080,#1084d0)!important;color:#fff!important;border-radius:0!important;border:0!important;box-shadow:none!important;}
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] .titlebar-center {pointer-events:none;}
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] :is(.titlebar-center strong,.dw-title-name,.titlebar-theme-btn,.titlebar-extension-label,.dw-title-icon) {color:#fff!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:700!important;}
@@ -61,11 +61,11 @@ html:root[data-interface-style="classic98"][data-interface-style="classic98"] :i
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] :is(.toggle input:checked + span,.toggle-switch.checked) {background:#000080!important;}
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] :is(.skeleton,.skeleton-block) {border-radius:0!important;}
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] :is(.window-frame,.dw-window) * {transition:none!important;}
-html:root[data-interface-style="classic98"][data-interface-style="classic98"] * {scrollbar-color:auto!important;scrollbar-width:auto!important;}
-html:root[data-interface-style="classic98"][data-interface-style="classic98"] ::-webkit-scrollbar {width:16px!important;height:16px!important;}
-html:root[data-interface-style="classic98"][data-interface-style="classic98"] ::-webkit-scrollbar-track {background:repeating-linear-gradient(45deg,#c0c0c0 0 1px,#dfdfdf 1px 2px)!important;margin:0!important;}
-html:root[data-interface-style="classic98"][data-interface-style="classic98"] ::-webkit-scrollbar-thumb {background:#c0c0c0!important;border:0!important;border-radius:0!important;box-shadow:var(--classic-raised)!important;}
-html:root[data-interface-style="classic98"][data-interface-style="classic98"] ::-webkit-scrollbar-corner {background:#c0c0c0!important;}
+html:root[data-scrollbar-style="default"][data-interface-style="classic98"][data-interface-style="classic98"] * {scrollbar-color:auto!important;scrollbar-width:auto!important;}
+html:root[data-interface-style="classic98"] ::-webkit-scrollbar {width:16px!important;height:16px!important;}
+html:root[data-scrollbar-style="default"][data-interface-style="classic98"][data-interface-style="classic98"] ::-webkit-scrollbar-track {background:repeating-linear-gradient(45deg,#c0c0c0 0 1px,#dfdfdf 1px 2px)!important;margin:0!important;}
+html:root[data-scrollbar-style="default"][data-interface-style="classic98"][data-interface-style="classic98"] ::-webkit-scrollbar-thumb {background:#c0c0c0!important;border:0!important;border-radius:0!important;box-shadow:var(--classic-raised)!important;}
+html:root[data-scrollbar-style="default"][data-interface-style="classic98"][data-interface-style="classic98"] ::-webkit-scrollbar-corner {background:#c0c0c0!important;}
 /* Theme gallery and real-time preview share the same miniature. */
 .classic98-preview {background:#c0c0c0;color:#111;font:10px/1.4 Tahoma,Arial,sans-serif;border:2px solid #c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #404040;min-width:0;overflow:hidden;}
 .classic98-preview-title {display:flex;align-items:center;gap:2px;padding:2px 3px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:bold;}
@@ -99,7 +99,7 @@ html:root[data-interface-style="classic98"][data-interface-style="classic98"] .s
 .classic98-thumb-body main {display:flex;flex:1;flex-direction:column;gap:4px;min-width:0;}
 .classic98-thumb-body main i {height:9px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #eee;}
 .classic98-thumb-body main b {height:6px;background:repeating-linear-gradient(90deg,#000080 0 4px,#fff 4px 5px);}
-html:root[data-interface-style="classic98"] img[data-app-logo="true"] {content:url("../assets/sf-logo-98.svg");image-rendering:pixelated;object-fit:contain;filter:none!important;}
+html:root[data-brand="classic98"] img[data-app-logo="true"] {image-rendering:pixelated;object-fit:contain;filter:none!important;}
 /* Keep every main titlebar control inside its 30px strip. Modern controls
    otherwise retain their 30px height in the strip's 26px content area. */
 html:root[data-interface-style="classic98"][data-interface-style="classic98"] .titlebar {height:30px!important;min-height:30px!important;box-sizing:border-box;align-items:center;padding:3px 4px!important;}

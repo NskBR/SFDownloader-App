@@ -1,14 +1,25 @@
 use std::path::Path;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-const FIREFOX_XPI_NAME: &str = "sf_downloader_integration-firefox-0.4.1.xpi";
+const FIREFOX_XPI_NAME: &str = "sf_downloader_integration-firefox-0.4.4.xpi";
 const FIREFOX_XPI: &[u8] =
-    include_bytes!("../../../browser-extension/release/7c2944a3066543438b23-0.4.1.xpi");
+    include_bytes!("../../../browser-extension/release/7c2944a3066543438b23-0.4.4.xpi");
 
 pub fn start_drag_folder(window: &WebviewWindow, path: &str) -> Result<(), String> {
-    let folder_path = crate::download::paths::canonical_existing_directory(Path::new(path))?;
+    let requested = Path::new(path);
+    let item = if requested.is_file() {
+        let app = window.app_handle();
+        let expected = app.path().app_data_dir().map_err(|e| e.to_string())?
+            .join("extension").join("firefox").join(FIREFOX_XPI_NAME);
+        if requested != expected || get_firefox_xpi_path(app.clone())? != path {
+            return Err("Pacote do Firefox inválido.".into());
+        }
+        crate::download::paths::canonical_existing_file(requested)?
+    } else {
+        crate::download::paths::canonical_existing_directory(requested)?
+    };
 
-    let drag_item = drag::DragItem::Files(vec![folder_path]);
+    let drag_item = drag::DragItem::Files(vec![item]);
     let app_data = window
         .path()
         .app_data_dir()
@@ -215,7 +226,24 @@ pub fn get_extension_dir(app: AppHandle, browser: String) -> Result<String, Stri
         .app_data_dir()
         .map_err(|e| e.to_string())?
         .join("extension")
-        .join(browser);
+        .join(&browser);
+    // A development rebuild of the extension may be newer than the running binary.
+    #[cfg(debug_assertions)]
+    if browser == "chromium" {
+        let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("../browser-extension/dist/chromium");
+        let files = assets.iter().map(|(name, _)| {
+            std::fs::read(dist.join(name)).map(|bytes| (*name, bytes))
+        }).collect::<std::io::Result<Vec<_>>>();
+        if let Ok(files) = files {
+            let current = files.iter().map(|(name, bytes)| (*name, bytes.as_slice())).collect::<Vec<_>>();
+            let version = current.iter().find(|(name, _)| *name == "manifest.json")
+                .and_then(|(_, bytes)| serde_json::from_slice::<serde_json::Value>(bytes).ok());
+            if version.as_ref().and_then(|m| m["version"].as_str()) == Some(bundled_version(&browser)?.as_str()) {
+                extract_bundle(&ext_dir, &current)?;
+                return Ok(ext_dir.to_string_lossy().into_owned());
+            }
+        }
+    }
     extract_bundle(&ext_dir, assets)?;
     Ok(ext_dir.to_string_lossy().into_owned())
 }

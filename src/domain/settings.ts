@@ -83,6 +83,8 @@ export interface AppSettings {
   speedLimitDownloadMbps: number;
   theme: AppTheme;
   fontFamily: AppFont;
+  fontScale: number;
+  fontWeightOffset: number;
   testTheme: TestThemeSettings;
   gameTheme: GameTheme;
   cssThemesEnabled: boolean;
@@ -91,6 +93,7 @@ export interface AppSettings {
   startInTrayMode: boolean;
   launchOnStartup: boolean;
   language: AppLanguage;
+  automaticAccent?: boolean;
   accentColor: AccentColor;
   appColor: AppColor;
   interfaceGradient: GradientConfig;
@@ -107,6 +110,11 @@ export interface AppSettings {
   windowBorder?:import("./windowBorder").WindowBorder;
   navigationLabels?: boolean;
   iconStyle?: "filled" | "classic";
+  logoAdaptive?: boolean;
+  logoColorSource?: "theme" | "accent";
+  logoColors?: import("./logoColors").LogoColors;
+  fileIconStyle?: "auto" | "selo" | "objetos" | "pixel" | "linha" | "cristal" | "dobra" | "bloco" | "classic";
+  appLogo?: "auto" | "crema" | "rose" | "original" | "classic98";
   windowControlsStyle?:"default"|"rounded"|"outlined"|"traffic"|"compact"|"minimal"|"xbox"|"playstation"|"nintendo"|"apple";
   customCategories: CustomCategory[];
   autoStartDownloads?: boolean;
@@ -143,6 +151,8 @@ export const defaultSettings: AppSettings = {
   speedLimitDownloadMbps: 0,
   theme: "midnight",
   fontFamily: "default",
+  fontScale: 100,
+  fontWeightOffset: 0,
   testTheme: { ...defaultTestTheme },
   gameTheme: "none",
   themeWallpapers:{},
@@ -152,6 +162,7 @@ export const defaultSettings: AppSettings = {
   startInTrayMode: false,
   launchOnStartup: false,
   language: "pt-BR",
+  automaticAccent: false,
   accentColor: "blue",
   appColor: "slate",
   interfaceGradient: {
@@ -164,6 +175,11 @@ export const defaultSettings: AppSettings = {
       { color: "#161A1E", position: 100 },
     ],
   },
+  logoAdaptive: false,
+  logoColorSource: "accent",
+  logoColors: {},
+  fileIconStyle: "auto",
+  appLogo: "auto",
   windowControlsStyle:"default",
   scrollbarStyle:"default",
   scrollInertia:false,

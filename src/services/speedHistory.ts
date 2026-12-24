@@ -1,6 +1,6 @@
 import type {DownloadProgress} from "../domain/download";
 export interface SpeedSample {time:number;speed:number;progress?:number}
-export interface SpeedSeries {id:string;points:SpeedSample[];fileName?:string;downloadType?:string}
+export interface SpeedSeries {id:string;points:SpeedSample[];completed?:boolean;fileName?:string;downloadType?:string}
 interface StoredSeries extends SpeedSeries {key:string;month:string}
 let queued=new Map<string,StoredSeries>();
 const lastSample=new Map<string,number>();
@@ -15,6 +15,13 @@ function db(){return database??=new Promise<IDBDatabase>((resolve,reject)=>{
 }).catch(error=>{database=null;throw error;});}
 function requestValue<T>(request:IDBRequest<T>){return new Promise<T>((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 export function recordSpeed(progress:DownloadProgress,now=Date.now(),metadata?:{fileName:string;downloadType?:string}){
+ if(progress.status==='completed'){
+  const month=speedMonth(now),key=month+':'+progress.id;
+  const row=queued.get(key)??{key,month,id:progress.id,points:[]};
+  queued.set(key,{...row,...(metadata?{fileName:metadata.fileName,downloadType:metadata.downloadType}:{}),completed:true});
+  lastSample.delete(progress.id);
+  return;
+ }
  if(progress.status!=='downloading'||!Number.isFinite(progress.speed)||progress.speed<0)return;
  const time=Math.floor(now/2000)*2000;
  if(lastSample.get(progress.id)===time)return;lastSample.set(progress.id,time);
@@ -22,6 +29,7 @@ export function recordSpeed(progress:DownloadProgress,now=Date.now(),metadata?:{
  let row=queued.get(key);if(!row){row={key,month,id:progress.id,points:[]};queued.set(key,row);}
  if(metadata){row.fileName=metadata.fileName;row.downloadType=metadata.downloadType;}
  const percent=progress.total!==null&&progress.total>0&&Number.isFinite(progress.downloaded)?Math.max(0,Math.min(100,progress.downloaded/progress.total*100)):undefined;
+ row.completed=false;
  row.points.push({time,speed:progress.speed,...(percent===undefined?{}:{progress:percent})});
 }
 /** Only unsaved points stay in memory. IndexedDB keeps every month's series without a curve cap. */
@@ -57,6 +65,45 @@ export function averageSpeedSamples(rows:SpeedSeries[]):SpeedSample[]{
  return [...times].sort(([a],[b])=>a-b).map(([time,v])=>({time,speed:v.sum/v.count}));
 }
 
+// Interpolate only for display. Never write inferred rates to the monthly history.
+export function chartSeries(row:SpeedSeries,month:string,task?:import('../domain/download').DownloadTask):SpeedSeries {
+ const completed=row.completed || (task?.status==='completed' && task.completedAt &&
+   speedMonth(Date.parse(task.completedAt))===month);
+ const samples=row.points.filter(p=>p.progress!==undefined && p.progress>=0 && p.progress<=100);
+ const points:SpeedSample[]=[];
+ const bridge=(a:SpeedSample,b:SpeedSample)=>{
+  const start=a.progress!,end=b.progress!;
+  for(let progress=Math.floor(start/5)*5+5;progress<end;progress+=5){
+   const fraction=(progress-start)/(end-start);
+   points.push({progress,time:a.time+(b.time-a.time)*fraction,speed:a.speed+(b.speed-a.speed)*fraction});
+  }
+  points.push(b);
+ };
+ for(const sample of samples){
+  const prev=points[points.length-1];
+  if(prev && sample.time-prev.time<=6000 && sample.progress!>prev.progress!)bridge(prev,sample);
+  else points.push(sample);
+ }
+ if(completed){
+  const last=points[points.length-1];
+  let rate=task?.speedAverage??0;
+  for(let i=row.points.length-1;i>=0;i--){
+   if(row.points[i].speed>0){rate=row.points[i].speed;break;}
+  }
+  if(rate>0 && Number.isFinite(rate)){
+   const time=last?.time??row.points[0]?.time??0;
+   const startedHere=!task?.createdAt || speedMonth(Date.parse(task.createdAt))===month;
+   if(!last || (samples.length===1 && last.progress!>0 && startedHere)){
+    points.length=0;
+    points.push({time,progress:0,speed:rate});
+    if(last)bridge(points[0],last);
+   }
+   if(!last || last.progress!<100)bridge(points[points.length-1],{time,progress:100,speed:rate});
+  }
+ }
+ return {...row,points};
+}
+
 export interface ProgressSpeedPoint {progress:number;speed:number;segment:number}
 /** Consolidate at half-percent intervals, preserving pauses and restarted transfers. */
 export function comparisonSpeedSamples(points:SpeedSample[]):ProgressSpeedPoint[]{
@@ -65,7 +112,7 @@ export function comparisonSpeedSamples(points:SpeedSample[]):ProgressSpeedPoint[
  const flush=()=>{if(count)result.push({progress:bucket/2,speed:sum/count,segment});count=0;sum=0;};
  for(const point of points){
   if(point.progress===undefined||!Number.isFinite(point.progress)||point.progress<0||point.progress>100)continue;
-  const next=Math.round(point.progress*2);
+  const next=point.progress===100?200:Math.min(199,Math.round(point.progress*2));
   if(last&&(point.time-last.time>6000||point.progress<(last.progress??0))){flush();segment++;bucket=-1;}
   if(next!==bucket){flush();bucket=next;}sum+=point.speed;count++;last=point;
  }

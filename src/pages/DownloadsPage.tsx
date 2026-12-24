@@ -816,7 +816,7 @@ export function DownloadsPage({
                   {/* Center Column: Title, Info, Progress Bar */}
                   <div className="card-details-col">
                     <div className="card-title-row">
-                      <h3 className="card-file-name" title={item.fileName}>
+                      <h3 className="card-file-name" data-tooltip-overflow="" data-tooltip={item.fileName}>
                         {item.fileName}
                       </h3>
                       <span className={`status-tag ${statusClass}`}>
@@ -1114,7 +1114,7 @@ export function DownloadsPage({
               <span className="speed-limit-dialog-icon"><Gauge size={18} /></span>
               <div>
                 <h2 id="speed-limit-dialog-title">{speedLimitDirection==="upload"?t.downloads.uploadLimit:t.downloads.speedLimit}</h2>
-                <p title={speedLimitDialog.fileName}>{speedLimitDialog.fileName}</p>
+                <p data-tooltip-overflow="" data-tooltip={speedLimitDialog.fileName}>{speedLimitDialog.fileName}</p>
               </div>
               <button type="button" onClick={() => setSpeedLimitDialog(null)} aria-label={t.common.close}><X size={17} /></button>
             </header>

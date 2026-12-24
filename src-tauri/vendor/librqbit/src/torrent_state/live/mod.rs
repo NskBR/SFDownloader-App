@@ -788,10 +788,12 @@ impl TorrentStateLive {
         // into_chunks() will requeue any in-flight pieces
         let chunk_tracker = piece_tracker.into_chunks();
 
+        let files = self.files.take()?;
+        files.checkpoint(chunk_tracker.get_have_pieces().as_bytes());
         Ok(TorrentStatePaused {
             shared: self.shared.clone(),
             metadata: self.metadata.clone(),
-            files: self.files.take()?,
+            files,
             chunk_tracker,
             streams: self.streams.clone(),
         })

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" fill="none"><defs>
+<linearGradient id="glaze" x1="0.2" y1="0" x2=".62" y2="1"><stop stop-color="#00ddf7"/><stop offset=".46" stop-color="#068aff"/><stop offset="1" stop-color="#7834ff"/></linearGradient>
+<linearGradient id="handle" x2=".9" y2=".5"><stop stop-color="#2630bd"/><stop offset=".65" stop-color="#5261ff"/><stop offset="1" stop-color="#158dff"/></linearGradient>
+<linearGradient id="plate" x2="0" y2="1"><stop stop-color="#5132c7"/><stop offset="1" stop-color="#9d65ff"/></linearGradient>
+</defs><g transform="translate(6 0)">
+<path data-layer="plate" d="M1 105H105C102 116 80 122 53 122S4 116 1 105Z" fill="#6329df"/>
+<ellipse cx="53" cy="105" data-layer="plate" rx="52" ry="13" fill="url(#plate)"/>
+<ellipse cx="53" cy="105" data-layer="plate" rx="28" ry="5.8" fill="#5725c9"/>
+<path data-layer="handle" d="M91 48H102C121 48 116 84 81 84" stroke="url(#handle)" stroke-width="12" stroke-linecap="round"/>
+<path data-layer="cup" d="M4 42C4 30 102 30 102 42Q101 109 53 109T4 42" fill="url(#glaze)"/>
+<ellipse cx="53" cy="41" data-layer="cup" rx="49" ry="12" fill="#65edff"/>
+<ellipse cx="53" cy="41" data-layer="coffee" rx="41" ry="7" fill="#163a88"/>
+<path data-layer="bolt" d="M50 5H72L54 43H76L63 71H77L53 97L29 71H43L49 58H25Z" fill="#fff"/></g></svg>

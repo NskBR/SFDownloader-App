@@ -1,11 +1,11 @@
 import {TorrentPeerDetails,peerRatio,type ConnectionDetails} from "../components/torrent/TorrentPeerDetails";
 import {invoke} from "@tauri-apps/api/core";
 import {TorrentTelemetryTooltip} from "../components/torrent/TorrentTelemetryTooltip";
-import {TorrentPeerStatus} from "../components/torrent/TorrentPeerStatus";
+import "./torrent-transfer.css";
 import {
   AlertTriangle,
   Ban,
-  ChevronDown,
+  Disc3, Orbit, Server, ChartNoAxesColumn, Files,
   Clock3,
   Copy,
   Check,
@@ -17,10 +17,10 @@ import {
   Minus,
   Pause,
   Play,
-  ScanSearch,
+
   ArrowLeft,
   Users,
-  Globe,
+
   Upload,
   X,
 } from "lucide-react";
@@ -28,7 +28,7 @@ import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { listen } from "@tauri-apps/api/event";
-import { FileIcon } from "../components/downloads/FileIcon";
+
 import { TorrentWindowCloseButton } from "../components/torrent/TorrentWindowCloseButton";
 import * as service from "../services/downloadService";
 import type { DownloadStatus, DownloadTask } from "../domain/download";
@@ -47,78 +47,12 @@ const bytes = (value: number | null) => {
   return `${size.toFixed(index ? 1 : 0)} ${units[index]}`;
 };
 
-const eta = (seconds: number) => {
-  if (!Number.isFinite(seconds) || seconds < 0) return "—";
-  if (seconds < 60) return `${Math.ceil(seconds)}s`;
-  if (seconds < 3600) return `${Math.ceil(seconds / 60)}m`;
-  const hours = Math.floor(seconds / 3600),
-    minutes = Math.ceil((seconds % 3600) / 60);
-  return `${hours}h${minutes}m`;
-};
-
 const formatRemaining=(seconds:number)=>{if(!Number.isFinite(seconds)||seconds<0)return "Calculando…";const total=Math.ceil(seconds),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),rest=total%60;return [hours?`${hours} h`:"",minutes?`${minutes} min`:"",rest||!hours&&!minutes?`${rest} s`:""].filter(Boolean).join(" ");};
 const smoothedDownloadSpeed = (previous: number, next: number, status: DownloadStatus) => {
   if (status !== "downloading") return 0;
   if (next <= 0) return previous * 0.82;
   return previous <= 0 ? next : previous * 0.7 + next * 0.3;
 };
-function Donut({ value, status }: { value: number; status: DownloadStatus }) {
-  const size = 74,
-    stroke = 5,
-    radius = (size - stroke) / 2,
-    circumference = 2 * Math.PI * radius,
-    clamped = Math.max(0, Math.min(100, value)),
-    offset = circumference - (clamped / 100) * circumference;
-  const strokeColor =
-    status === "completed"
-      ? "var(--st-completed)"
-      : status === "failed" || status === "cancelled"
-      ? "var(--st-failed)"
-      : status === "paused"
-      ? "var(--st-paused)"
-      : status === "checking_files"
-      ? "var(--st-checking)"
-      : "url(#dw-donut-gradient)";
-
-  return (
-    <div className="dw-donut" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <defs>
-          <linearGradient id="dw-donut-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--ember-stop-1, var(--ember-solid))" />
-            <stop offset="100%" stopColor="var(--ember-stop-2, var(--ember-solid))" />
-          </linearGradient>
-        </defs>
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="var(--dw-track)"
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={strokeColor}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: "stroke-dashoffset 0.4s ease, stroke 0.2s ease" }}
-        />
-      </svg>
-      <div className="dw-donut-center">
-        <strong>{status === "completed" ? <Check aria-label="100%" /> : Math.round(clamped) + "%"}</strong>
-        
-      </div>
-    </div>
-  );
-}
-
 interface TorrentProgressPayload {
   id: string;
   downloaded: number;
@@ -136,42 +70,6 @@ interface TorrentProgressPayload {
   trackers?: number;
   status: string;
   error?: string | null;
-}
-
-function TitleDownloadIcon({ status }: { status: DownloadStatus }) {
-  const strokeColor =
-    status === "completed"
-      ? "var(--st-completed)"
-      : status === "failed" || status === "cancelled"
-      ? "var(--st-failed)"
-      : status === "paused"
-      ? "var(--st-paused)"
-      : "url(#dw-torrent-title-gradient)";
-
-  return (
-    <svg
-      className="dw-title-icon"
-      width={16}
-      height={16}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={strokeColor}
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ transition: "stroke 0.25s ease", flexShrink: 0 }}
-    >
-      <defs>
-        <linearGradient id="dw-torrent-title-gradient" gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--ember-stop-1, var(--ember-solid))" />
-          <stop offset="100%" stopColor="var(--ember-stop-2, var(--ember-solid))" />
-        </linearGradient>
-      </defs>
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <g className="dw-title-arrow"><polyline points="7 10 12 15 17 10" />
-      <line x1="12" y1="15" x2="12" y2="3" /></g>
-    </svg>
-  );
 }
 
 export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
@@ -278,13 +176,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
   useEffect(() => {
     const fit = async () => {
       await document.fonts?.ready.catch(() => {});
-      const targetHeight = cancelOpen
-        ? 276
-        : detailsOpen
-          ? 370
-          : status === "failed" || status === "cancelled" || error
-            ? 228
-            : status === "checking_files" ? 252 : 232;
+      const targetHeight = cancelOpen ? 276 : detailsOpen ? 370 : 354;
       const [innerSize, scaleFactor] = await Promise.all([
         appWindow.innerSize(),
         appWindow.scaleFactor(),
@@ -332,6 +224,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
           setUploadSpeed(found.uploadSpeed ?? 0);
           setTotalUploaded(found.totalUploaded ?? 0);
           setPeers(found.peers ?? 0);
+          if (found.trackers != null) setTrackers(found.trackers);
           setStatus((prev) => (prev === "pending" ? found.status : prev));
         } else {
           notFoundCount.current += 1;
@@ -451,6 +344,26 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
     });
   };
 
+  const [history,setHistory] = useState<number[]>([]);
+  const latestSpeed = useRef(speed);
+  useEffect(()=>{ latestSpeed.current = speed; },[speed]);
+  useEffect(()=>{
+    if(status!=="downloading") return;
+    const sample=()=>setHistory(previous=>[...previous.slice(-59), latestSpeed.current]);
+    sample();
+    const timer=window.setInterval(sample,1000);
+    return ()=>window.clearInterval(timer);
+  },[status,downloadId]);
+  const [fileCount,setFileCount] = useState<number>();
+  useEffect(()=>{
+    if(!task?.infoHash) return;
+    let current=true;
+    const refresh=()=>void service.getTorrentFileSelection(task.infoHash!)
+      .then(selection=>{if(current)setFileCount(selection?.selectedFileIndexes?.length);}).catch(()=>{});
+    refresh();
+    window.addEventListener("focus",refresh);
+    return ()=>{current=false;window.removeEventListener("focus",refresh);};
+  },[task?.infoHash]);
   if (!task)
     return (
       <main className="dw-window">
@@ -481,13 +394,13 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
     isActive = status === "downloading",
     isRunning = ["pending", "connecting", "checking_files", "downloading"].includes(status),
     isFailed = status === "failed" || status === "cancelled",
-    // Durante verificação, mostramos progresso de verificação no donut
+
     verifyProgress = isChecking && verificationTotal > 0 ? Math.min(100, (verifiedBytes / verificationTotal) * 100) : 0,
     downloadProgress = total > 0 ? Math.min(100, (downloaded / total) * 100) : 0,
     progress = verificationComplete ? 100 : isChecking ? verifyProgress : (isCompleted ? 100 : downloadProgress),
     remaining = isActive && speed > 0 && total > downloaded ? (total - downloaded) / speed : -1,
     destination = task.finalPath.replace(/[\\/][^\\/]*$/, ""),
-    fileType = task.extension?.trim().toUpperCase() || "TORRENT",
+
     isDiskSpaceError = Boolean(
       error && /os error 112|espaço insuficiente|not enough space/i.test(error),
     ),
@@ -498,168 +411,75 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
       ? t.downloadWindow.diskSpaceErrorHint
       : error;
 
+  const pt=t.common.back==="Voltar";
+  const rate=isActive ? bytes(speed)+"/s" : "0 B/s";
+  const up=isActive ? bytes(uploadSpeed)+"/s" : "0 B/s";
+  const write=isRunning && diskWriteSpeed!==null ? bytes(diskWriteSpeed)+"/s" : "—";
+  const peak=Math.max(1,...history);
+  const points=history.map((value,index)=>[502-(history.length-index-1)*8.45,78-value/peak*64]);
+  const path=points.map(([x,y],index)=>(index?"L":"M")+x+" "+y).join(" ");
   return (
-    <main ref={mainRef} className={`dw-window torrent-download-window status-${verificationComplete ? "checking_files" : status} ${isCompleted ? "dw-complete" : "dw-progress"}${cancelOpen ? " cancel-open" : ""}`}>
-      <header className="dw-title" data-tauri-drag-region>
-        <span className="dw-title-text" data-tauri-drag-region>
-          <TitleDownloadIcon status={status} />
-          <span className="dw-title-copy">
-            <span className="dw-title-name" title={task.fileName} data-tauri-drag-region>
-              {task.fileName}
-            </span>
-            <span className="dw-title-subtitle">
-              {t.downloadWindow.fileType} {fileType}
-            </span>
-          </span>
-        </span>
-        <div className="dw-controls">
-          <button title={t.titlebar.minimizeTooltip} aria-label={t.titlebar.minimizeTooltip} onClick={() => void appWindow.minimize()}>
-            <Minus />
-          </button>
-          <TorrentWindowCloseButton title={t.titlebar.closeTooltip} onClose={() => void appWindow.close()} />
+    <main ref={mainRef} className={`dw-window torrent-download-window tx-shell status-${verificationComplete ? "checking_files" : status} ${isCompleted ? "dw-complete" : "dw-progress"}${cancelOpen ? " cancel-open" : ""}`}>
+
+      {!detailsOpen && <header className="tx-head" data-tauri-drag-region>
+        <Orbit size={19}/>{pt?"Transferência torrent":"Torrent transfer"}
+        <button title={t.common.minimize} aria-label={t.common.minimize} onClick={()=>void appWindow.minimize()}><Minus size={18}/></button>
+        <TorrentWindowCloseButton title={t.common.close} onClose={()=>void appWindow.close()} size={18}/>
+      </header>}
+      {!detailsOpen && !cancelOpen && <>
+        <div className="tx-hero">
+          <span className="tx-disc"><Disc3 size={26}/></span>
+          <div className="tx-copy">
+            <h1 data-tooltip-overflow="" data-tooltip={task.fileName}>{task.fileName}</h1>
+            <small>{bytes(downloaded)}{total>0 && " / "+bytes(total)}
+              {!!fileCount && " · "+fileCount+(pt?" arquivo":" file")+(fileCount===1?"":"s")}
+              {isCompleted && <button title={copied?t.downloadWindow.copiedPath:t.downloadWindow.copyDestination} onClick={()=>copyPath(task.finalPath)}>{copied?<Check size={14}/>:<Copy size={14}/>}</button>}
+            </small>
+            {isActive && <TorrentTelemetryTooltip className="tx-write" label="Escrita nos arquivos" title="Escrita nos arquivos" rows={[["Taxa atual",write]]} note="Bytes gravados pelo aplicativo. Pode incluir cache do Windows."><HardDriveDownload size={13}/><span>Escrita · {write}</span></TorrentTelemetryTooltip>}
+          </div>
+          <span className="tx-status" role="status">{transportAction?transportLabel:verificationComplete?(pt?"Verificação concluída":"Verification complete"):statusLabels[status]}</span>
         </div>
-      </header>
-
-      {!detailsOpen && !cancelOpen && (
-        <>
-          <section className="dw-body">
-            <div className="dw-left">
-              <Donut value={isCompleted ? 100 : progress} status={verificationComplete ? "checking_files" : status} />
-            </div>
-
-            <div className="dw-right">
-              <div className="dw-right-top">
-                <div className="dw-right-info">
-                  {!error && (
-                    <p className="dw-origin torrent-origin-telemetry">
-                      <Globe size={14} aria-hidden="true" /> <span className="dw-origin-domain">P2P BitTorrent</span>
-                      {!isChecking && !isCompleted && <TorrentTelemetryTooltip className="torrent-disk-write" label="Escrita nos arquivos" title="Escrita nos arquivos" rows={[["Taxa atual",isRunning&&diskWriteSpeed!==null?`${bytes(diskWriteSpeed)}/s`:"—"]]} note="Bytes gravados pelo aplicativo. Pode incluir cache do Windows."><HardDriveDownload aria-hidden="true"/><span className="torrent-stat-value">Escrita · {isRunning&&diskWriteSpeed!==null?`${bytes(diskWriteSpeed)}/s`:"—"}</span></TorrentTelemetryTooltip>}
-                    </p>
-                  )}
-
-                  {isCompleted && <p className="dw-meta dw-inline-status">{statusLabels[status]}</p>}
-<div className="dw-size-row">
-                    
-                    {isCompleted && (
-                      <button className="dw-icon-btn" title={copied ? t.downloadWindow.copiedPath : t.downloadWindow.copyDestination} aria-label={copied ? t.downloadWindow.copiedPath : t.downloadWindow.copyDestination} onClick={() => copyPath(task.finalPath)}>
-                        {copied ? <Check /> : <Copy />}
-                      </button>
-                    )}
-                    <p className="dw-size">
-                      {bytes(isChecking ? 0 : downloaded)}{!isCompleted && total ? <em> / {bytes(total)}</em> : null}
-                    </p>
-                  </div>
-
-                  {!isCompleted && !error && (
-                    <div className="dw-meta" aria-live="polite">
-                      {transportAction ? <span className="dw-meta-item" role="status">{transportLabel}</span> : isChecking || verificationComplete ? (
-                        <span className="dw-meta-item dw-meta-checking">
-                          <ScanSearch aria-hidden="true" />
-                          <span>{verificationComplete ? (t.common.back === "Voltar" ? "Verificação concluída" : "Verification complete") : t.downloadWindow.checkingIntegrity}{!verificationComplete && <small className="torrent-verification-speed" title="Taxa de verificação dos arquivos locais; pode incluir leitura em cache.">Leitura · {bytes(verificationSpeed)}/s{verificationReadBytes!==null&&` · ${bytes(verificationReadBytes)} lidos`}</small>}</span>
-                        </span>
-                      ) : (
-                        <div className="dw-meta-stats">
-                          <TorrentTelemetryTooltip label={t.torrentWindow.downloadSpeed} title="Velocidade de transferência" rows={[["Download",isActive?`${bytes(speed)}/s`:"0 B/s"],["Upload",isActive?`${bytes(uploadSpeed)}/s`:"0 B/s"]]}>
-                            <Download aria-hidden="true" />
-                            <span className="torrent-stat-value">{isActive ? `${bytes(speed)}/s` : "0 B/s"}</span>
-                          </TorrentTelemetryTooltip>
-                          <TorrentPeerStatus peers={peers} trackers={trackers} totalUploaded={bytes(totalUploaded)}/>
-                          <TorrentTelemetryTooltip label={t.downloadWindow.remainingTime} title="Tempo restante" rows={[["Estimativa",isActive&&remaining>=0?formatRemaining(remaining):statusLabels[status]],["Falta baixar",total>0?bytes(Math.max(0,total-downloaded)):"—"]]} note="Estimativa baseada na velocidade atual; pode variar.">
-                            <Clock3 aria-hidden="true" />
-                            <span className="torrent-stat-value">{isActive?eta(remaining):statusLabels[status]}</span>
-                          </TorrentTelemetryTooltip>
-                        </div>
-                      )}
-
-                    </div>
-                  )}
-
-                  {error && (
-                    <div className="dw-error-card" role="alert">
-                      <span className="dw-error-card-icon">
-                        <AlertTriangle aria-hidden="true" />
-                      </span>
-                      <span className="dw-error-card-content">
-                        <strong>{errorTitle}</strong>
-                        <span title={errorMessage ?? undefined}>{errorMessage}</span>
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {!isCompleted && !isFailed && (
-                      <button className="dw-btn-ghost dw-transport" disabled={busy || transportAction!==null} aria-busy={transportAction!==null} title={transportAction?transportLabel:isRunning ? t.downloads.pauseDownload : t.downloads.resumeDownload} aria-label={transportAction?transportLabel:isRunning ? t.downloads.pauseDownload : t.downloads.resumeDownload} onClick={() => void pauseResume()}>
-                        {isRunning ? <Pause /> : <Play />}
-                      </button>
-                    )}
-{!isFailed && (
-                  <div className="dw-file-badge" title={`Arquivo: ${task.fileName}`}>
-                    <FileIcon extension={task.extension || "torrent"} width={64} height={74} />
-                  </div>
-                )}
-              </div>
-
-              {!isCompleted && (
-                <div className={`dw-bar${isActive ? " dw-bar--active" : ""}${isChecking || verificationComplete ? " dw-bar--checking" : ""}${status === "paused" ? " dw-bar--paused" : ""}${isFailed ? " dw-bar--failed" : ""}`} role="progressbar" aria-valuenow={Math.round(progress)}>
-                  <i style={{ width: `${progress}%` }} />
-                </div>
-              )}
-            </div>
-          </section>
-
-          <div className="dw-divider" />
-
-          <footer className="dw-footer">
-            <button className="dw-details-toggle" onClick={() => setDetailsOpen((value) => !value)}>
-              <ChevronDown className={detailsOpen ? "open" : ""} />
-              {t.downloadWindow.moreDetails}
+        <section className="tx-dashboard">
+          <div className="tx-chart">
+            {error ? <div className="tx-warning" role="alert"><AlertTriangle size={16}/> <strong>{errorTitle}</strong><p title={errorMessage??undefined}>{errorMessage}</p></div> : <>
+              <strong>{Math.floor(progress)}%</strong>
+              {isChecking ? <small>Leitura · {bytes(verificationSpeed)}/s{verificationReadBytes!==null && " · "+bytes(verificationReadBytes)+" lidos"}</small> :
+                isCompleted ? <small>{formatElapsed(elapsedSeconds(task.createdAt, task.completedAt))}</small> :
+                <TorrentTelemetryTooltip label={t.downloadWindow.remainingTime} title={t.downloadWindow.remainingTime}
+                  rows={[["Estimativa",remaining>=0?formatRemaining(remaining):"—"],["Falta baixar",total>0?bytes(Math.max(0,total-downloaded)):"—"]]}>
+                  <Clock3 size={14}/><span>{remaining>=0?formatRemaining(remaining)+(pt?" restantes":" left"):"—"}</span>
+                </TorrentTelemetryTooltip>}
+              {!isChecking && points.length>0 && <svg className="tx-curve" viewBox="0 0 506 85" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="tx-fill" x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".26"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
+                <path d={path+" V85 H"+points[0][0]+" Z"} fill="url(#tx-fill)"/>
+                <path d={path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/>
+                <circle cx="502" cy={points[points.length-1][1]} r="3.5" fill="currentColor"/>
+              </svg>}
+            </>}
+          </div>
+          <div className="tx-track" role="progressbar" aria-label={statusLabels[status]} aria-valuenow={Math.floor(progress)}><i style={{width:progress+"%"}}/></div>
+          <div className="tx-metrics">
+            <div><TorrentTelemetryTooltip label={t.torrentWindow.downloadSpeed} title="Velocidade de transferência" rows={[["Download",rate],["Upload",up]]}><Download size={14}/>Download</TorrentTelemetryTooltip><b>{rate}</b></div>
+            <div><TorrentTelemetryTooltip label={t.torrentWindow.uploadSpeed} title="Upload" rows={[["Upload",up],["Total enviado",bytes(totalUploaded)]]}><Upload size={14}/>Upload</TorrentTelemetryTooltip><b>{up}</b></div>
+            <div><TorrentTelemetryTooltip label={peers+" peers transferindo, "+trackers+" trackers configurados"} title="Conexões do torrent" rows={[["Peers transferindo",peers],["Trackers configurados",trackers],["Total enviado",bytes(totalUploaded)]]}><Users size={14}/>Peers</TorrentTelemetryTooltip><b>{peers}</b></div>
+            <div><TorrentTelemetryTooltip label="Trackers" title="Trackers" rows={[["Trackers configurados",trackers]]}><Server size={14}/>Trackers</TorrentTelemetryTooltip><b>{trackers}</b></div>
+          </div>
+        </section>
+        <footer className="tx-foot">
+          <button className="tx-quiet" aria-label={t.downloadWindow.moreDetails} onClick={()=>setDetailsOpen(true)}><ChartNoAxesColumn size={16}/>{pt?"Detalhes":"Details"}</button>
+          {!isCompleted && !isFailed && <button className="tx-quiet" onClick={()=>void service.openTorrentFileSelectionWindow(task.id)}><Files size={16}/>{pt?"Editar arquivos":"Edit files"}</button>}
+          {isCompleted ? <>
+            <button className="tx-btn tx-push" onClick={()=>void service.revealInFolder(task.finalPath).finally(()=>appWindow.close())}><FolderOpen size={16}/>{t.common.openFolder}</button>
+            <button className="tx-btn tx-primary" onClick={()=>void service.openFile(task.finalPath).finally(()=>appWindow.close())}><FileText size={16}/>{t.common.openFile}</button>
+          </> : <>
+            <button className="tx-btn tx-push" onClick={()=>setCancelOpen(true)} disabled={busy}>{t.common.cancel}</button>
+            <button className="tx-btn tx-primary" disabled={busy || !!transportAction || (!isRunning && !isFailed && status!=="paused")} aria-busy={!!transportAction}
+              aria-label={transportAction?transportLabel:isRunning?t.downloads.pauseDownload:t.downloads.resumeDownload} onClick={()=>void pauseResume()}>
+              {isRunning?<Pause size={16}/>:<Play size={16}/>}{isRunning?(pt?"Pausar":"Pause"):(pt?"Retomar":"Resume")}
             </button>
-
-            {!isCompleted && !isFailed && (
-              <button className="dw-btn-ghost dw-edit-files" onClick={() => void service.openTorrentFileSelectionWindow(task.id)}>
-                <FileText size={16} />
-                Editar arquivos
-              </button>
-            )}
-{isCompleted ? (
-              <div className="dw-footer-actions">
-                <button
-                  className="dw-btn-primary"
-                  onClick={async () => {
-                    try {
-                      await service.openFile(task.finalPath);
-                    } finally {
-                      void appWindow.close();
-                    }
-                  }}
-                >
-                  <FileText size={16} />
-                  {t.common.openFile}
-                </button>
-                <button
-                  className="dw-btn-ghost"
-                  onClick={async () => {
-                    try {
-                      await service.revealInFolder(task.finalPath);
-                    } finally {
-                      void appWindow.close();
-                    }
-                  }}
-                >
-                  <FolderOpen size={16} />
-                  {t.common.openFolder}
-                </button>
-              </div>
-            ) : (
-              <button className="dw-btn-cancel" onClick={() => setCancelOpen(true)} disabled={busy}>
-                <Ban size={15} />
-                {t.common.cancel}
-              </button>
-            )}
-          </footer>
-        </>
-      )}
-
+          </>}
+        </footer>
+      </>}
       {detailsOpen && (
         <div className="dw-details dw-details-full">
           <div className="dw-details-header" data-tauri-drag-region>

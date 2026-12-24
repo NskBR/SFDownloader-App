@@ -388,11 +388,11 @@ impl ManagedTorrent {
                                 .context("bug: concurrent init semaphore was closed")?;
 
                             let check_result = init.check().await;
+                            let mut g = t.locked.write();
                             init.finish_check();
 
                             match check_result {
                                 Ok(paused) => {
-                                    let mut g = t.locked.write();
                                     if let ManagedTorrentState::Initializing(_) = &g.state {
                                     } else {
                                         debug!(
@@ -418,8 +418,12 @@ impl ManagedTorrent {
                                         return Ok(());
                                     }
 
+                                    // A resume can arrive while the interrupted scan saves its checkpoint.
+                                    if err.is::<crate::file_ops::CheckPaused>() {
+                                        return _start(&t, peer_rx, false, session, Some(g), token);
+                                    }
                                     let result = anyhow::anyhow!("{:?}", err);
-                                    t.locked.write().state = ManagedTorrentState::Error(err);
+                                    g.state = ManagedTorrentState::Error(err);
                                     t.state_change_notify.notify_waiters();
                                     Err(result)
                                 }
@@ -427,6 +431,14 @@ impl ManagedTorrent {
                         },
                     );
                     Ok(())
+                }
+                ManagedTorrentState::Paused(p) if !start_paused && p.files.paused_payload_changed() => {
+                    let metadata = p.metadata.clone();
+                    let storage = t.shared.storage_factory.create_and_init(t.shared(), &metadata)?;
+                    g.state = ManagedTorrentState::Initializing(Arc::new(TorrentStateInitializing::new(
+                        t.shared.clone(), metadata, g.only_files.clone(), storage, true,
+                    )));
+                    _start(t, peer_rx, false, session, Some(g), token)
                 }
                 ManagedTorrentState::Paused(_) => {
                     if start_paused {

@@ -1,0 +1,5 @@
+## Improvements
+- Distribution — SFDownloader now delivers updates through Filebase.
+
+## Additions
+- Integrity — The app checks the installer size and SHA-256 digest before installation.

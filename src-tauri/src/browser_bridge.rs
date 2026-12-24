@@ -17,7 +17,7 @@ use std::{
     },
     time::{SystemTime, UNIX_EPOCH},
 };
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use uuid::Uuid;
 
 pub const BRIDGE_PORT: u16 = 17_831;
@@ -64,6 +64,7 @@ pub struct BrowserBridge {
     contexts: Arc<Mutex<HashMap<String, HeaderContext>>>,
     last_seen: Arc<AtomicU64>,
     extension_versions: Arc<Mutex<HashMap<String, ExtensionVersionReport>>>,
+    pub(crate) theme_logo: Arc<Mutex<Option<String>>>,
     theme_accent: Arc<Mutex<Option<String>>>,
     theme_bg: Arc<Mutex<Option<String>>>,
     language: Arc<Mutex<Option<String>>>,
@@ -80,6 +81,7 @@ impl Default for BrowserBridge {
             contexts: Arc::new(Mutex::new(HashMap::new())),
             last_seen: Arc::new(AtomicU64::new(0)),
             extension_versions: Arc::new(Mutex::new(HashMap::new())),
+            theme_logo: Arc::new(Mutex::new(None)),
             theme_accent: Arc::new(Mutex::new(None)),
             theme_bg: Arc::new(Mutex::new(None)),
             language: Arc::new(Mutex::new(None)),
@@ -342,6 +344,7 @@ struct SyncResponse {
     token: String,
     file_exts: Vec<&'static str>,
     blocked_hosts: Vec<&'static str>,
+    theme_logo: Option<String>,
     theme_accent: Option<String>,
     theme_bg: Option<String>,
     language: Option<String>,
@@ -350,6 +353,10 @@ struct SyncResponse {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BrowserRequest {
+    media_settings: Option<MediaSettings>,
+    #[serde(default)]
+    quality_selected: bool,
+    quality: Option<u16>,
     token: String,
     url: String,
     filename: Option<String>,
@@ -361,9 +368,19 @@ struct BrowserRequest {
     request_headers: HashMap<String, Vec<String>>,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaSettings {
+    fps: Option<f64>,
+    bitrate: Option<u16>,
+    cover: Option<bool>,
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct BrowserDownloadEvent {
+    media_settings: Option<MediaSettings>,
+    quality: Option<u16>,
     request_id: String,
     url: String,
     file_name: Option<String>,
@@ -397,6 +414,8 @@ pub fn start(app: AppHandle, bridge: BrowserBridge) {
         let status_bridge = bridge.clone();
         let state = BridgeState { app, bridge };
         let router = Router::new()
+            .route("/media/formats", post(media_formats).options(handle_options))
+            .route("/activity", post(activity).options(handle_options))
             .route("/sync", get(sync).options(handle_options))
             .route("/download", post(download).options(handle_options))
             .route("/disconnect", post(disconnect).options(handle_options))
@@ -757,6 +776,7 @@ async fn sync(State(state): State<BridgeState>, request_headers: AxumHeaderMap) 
                 ".TORRENT",
             ],
             blocked_hosts: vec![],
+            theme_logo: state.bridge.theme_logo.lock().ok().and_then(|logo| logo.clone()),
             theme_accent,
             theme_bg,
             language,
@@ -804,6 +824,88 @@ pub fn update_extension_theme(
     language: Option<String>,
 ) {
     bridge.set_theme(accent, bg, language);
+}
+
+#[derive(Deserialize)]
+struct ActivityRequest {
+    token: String,
+}
+
+#[derive(Deserialize)]
+struct FormatRequest {
+    token: String,
+    url: String,
+}
+
+async fn media_formats(
+    State(state): State<BridgeState>,
+    request_headers: AxumHeaderMap,
+    body: Bytes,
+) -> Response {
+    use crate::download::media;
+    let headers = cors_headers(&request_headers);
+    if !has_trusted_bridge_origin(&request_headers)
+        || state.bridge.instance_disabled(&request_headers)
+        || body.len() > 8192
+    {
+        return (headers, StatusCode::FORBIDDEN).into_response();
+    }
+    let Ok(request) = serde_json::from_slice::<FormatRequest>(&body) else {
+        return (headers, StatusCode::BAD_REQUEST).into_response();
+    };
+    if !is_authorized_download(&request.token, &state.bridge.token, &request.url) {
+        return (headers, StatusCode::FORBIDDEN).into_response();
+    }
+    let Ok((url, _, _)) = media::media_source(&request.url) else {
+        return (headers, StatusCode::BAD_REQUEST).into_response();
+    };
+    if media::is_playlist_source(&url) {
+        return (headers, Json(serde_json::json!({"playlist": true}))).into_response();
+    }
+    match media::inspect(&state.app, &url).await {
+        Ok(info) => (headers, Json(serde_json::json!({
+            "resolutions": info.resolutions,
+            "availableFps": info.available_fps,
+            "hasAudio": info.has_audio,
+            "playlist": info.playlist.is_some()
+        }))).into_response(),
+        Err(_) => (headers, StatusCode::UNPROCESSABLE_ENTITY).into_response(),
+    }
+}
+
+async fn activity(
+    State(state): State<BridgeState>,
+    request_headers: AxumHeaderMap,
+    body: Bytes,
+) -> Response {
+    let headers = cors_headers(&request_headers);
+    if !has_trusted_bridge_origin(&request_headers)
+        || state.bridge.instance_disabled(&request_headers)
+        || body.len() > 512
+        || !serde_json::from_slice::<ActivityRequest>(&body)
+            .is_ok_and(|request| request.token == state.bridge.token)
+    {
+        return (headers, StatusCode::FORBIDDEN).into_response();
+    }
+    let db = state.app.state::<crate::database::Database>().inner().clone();
+    let result = tokio::task::spawn_blocking(move || -> Result<_, String> {
+        let connection = db.connect()?;
+        let mut statement = connection.prepare(
+            "SELECT file_name,total_downloaded,file_size FROM download_tasks WHERE status='downloading' ORDER BY created_at DESC"
+        ).map_err(|e| e.to_string())?;
+        let rows = statement.query_map([], |row| {
+            Ok(serde_json::json!({
+                "name": row.get::<_, String>(0)?,
+                "bytes": row.get::<_, i64>(1)?,
+                "size": row.get::<_, Option<i64>>(2)?
+            }))
+        }).map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }).await;
+    match result {
+        Ok(Ok(rows)) => (headers, Json(rows)).into_response(),
+        _ => (headers, StatusCode::INTERNAL_SERVER_ERROR).into_response(),
+    }
 }
 
 async fn download(
@@ -881,6 +983,8 @@ async fn download(
         return (cors_headers, StatusCode::INTERNAL_SERVER_ERROR).into_response();
     }
     let event = BrowserDownloadEvent {
+        media_settings: request.media_settings.filter(|_| request.quality_selected),
+        quality: request.quality.filter(|_| request.quality_selected),
         request_id,
         url: request.url,
         file_name: request.filename,

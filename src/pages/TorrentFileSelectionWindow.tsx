@@ -1,4 +1,8 @@
-import { Check, FileText, ListFilter, LockKeyhole, Minus, X } from "lucide-react";
+import { Check, Disc3, Orbit, Layers, LockKeyhole, Minus } from "lucide-react";
+import { LogicalSize } from "@tauri-apps/api/dpi";
+import { formatFileSize, getFileItemIcon } from "../components/torrent/filePresentation";
+import { WindowSkeleton } from "../components/WindowSkeleton";
+import "./torrent-transfer.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { TorrentWindowCloseButton } from "../components/torrent/TorrentWindowCloseButton";
@@ -6,23 +10,13 @@ import type { DownloadTask } from "../domain/download";
 import * as service from "../services/downloadService";
 import { useTranslation } from "../i18n";
 
-const bytes = (value: number) => {
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let size = value;
-  let index = 0;
-  while (size >= 1024 && index < units.length - 1) {
-    size /= 1024;
-    index++;
-  }
-  return `${size.toFixed(index ? 1 : 0)} ${units[index]}`;
-};
-
 export function TorrentFileSelectionWindow({ taskId }: { taskId: string }) {
   const { t } = useTranslation();
   const appWindow = getCurrentWindow();
   const selectionAnchor = useRef<number | null>(null);
   const [task, setTask] = useState<DownloadTask | null>(null);
   const [selection, setSelection] = useState<service.TorrentFileSelection | null>(null);
+  const [original, setOriginal] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +28,9 @@ export function TorrentFileSelectionWindow({ taskId }: { taskId: string }) {
       const currentTask = (await service.listDownloads()).find((item) => item.id === taskId);
       if (!currentTask?.infoHash) throw new Error("Torrent não foi encontrado na lista de downloads.");
       setTask(currentTask);
-      setSelection(await service.getTorrentFileSelection(currentTask.infoHash));
+      const data = await service.getTorrentFileSelection(currentTask.infoHash);
+      setOriginal(data.selectedFileIndexes);
+      setSelection(data);
     } catch (cause) {
       setError(String(cause));
     } finally {
@@ -71,16 +67,16 @@ export function TorrentFileSelectionWindow({ taskId }: { taskId: string }) {
   }, [lockedIndexes, setSelectedIndexes]);
 
   const toggleFile = useCallback((index: number) => {
-    if (!selection || lockedIndexes.has(index)) return;
+    if (!selection || saving || lockedIndexes.has(index)) return;
     const next = new Set(selection.selectedFileIndexes);
     if (next.has(index)) next.delete(index);
     else next.add(index);
     selectionAnchor.current = index;
     setSelectedIndexes(next);
-  }, [lockedIndexes, selection, setSelectedIndexes]);
+  }, [lockedIndexes, selection, setSelectedIndexes, saving]);
 
   const selectRow = useCallback((index: number, event: MouseEvent<HTMLDivElement>) => {
-    if (!selection || lockedIndexes.has(index)) return;
+    if (!selection || saving || lockedIndexes.has(index)) return;
     const next = new Set(selection.selectedFileIndexes);
     if (event.shiftKey && selectionAnchor.current !== null) {
       const anchor = selection.files.findIndex((file) => file.index === selectionAnchor.current);
@@ -101,10 +97,11 @@ export function TorrentFileSelectionWindow({ taskId }: { taskId: string }) {
       selectionAnchor.current = index;
     }
     setSelectedIndexes(next);
-  }, [lockedIndexes, selection, setSelectedIndexes]);
+  }, [lockedIndexes, selection, setSelectedIndexes, saving]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (saving) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
         event.preventDefault();
         selectAll();
@@ -114,7 +111,7 @@ export function TorrentFileSelectionWindow({ taskId }: { taskId: string }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deselectAll, selectAll]);
+  }, [deselectAll, selectAll, saving]);
 
   const save = async () => {
     if (!selection || !task?.infoHash) return;
@@ -142,92 +139,82 @@ export function TorrentFileSelectionWindow({ taskId }: { taskId: string }) {
   const allSelected = fileCount > 0 && selectedCount === fileCount;
   const canDeselect = Boolean(selection?.selectedFileIndexes.some((index) => !lockedIndexes.has(index)));
 
+
+  const selected = useMemo(() => new Set(selection?.selectedFileIndexes), [selection?.selectedFileIndexes]);
+  const changed = selected.size !== original.length || original.some(index => !selected.has(index));
+  const protectedOnly = fileCount > 0 && lockedIndexes.size === fileCount;
+  const selectedSize = selection?.files.reduce((sum, file) =>
+    selected.has(file.index) ? sum + file.size : sum, 0) ?? 0;
+
+  // Leave the actions in view and scroll only the file list after six rows.
+  const height = 204 + Math.max(1, Math.min(6, fileCount)) * 43
+    + (lockedIndexes.size ? 30 : 0) + (error ? 60 : 0);
+  useEffect(() => {
+    if (!loading) void getCurrentWindow().setSize(new LogicalSize(640, height))
+      .catch(reason => console.warn("Torrent editor resize", reason));
+  }, [height, loading]);
+
+  const close = () => void appWindow.close();
   return (
-    <main className="dw-window dw-progress torrent-file-editor-window">
-      <header className="torrent-file-editor-title" data-tauri-drag-region>
-        <div className="torrent-file-editor-heading" data-tauri-drag-region>
-          <span className="torrent-file-editor-icon"><ListFilter size={27} /></span>
-          <span>
-            <strong>Editar arquivos do torrent</strong>
-            <small title={task?.fileName}>{task?.fileName ?? "Carregando torrent…"}{selection ? ` · ${fileCount} arquivos` : ""}</small>
-          </span>
-        </div>
-        <div className="dw-controls">
-          <button title={t.titlebar.minimizeTooltip} aria-label={t.titlebar.minimizeTooltip} onClick={() => void appWindow.minimize()}><Minus /></button>
-          <TorrentWindowCloseButton title={t.titlebar.closeTooltip} onClose={() => void appWindow.close()} />
-        </div>
+    <main className="tx-shell tx-editor">
+      <header className="tx-head" data-tauri-drag-region>
+        <Orbit size={19}/> Editar arquivos do torrent
+        <button title={t.titlebar.minimizeTooltip} aria-label={t.titlebar.minimizeTooltip}
+          onClick={() => void appWindow.minimize()}><Minus size={18}/></button>
+        <TorrentWindowCloseButton title={t.titlebar.closeTooltip} onClose={close} size={18}/>
       </header>
-
-      <section className="torrent-file-editor-content">
-        <div className="torrent-file-editor-intro">
-          <h1>Selecionar conteúdo</h1>
-          <p>Remova arquivos que ainda não começaram. Arquivos em andamento ou concluídos ficam protegidos.</p>
+      <div className="tx-hero">
+        <span className="tx-disc"><Disc3 size={26}/></span>
+        <div className="tx-copy">
+          <h1 data-tooltip-overflow="" data-tooltip={task?.fileName}>{task?.fileName ?? "Torrent"}</h1>
+          <small>{loading ? "Carregando arquivos…" : fileCount === 1 ? "1 arquivo" : fileCount + " arquivos"}</small>
         </div>
-
+        {fileCount > 1 && !protectedOnly && <div className="tx-tools">
+          <button disabled={saving || allSelected} onClick={selectAll}>Selecionar tudo</button>
+          <span>·</span>
+          <button disabled={saving || !canDeselect} onClick={deselectAll}>Limpar seleção</button>
+        </div>}
+      </div>
+      <section className="tx-editor-body">
         {loading && <WindowSkeleton label="Carregando arquivos…"/>}
-        {error && !loading && (
-          <div className="torrent-file-editor-error" role="alert">
-            <span>{error}</span>
-            <button type="button" className="torrent-file-editor-secondary" onClick={() => void load()}>Tentar novamente</button>
+        {!loading && error && <div className="tx-editor-error" role="alert">
+          <span title={error}>{error}</span>
+          <button className="tx-btn" onClick={() => void load()}>Recarregar</button>
+        </div>}
+        {selection && !loading && <>
+          <div className="tx-tree" role="group" aria-label="Arquivos do torrent">
+            {selection.files.map(file => {
+              const locked = lockedIndexes.has(file.index);
+              const checked = selected.has(file.index);
+              return <div key={file.index} className="tc-file-row" role="checkbox"
+                aria-checked={checked} aria-disabled={locked || saving} tabIndex={locked || saving ? -1 : 0}
+                onClick={event => selectRow(file.index, event)}
+                onKeyDown={event => onRowKeyDown(file.index, event)}>
+                <input type="checkbox" tabIndex={-1} aria-hidden="true" checked={checked} disabled={locked || saving}
+                  onClick={event => event.stopPropagation()} onChange={() => toggleFile(file.index)}/>
+                {getFileItemIcon(file.path)}
+                <span className="tc-file-name" data-tooltip={file.path} data-tooltip-overflow>{file.path}</span>
+                {locked && <span className="tx-lock" title="Arquivo protegido"><LockKeyhole size={14}/></span>}
+                <span className="tc-file-size">{formatFileSize(file.size)}</span>
+              </div>;
+            })}
           </div>
-        )}
-        {selection && !loading && (
-          <>
-            <div className="torrent-file-editor-actions">
-              <strong><b>{selectedCount}</b> de {fileCount} selecionados</strong>
-              <div>
-                <button className="torrent-file-editor-secondary" onClick={selectAll} disabled={allSelected}><Check size={17} /> Selecionar todos</button>
-                <button className="torrent-file-editor-secondary" onClick={deselectAll} disabled={!canDeselect}><span className="torrent-file-editor-empty-mark" /> Desmarcar todos</button>
-              </div>
-            </div>
-
-            <div className="torrent-file-editor-table" role="grid" aria-label="Arquivos do torrent">
-              <div className="torrent-file-editor-table-head" role="row">
-                <button
-                  className={`torrent-file-editor-check${allSelected ? " checked" : ""}`}
-                  aria-label={allSelected ? "Desmarcar arquivos disponíveis" : "Selecionar todos os arquivos"}
-                  onClick={allSelected ? deselectAll : selectAll}
-                >{allSelected && <Check size={17} />}</button>
-                <span>Nome</span>
-                <span>Tamanho</span>
-              </div>
-              <div className="torrent-file-editor-table-body">
-                {selection.files.map((file) => {
-                  const selected = selection.selectedFileIndexes.includes(file.index);
-                  const locked = lockedIndexes.has(file.index);
-                  return (
-                    <div
-                      key={file.index}
-                      className={`torrent-file-editor-row${selected ? " selected" : ""}${locked ? " locked" : ""}`}
-                      role="checkbox"
-                      aria-checked={selected}
-                      aria-disabled={locked || undefined}
-                      tabIndex={locked ? -1 : 0}
-                      onClick={(event) => selectRow(file.index, event)}
-                      onKeyDown={(event) => onRowKeyDown(file.index, event)}
-                    >
-                      <button
-                        className={`torrent-file-editor-check${selected ? " checked" : ""}`}
-                        aria-label={locked ? "Arquivo protegido" : selected ? "Remover da seleção" : "Adicionar à seleção"}
-                        disabled={locked}
-                        onClick={(event) => { event.stopPropagation(); toggleFile(file.index); }}
-                      >{selected && <Check size={17} />}</button>
-                      <span className="torrent-file-editor-name"><FileText size={25} /> <span title={file.path}>{file.path}</span>{locked && <span title="Em andamento ou concluído"><LockKeyhole size={14} /></span>}</span>
-                      <b>{bytes(file.size)}</b>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </>
-        )}
+          {lockedIndexes.size > 0 && <small className="tx-editor-note">
+            <LockKeyhole size={13}/> Arquivos em andamento ou concluídos não podem ser removidos.
+          </small>}
+        </>}
       </section>
-
-      <footer className="torrent-file-editor-footer">
-        <button className="torrent-file-editor-secondary" onClick={() => void appWindow.close()}><X size={22} /> Cancelar</button>
-        <button className="torrent-file-editor-primary" disabled={!selection || selectedCount === 0 || saving} onClick={() => void save()}><ListFilter size={23} /> {saving ? "Salvando…" : "Salvar seleção"}</button>
+      <footer className="tx-foot">
+        {selection && <><Layers size={19}/><strong>{formatFileSize(selectedSize)}</strong>
+          <small>{selectedCount} de {fileCount} {selectedCount === 1 ? "selecionado" : "selecionados"}</small></>}
+        <button className="tx-btn tx-push" onClick={close} disabled={saving}>
+          {protectedOnly || !selection ? t.common.close : t.common.cancel}
+        </button>
+        {selection && !protectedOnly && <button className="tx-btn tx-primary"
+          disabled={!changed || !selectedCount || saving || loading} onClick={() => void save()}>
+          <Check size={16}/>{saving ? "Salvando…" : "Salvar seleção"}
+        </button>}
       </footer>
     </main>
   );
 }
-import { WindowSkeleton } from "../components/WindowSkeleton";

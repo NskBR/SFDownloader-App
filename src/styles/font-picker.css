@@ -1,0 +1,53 @@
+.font-studio {
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  gap:16px;
+  align-items:stretch;
+}
+.font-studio-options,.font-size-row,.font-size-track,.font-library-title,.font-library button {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.font-studio-options { flex-wrap:wrap; margin-bottom:5px }
+.font-studio-options .custom-select-wrap { flex:1 1 165px; min-width:0 }
+.font-studio-options .cfg-btn-import-font { border:none; background:var(--surface-2); min-height:38px }
+.font-size-row,.font-library-title { margin-top:14px; font-size:13px; font-weight:600 }
+.font-size-row output { margin-left:auto; font-variant-numeric:tabular-nums }
+.font-size-row button { display:grid; place-items:center; width:26px; height:26px; border-radius:7px }
+.font-size-row button:disabled { opacity:.4 }
+.font-size-track { color:var(--text-2) }
+.font-size-track input { width:100%; min-width:0; accent-color:var(--ember-solid); cursor:pointer }
+.font-studio-preview {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  background:color-mix(in srgb,var(--surface) 92%,var(--ember-solid));
+  border-radius:12px;
+  padding:16px 20px;
+  gap:5px;
+  overflow-wrap:anywhere;
+  font:400 14px/1.4 var(--font);
+}
+.font-studio-preview strong { font-weight:700; font-size:21px }
+.font-studio-preview small,.font-library-title small { color:var(--text-2); font-weight:500 }
+.font-library-title small { margin-left:auto }
+.font-library { display:grid; grid-template-columns:repeat(auto-fit,minmax(154px,1fr)); gap:8px; margin-top:9px }
+.font-library button {
+  background:color-mix(in srgb,var(--surface) 94%,var(--text));
+  color:var(--text);
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:13px;
+  font-weight:600;
+  text-align:left;
+}
+.font-library b { font-size:23px; font-weight:650 }
+.font-library button span:last-child:not(:only-of-type) { margin-left:auto }
+.font-library button:hover,.font-size-row button:hover { background:var(--ember-soft) }
+.font-library button[aria-pressed=true] { background:color-mix(in srgb,var(--surface) 78%,var(--ember-solid)) }
+.font-library button:disabled { opacity:.55; cursor:default }
+@media(max-width:850px) {
+  .font-studio { grid-template-columns:1fr }
+  .font-library { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

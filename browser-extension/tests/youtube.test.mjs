@@ -215,3 +215,28 @@ test("desktop extracted Shorts actions do not require is-active and ignore prelo
     assert.equal(f.window.document.getElementById('sfdownloader-youtube-action').closest('ytd-reel-video-renderer').id,'offscreen');
   } finally { f.close(); }
 });
+
+test("replaced YouTube toolbar is never reclaimed by a stale observer",async()=>{
+  const f=fixture();
+  try {
+    await f.flush();
+    const doc=f.window.document;
+    const old=doc.getElementById("sfdownloader-youtube-action");
+    const replacement=doc.createElement("span");
+    replacement.id=old.id;
+    old.replaceWith(replacement);
+    f.window.document.dispatchEvent(new f.window.Event("yt-navigate-finish"));
+    await f.flush();
+    assert.equal(doc.querySelectorAll("#sfdownloader-youtube-action").length,1);
+    assert.equal(old.isConnected,false);
+  } finally {f.close();}
+});
+test("invalidated extension advises reloading the tab",async()=>{
+  const f=fixture({send:()=>{throw new Error("Extension context invalidated.")}});
+  try {
+    await f.flush();
+    f.shadow.querySelector("button").click();
+    await f.flush();
+    assert.match(f.shadow.querySelector('[role="status"]').textContent,/Recarregue esta aba/);
+  } finally {f.close();}
+});

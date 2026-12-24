@@ -8,6 +8,7 @@ import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { listen } from "@tauri-apps/api/event";
 import { AppShell } from "../components/layout/AppShell";
+import { FolderSetup, setupKey } from "../components/FolderSetup";
 import { SettingsPage } from "../pages/SettingsPage";
 import { MetricsPage } from "../pages/MetricsPage";
 import { DownloadsPage } from "../pages/DownloadsPage";
@@ -17,12 +18,11 @@ import { useSettings } from "../hooks/useSettings";
 import { isPageId, type PageId } from "./navigation";
 import * as downloadService from "../services/downloadService";
 import { applyThemeSettings } from "../services/theme";
-import { applyFontSettings } from "../domain/appFonts";
 import { completionSoundGate } from "../domain/completionSound";
 import type { DownloadProgress } from "../domain/download";
 import { UpdateBanner } from "../components/UpdateBanner";
 import { SplashScreen } from "../components/ui/SplashScreen";
-interface BrowserDownloadRequest { requestId:string;url:string;fileName:string|null;fileSize:number|null;mimeType:string|null }
+interface BrowserDownloadRequest { mediaSettings?: {fps?:number;bitrate?:number;cover?:boolean}; quality?:number; requestId:string;url:string;fileName:string|null;fileSize:number|null;mimeType:string|null }
 const categoryPages:PageId[]=["downloads","active","completed","documents","music","videos","archives","applications","torrents","others"];
 const normalizePage=(page:PageId):PageId=>({home:"downloads",organization:"settings",active:"downloads",completed:"downloads"} as Partial<Record<PageId,PageId>>)[page]??page;
 const pageFromHash = (): PageId => { const hash = location.hash.slice(1); if(isPageId(hash))return normalizePage(hash); const saved=localStorage.getItem("sf-downloader.last-page")??""; return isPageId(saved)?normalizePage(saved):"active"; };
@@ -40,6 +40,7 @@ export function App() {
   const processedLinks=useRef(new Set<string>(JSON.parse(sessionStorage.getItem("sf-downloader.processed-links")||"[]")));
   const processedTorrentPaths=useRef(new Set<string>());
   const [updateInfo, setUpdateInfo] = useState<downloadService.UpdateCheckResult | null>(null);
+  const [setupOpen,setSetupOpen] = useState(()=>!settings.rootDownloadFolder && !localStorage.getItem(setupKey));
   const [splashVisible, setSplashVisible] = useState(true);
   const [splashFading, setSplashFading] = useState(false);
   const revealMainAfterSplashPaint = useCallback(() => {
@@ -71,8 +72,8 @@ export function App() {
   useEffect(()=>{document.documentElement.lang=settings.language},[settings.language]);
   useEffect(()=>{
     applyThemeSettings(settings);
-  },[settings.interfaceStyle,settings.scrollbarStyle,settings.windowControlsStyle,settings.windowBorder,settings.accentColor, settings.appColor, settings.interfaceGradient, settings.testTheme, settings.gameTheme, settings.sidebarAnimation, settings.navigationPosition,settings.navigationLabels,settings.iconStyle,settings.rgbConfig,settings.accentRgbConfig]);
-  useEffect(() => applyFontSettings(settings.interfaceStyle==="classic98"?"tahoma":settings.fontFamily), [settings.fontFamily,settings.interfaceStyle]);
+  },[settings.fontFamily,settings.fontScale,settings.fontWeightOffset,settings.logoAdaptive,settings.logoColorSource,settings.logoColors,settings.appLogo,settings.fileIconStyle,settings.interfaceStyle,settings.scrollbarStyle,settings.windowControlsStyle,settings.windowBorder,settings.automaticAccent,settings.localThemeId,settings.accentColor, settings.appColor, settings.interfaceGradient, settings.testTheme, settings.gameTheme, settings.sidebarAnimation, settings.navigationPosition,settings.navigationLabels,settings.iconStyle,settings.rgbConfig,settings.accentRgbConfig]);
+
   useEffect(() => {
     void invoke("cache_theme_settings", { themeSettings: settings }).catch(console.error);
   }, [settings]);
@@ -127,13 +128,14 @@ export function App() {
       .catch(console.error);
     return () => { disposeDrop?.(); disposeOpen?.(); };
   }, [openTorrentFile]);
-  useEffect(()=>{let dispose:(()=>void)|undefined;void listen<BrowserDownloadRequest>("browser-download-request",async({payload})=>{if(!downloadService.shouldOpenConfirmation(payload.url))return;const extension=payload.fileName?.split(".").pop()?.toLowerCase()||null;const token=crypto.randomUUID();localStorage.setItem(`sf-downloader.confirmation-${token}`,JSON.stringify({url:payload.url,destination:settings.rootDownloadFolder,themeSettings:settings,requestId:payload.requestId,preview:{url:payload.url,fileName:payload.fileName||"download",fileSize:payload.fileSize,mimeType:payload.mimeType,extension}}));navigate("active");await downloadService.openDownloadConfirmation(token,payload.url)}).then(unlisten=>{dispose=unlisten});return()=>dispose?.()},[settings]);
+  useEffect(()=>{let dispose:(()=>void)|undefined;void listen<BrowserDownloadRequest>("browser-download-request",async({payload})=>{if(!downloadService.shouldOpenConfirmation(payload.url))return;const extension=payload.fileName?.split(".").pop()?.toLowerCase()||null;const token=crypto.randomUUID();localStorage.setItem(`sf-downloader.confirmation-${token}`,JSON.stringify({url:payload.url,destination:settings.rootDownloadFolder,themeSettings:settings,requestId:payload.requestId,preview:{url:payload.url,fileName:payload.fileName||"download",fileSize:payload.fileSize,mimeType:payload.mimeType,extension}}));navigate("active");await downloadService.openDownloadConfirmation(token,payload.url,payload.quality,payload.mediaSettings)}).then(unlisten=>{dispose=unlisten});return()=>dispose?.()},[settings]);
   const content = activePage === "settings" ? <SettingsPage settings={settings} onSave={persist} saved={saved} onBack={()=>navigate(previousPage.current)} />
     : activePage === "profile" ? <ProfilePage />
     : activePage === "metrics" ? <MetricsPage />
     : <DownloadsPage settings={settings} onSave={persist} filter={categoryPages.includes(activePage)?activePage:"active"} />;
    return (
      <>
+       {!splashVisible && setupOpen && <FolderSetup settings={settings} onSave={persist} onClose={()=>setSetupOpen(false)} />}
        {splashVisible && <SplashScreen fade={splashFading} onReady={revealMainAfterSplashPaint} />}
        <AppShell activePage={activePage} onNavigate={navigate} sidebarAnimation={motionSettings.sidebarAnimation} navigationPosition={motionSettings.navigationPosition} navigationLabels={motionSettings.navigationLabels} updateInfo={updateInfo}>{content}</AppShell>
      </>

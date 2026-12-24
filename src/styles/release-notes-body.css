@@ -1,0 +1,10 @@
+.update-notes-dialog .release-copy {white-space:normal;line-height:1.55;font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.release-copy h3 {margin:0 0 14px;padding:10px 14px;font-size:15px;border-radius:10px;background:color-mix(in srgb,var(--band) 14%,transparent)}
+.release-copy [data-kind="0"] {--band:var(--ember-solid)}
+.release-copy [data-kind="1"] {--band:#32ba80}
+.release-copy [data-kind="2"] {--band:#e89a38}
+.release-copy ul {padding-left:24px;margin:0 0 24px}
+.release-copy li {padding-left:4px;margin-bottom:10px}
+.release-copy li::marker {color:var(--ember-solid)}
+.release-copy strong {font-weight:700}
+.release-copy section:last-child ul {margin-bottom:0}

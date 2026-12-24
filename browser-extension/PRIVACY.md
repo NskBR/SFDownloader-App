@@ -2,6 +2,10 @@
 
 Última atualização: 1 de outubro de 2026.
 
+## Personalização e prévia
+
+A extensão recebe do SF Downloader a logo, as cores e o idioma e guarda esses dados localmente. Ao abrir o painel em um vídeo do YouTube, a miniatura é solicitada a i.ytimg.com usando o identificador do vídeo, sem enviar a URL da página como referência.
+
 ## Resumo
 
 A SF Downloader Integration existe somente para encaminhar downloads iniciados pelo usuário ao aplicativo SF Downloader instalado no mesmo computador. A extensão não vende dados, não exibe anúncios, não realiza tracking e não envia informações para servidores do desenvolvedor.
@@ -16,6 +20,8 @@ As informações são enviadas exclusivamente para a ponte local do SF Downloade
 
 ## Armazenamento e retenção
 
+- A aba Atividade consulta nomes e progresso dos downloads ativos no aplicativo local enquanto estiver aberta. A extensão mantém no navegador até 12 endereços de mídias ou origens de sites enviados ao app. Para removê-los, use Atividade → Limpar.
+- As exceções de captura por domínio e a visibilidade dos botões por plataforma são salvas no navegador.
 - Preferências como captura ativada e extensões ignoradas ficam no armazenamento local do navegador.
 - Contextos de requisição e credenciais ficam temporariamente em memória e expiram automaticamente.
 - Quando uma retomada autenticada exige retenção além da requisição inicial, os headers são protegidos pelo cofre de credenciais do sistema operacional e removidos após conclusão, falha, cancelamento ou exclusão da tarefa.

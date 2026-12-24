@@ -5,7 +5,7 @@ import type { MediaDetails, MediaPreview } from "../services/mediaService";
 
 const mocks = vi.hoisted(() => ({
   settings: {} as Partial<typeof defaultSettings>, close: vi.fn(async () => {}), minimize: vi.fn(async () => {}), maximize: vi.fn(async () => {}),
-  inspect: vi.fn(), resize:vi.fn(async()=>{}), start: vi.fn(), details: vi.fn(), openFile: vi.fn(), reveal: vi.fn(), pause: vi.fn(), resume: vi.fn(), cancel: vi.fn(),
+  quick:vi.fn(), inspect: vi.fn(), resize:vi.fn(async()=>{}), start: vi.fn(), details: vi.fn(), openFile: vi.fn(), reveal: vi.fn(), pause: vi.fn(), resume: vi.fn(), cancel: vi.fn(),
 }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ close: mocks.close, minimize: mocks.minimize, toggleMaximize:mocks.maximize }) }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(async () => "C:/Other") }));
@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 vi.mock("../services/settingsStorage", () => ({ loadSettings: () => ({ ...defaultSettings, language: "pt-BR", rootDownloadFolder: "C:/Downloads", autoOrganizeEnabled: true, ...mocks.settings }) }));
 vi.mock("../services/mediaService", async importOriginal => ({
   ...await importOriginal<typeof import("../services/mediaService")>(),
-  inspectMedia: mocks.inspect, resizeMediaConfirmation:mocks.resize, startMediaDownload: mocks.start, mediaDetails: mocks.details,
+  previewYouTube:mocks.quick, inspectMedia: mocks.inspect, resizeMediaConfirmation:mocks.resize, startMediaDownload: mocks.start, mediaDetails: mocks.details,
 }));
 vi.mock("../services/downloadService", () => ({
   openFile: mocks.openFile, revealInFolder: mocks.reveal, pauseDownload: mocks.pause,
@@ -36,6 +36,7 @@ function detail(status: MediaDetails["task"]["status"] = "completed", format: Me
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.settings = {};
+  mocks.quick.mockResolvedValue(null);
   mocks.inspect.mockResolvedValue(preview);
   mocks.start.mockResolvedValue({});
   mocks.details.mockResolvedValue(detail());
@@ -207,6 +208,14 @@ describe("media confirmation", () => {
     fireEvent.click(screen.getByRole("button",{name:"Baixar playlist"}));
     await waitFor(() => expect(mocks.start).toHaveBeenCalledWith("mp4",1080,"C:/Downloads",expect.anything(),[preview.videoId]));
   });
+  it("passes the chosen native frame rate independently of resolution", async () => {
+    mocks.inspect.mockResolvedValue({...preview, availableFps: {2160:[60, 29.97]}});
+    render(<MediaConfirmationWindow />);
+    fireEvent.click(await screen.findByRole("button",{name:"FPS"}));
+    fireEvent.click(screen.getByRole("option",{name:"29.97 fps"}));
+    fireEvent.click(screen.getByRole("button",{name:"Baixar vídeo"}));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith("mp4",2160,expect.any(String),expect.anything(),undefined,29.97));
+  });
   it("uses native available quality and sanitized suffix while allowing MP3 selection", async () => {
     render(<MediaConfirmationWindow />);
     await screen.findByText(preview.title);
@@ -274,6 +283,9 @@ describe("media progress", () => {
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
     expect(screen.getByText("2.0 MB/s")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mais detalhes" }));
+    expect(document.querySelector(".dw-details-header")).toBeTruthy();
+    expect(document.querySelector(".media-header")).toBeNull();
+    expect(screen.getByText("C:/Downloads/Título-sfd.mp3")).toBeTruthy();
     expect(screen.getByText("Embutidas no MP3")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     fireEvent.click(screen.getByRole("button", { name: "Abrir arquivo" }));
@@ -305,4 +317,51 @@ describe("media progress", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retomar" }));
     await waitFor(() => expect(mocks.resume).toHaveBeenCalledWith("test"));
   });
+});
+
+it.each([[1080,"mp4",1080],[0,"mp4",2160],[1,"mp3",192]] as const)("quick start for %i", async (choice,format,quality)=>{
+  vi.stubGlobal("sfPreferredQuality",choice);
+  try {
+    render(<MediaConfirmationWindow/>);
+    await waitFor(()=>expect(mocks.close).toHaveBeenCalledTimes(1));
+    expect(mocks.start).toHaveBeenCalledTimes(1);
+    expect(mocks.start).toHaveBeenCalledWith(format,quality,"C:/Downloads",expect.anything());
+  } finally { vi.unstubAllGlobals(); }
+});
+it.each([-1,1440])("keeps confirmation for missing or unavailable resolution %i",async choice=>{
+  vi.stubGlobal("sfPreferredQuality",choice);
+  try {
+    render(<MediaConfirmationWindow/>);
+    await screen.findByText(preview.title);
+    expect(mocks.start).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it("maps 60 FPS to the available fractional rate",async()=>{
+  vi.stubGlobal("sfPreferredQuality",1080);
+  vi.stubGlobal("sfMediaSettings",{fps:60});
+  mocks.inspect.mockResolvedValue({...preview,availableFps:{"1080":[59.94]}});
+  try {
+    render(<MediaConfirmationWindow/>);
+    await waitFor(()=>expect(mocks.start).toHaveBeenCalledWith("mp4",1080,"C:/Downloads",expect.anything(),undefined,59.94));
+  } finally {vi.unstubAllGlobals();}
+});
+it("passes MP3 bitrate and disabled artwork to the downloader",async()=>{
+  vi.stubGlobal("sfPreferredQuality",1);
+  vi.stubGlobal("sfMediaSettings",{bitrate:320,cover:false});
+  try {
+    render(<MediaConfirmationWindow/>);
+    await waitFor(()=>expect(mocks.start).toHaveBeenCalledWith("mp3",320,"C:/Downloads",expect.anything(),undefined,undefined,false));
+  } finally {vi.unstubAllGlobals();}
+});
+
+it("shows collection artwork while loading and falls back to four thumbnails",async()=>{
+  mocks.inspect.mockReturnValue(new Promise(()=>{}));
+  mocks.quick.mockResolvedValue({collection:true,title:"Coleção",thumbnail:"https://i.ytimg.com/cover.jpg",tiles:["12345678901","12345678902","12345678903","12345678904","12345678905"]});
+  const {container}=render(<MediaConfirmationWindow/>);
+  await screen.findByText("Consultando faixas…");
+  const cover=container.querySelector(".media-thumbnail img")!;
+  expect(cover.getAttribute("src")).toContain("cover.jpg");
+  fireEvent.error(cover);
+  expect(container.querySelectorAll(".collection-mosaic img")).toHaveLength(4);
 });

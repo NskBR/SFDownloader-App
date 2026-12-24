@@ -34,6 +34,8 @@ pub struct MediaPreview {
     pub duration: f64,
     pub thumbnail: Option<String>,
     pub resolutions: Vec<u32>,
+    #[serde(default)]
+    pub available_fps: HashMap<u32, Vec<f64>>,
     pub frame_rates: HashMap<u32, f64>,
     pub view_count: Option<u64>,
     pub channel_verified: bool,
@@ -77,9 +79,13 @@ pub struct PlaylistContext {
 #[serde(rename_all = "camelCase")]
 pub struct MediaOptions {
     #[serde(default)]
+    pub cover: Option<bool>,
+    #[serde(default)]
     pub thumbnail: Option<String>,
     pub format: String,
     pub quality: u32,
+    #[serde(default)]
+    pub fps: Option<f64>,
     pub video_id: String,
     #[serde(default)]
     pub playlist: Option<PlaylistContext>,
@@ -619,6 +625,7 @@ pub fn parse_preview(
         .as_array()
         .ok_or("Não há formatos disponíveis para este vídeo.")?;
     let mut resolutions = BTreeSet::new();
+    let mut available_fps = HashMap::<u32, Vec<f64>>::new();
     let mut frame_rates = HashMap::<u32, f64>::new();
     let audio_confirmed = formats.iter().any(|f| f["has_drm"].as_bool()!=Some(true)
         && f["acodec"].as_str().is_some_and(|codec|codec!="none"&&!codec.is_empty()));
@@ -647,6 +654,11 @@ pub fn parse_preview(
                     .as_f64()
                     .filter(|fps| fps.is_finite() && *fps > 0.0 && *fps <= 240.0)
                 {
+                    let rates = available_fps.entry(h as u32).or_default();
+                    if !rates.contains(&fps) {
+                        rates.push(fps);
+                        rates.sort_by(|a, b| b.total_cmp(a));
+                    }
                     frame_rates
                         .entry(h as u32)
                         .and_modify(|existing| *existing = existing.max(fps))
@@ -676,6 +688,7 @@ pub fn parse_preview(
         duration: raw["duration"].as_f64().unwrap_or(0.0).max(0.0),
         thumbnail: None,
         resolutions: resolutions.into_iter().rev().collect(),
+        available_fps,
         frame_rates,
         view_count: raw["view_count"].as_u64(),
         channel_verified: raw["channel_is_verified"].as_bool().unwrap_or(false),
@@ -800,6 +813,7 @@ pub fn parse_playlist(raw: Value, url: String, id: String) -> Result<MediaPrevie
         duration,
         thumbnail: None,
         resolutions: vec![2160, 1440, 1080, 720, 480, 360],
+        available_fps: HashMap::new(),
         frame_rates: HashMap::new(),
         view_count: None,
         channel_verified: false,
@@ -932,7 +946,7 @@ pub(crate) async fn thumbnail(source: &str) -> Option<String> {
     let url = reqwest::Url::parse(source).ok()?;
     if url.scheme() != "https"
         || !url.host_str().is_some_and(|host| {
-            matches!(host, "i.ytimg.com" | "img.youtube.com" | "i9.ytimg.com")
+            matches!(host, "i.ytimg.com" | "img.youtube.com" | "i9.ytimg.com" | "yt3.googleusercontent.com" | "lh3.googleusercontent.com" | "yt3.ggpht.com")
                 || [
                     "cdninstagram.com",
                     "redd.it",
@@ -993,6 +1007,13 @@ pub(crate) async fn thumbnail(source: &str) -> Option<String> {
 pub fn validate_options(preview: &MediaPreview, options: &MediaOptions) -> Result<(), String> {
     if options.video_id != preview.video_id {
         return Err("O vídeo selecionado mudou.".into());
+    }
+    if let Some(fps) = options.fps {
+        if options.format != "mp4" || preview.playlist.is_some()
+            || !preview.available_fps.get(&options.quality).is_some_and(|rates| rates.contains(&fps))
+        {
+            return Err("FPS indisponível para esta resolução.".into());
+        }
     }
     match options.format.as_str() {
         "mp3" if preview.has_audio && [128, 192, 256, 320].contains(&options.quality) => Ok(()),
@@ -1269,10 +1290,13 @@ fn transfer_command(
                 "mp3",
                 "--audio-quality",
             ])
-            .arg(format!("{}K", options.quality))
-            .args(["--embed-thumbnail", "--convert-thumbnails", "jpg"]);
+            .arg(format!("{}K", options.quality));
+        if options.cover != Some(false) {
+            command.args(["--embed-thumbnail", "--convert-thumbnails", "jpg"]);
+        }
     } else {
-        command.arg("-f").arg(format!("bv[height={}][vcodec~=\"^(avc|h264|vp0?9|av01)\"]+ba[acodec~=\"^(mp4a|aac|opus)\"]/b[height={}][ext=mp4]/bv[height={}][ext=mp4]", options.quality, options.quality, options.quality))
+        let rate_filter = options.fps.map(|fps| format!("[fps={fps}]")).unwrap_or_default();
+        command.arg("-f").arg(format!("bv[height={}]{rate_filter}[vcodec~=\"^(avc|h264|vp0?9|av01)\"]+ba[acodec~=\"^(mp4a|aac|opus)\"]/b[height={}]{rate_filter}[ext=mp4]/bv[height={}]{rate_filter}[ext=mp4]", options.quality, options.quality, options.quality))
                 .args(["--merge-output-format", "mp4", "--remux-video", "mp4"]);
     }
     if rate > 0 {
@@ -1426,6 +1450,7 @@ async fn run(
         &source,
         &saved.options.format,
         preview.audio_confirmed,
+        saved.options.cover != Some(false),
         Some(control),
     )
     .await?;
@@ -1515,6 +1540,7 @@ pub async fn validate_output(
     file: &Path,
     format: &str,
     expect_audio: bool,
+    expect_cover: bool,
     control: Option<&TaskControl>,
 ) -> Result<(), String> {
     let mut command = tools.command("ffprobe");
@@ -1560,7 +1586,7 @@ pub async fn validate_output(
     if !audio && (expect_audio || format == "mp3") {
         return Err(if format=="mp3" {"Não foi encontrada uma faixa de áudio para gerar o MP3."}else{"O arquivo final está sem o áudio informado pela origem."}.into());
     }
-    if format == "mp3" && !cover {return Err("O MP3 foi gerado sem a capa esperada.".into());}
+    if format == "mp3" && expect_cover && !cover {return Err("O MP3 foi gerado sem a capa esperada.".into());}
     Ok(())
 }
 
@@ -1716,9 +1742,11 @@ mod tests {
         assert!(validate_options(
             &preview,
             &MediaOptions {
+                cover: None,
                 thumbnail: None,
                 format: "mp4".into(),
                 quality: 1280,
+                fps: None,
                 video_id: preview.video_id.clone(),
                 playlist: None
             }
@@ -1727,9 +1755,11 @@ mod tests {
         assert!(validate_options(
             &preview,
             &MediaOptions {
+                cover: None,
                 thumbnail: None,
                 format: "mp3".into(),
                 quality: 192,
+                fps: None,
                 video_id: preview.video_id.clone(),
                 playlist: None
             }
@@ -1769,9 +1799,11 @@ mod tests {
         let root = std::env::temp_dir().join(format!("sf-media-resume-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let options = MediaOptions {
+            cover: None,
             thumbnail: None,
             format: "mp3".into(),
             quality: 192,
+            fps: None,
             video_id: "jNQXAC9IVRw".into(),
             playlist: None,
         };
@@ -1840,13 +1872,15 @@ mod tests {
             output.contains("SF_PP:ExtractAudio:"),
             "conversion phase must be reported separately"
         );
-        validate_output(&tools, &root.join("media.mp3"), "mp3", true, None)
+        validate_output(&tools, &root.join("media.mp3"), "mp3", true, true, None)
             .await
             .unwrap();
         let options = MediaOptions {
+            cover: None,
             thumbnail: None,
             format: "mp4".into(),
             quality: 240,
+            fps: None,
             video_id: options.video_id,
             playlist: None,
         };
@@ -1857,7 +1891,7 @@ mod tests {
         .await
         .unwrap();
         assert!(video.0, "{}", video.2);
-        validate_output(&tools, &root.join("media.mp4"), "mp4", true, None)
+        validate_output(&tools, &root.join("media.mp4"), "mp4", true, true, None)
             .await
             .unwrap();
         std::fs::remove_dir_all(root).unwrap();
@@ -1925,13 +1959,13 @@ mod tests {
                 ])
                 .arg(&file);
             assert!(capture(command, Duration::from_secs(20)).await.unwrap().0);
-            validate_output(&tools, &file, "mp3", true, None)
+            validate_output(&tools, &file, "mp3", true, true, None)
                 .await
                 .unwrap();
         }
         let corrupt = root.join("broken.mp3");
         std::fs::write(&corrupt, b"not an audio file").unwrap();
-        assert!(validate_output(&tools, &corrupt, "mp3", true, None)
+        assert!(validate_output(&tools, &corrupt, "mp3", true, true, None)
             .await
             .is_err());
         std::fs::remove_dir_all(root).unwrap();
@@ -2109,9 +2143,11 @@ mod tests {
         assert!(validate_options(
             &p,
             &MediaOptions {
+                cover: None,
                 thumbnail: None,
                 format: "mp4".into(),
                 quality: 1080,
+                fps: None,
                 video_id: p.video_id.clone(),
                 playlist: None,
             }
@@ -2133,6 +2169,7 @@ mod tests {
             {"height":2160,"fps":120,"vcodec":"av01","has_drm":true},
             {"height":720,"fps":999,"vcodec":"avc1","acodec":"none"}
         ]}), "url".into(), "BaW_jenozKc".into(), false).unwrap();
+        assert_eq!(p.available_fps[&1080], vec![60.0, 30.0]);
         assert_eq!(p.frame_rates.get(&1080), Some(&60.0));
         assert!(!p.frame_rates.contains_key(&2160));
         assert!(!p.frame_rates.contains_key(&720));
@@ -2163,8 +2200,8 @@ mod silent_social_video_tests {
   let file=root.join("silent.mp4");let mut command=tools.command("ffmpeg");
   command.args(["-v","error","-f","lavfi","-i","color=c=blue:s=64x64:d=0.5","-an","-c:v","mpeg4","-pix_fmt","yuv420p"]).arg(&file);
   let output=capture(command,Duration::from_secs(30)).await.unwrap();assert!(output.0,"{}",output.2);
-  validate_output(&tools,&file,"mp4",false,None).await.unwrap();
-  assert!(validate_output(&tools,&file,"mp4",true,None).await.unwrap_err().contains("áudio informado"));
+  validate_output(&tools,&file,"mp4",false, true, None).await.unwrap();
+  assert!(validate_output(&tools,&file,"mp4",true, true, None).await.unwrap_err().contains("áudio informado"));
   std::fs::remove_file(&file).unwrap();std::fs::remove_dir(&root).unwrap();
  }
 

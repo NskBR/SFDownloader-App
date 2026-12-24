@@ -1,0 +1,64 @@
+## Improvements
+- Navigation — Top and bottom layouts center the logo and categories together. Settings, Metrics and About move to the title bar.
+- Title bar — Integrated navigation shows the logo and unlabeled category icons on the left and the update button on the right.
+- Chrome — Setup shows a copyable extensions address alongside developer mode instructions and the drag area. The browser no longer opens automatically.
+- Personalization — Navigation and icons, Window and controls, and Motion and scrolling have separate dialogs. Themes, colors and fonts stay together on the main tab.
+- Performance — List and grid views render only visible cards plus a small buffer. The app measures card heights and preserves search, sorting and selection.
+- Search — The redesigned search bar includes a clear button, themed focus and flexible width.
+- Palette — Custom background brightness determines the light or dark palette, including during previews.
+- Themes — Surfaces, text, fields, menus, statuses, dialogs, cards and scrollbars adapt to light themes.
+- Navigation — The animated indicator on top and bottom tabs follows the accent color and horizontal scrolling.
+- Spacing — Adjusted spacing between the title bar, navigation and content, centered the logo and aligned category card text.
+- Settings — A subtle fade at the top of scrolling content leaves room for the first card.
+- Updates — The download dialog centers the animation, places the percentage by the bar and shows downloaded size, speed and estimated time remaining.
+- Outline — Separate shape and outline controls include thumbnails, effect cards and color swatches.
+- Reset — Releasing early cancels the reset immediately and smoothly reverses the progress animation. Confirmation still requires a continuous three-second hold.
+- Animation — New animations follow app settings and the system’s reduced motion preference.
+- Preferences — Settings and backups retain layout, icon, scrolling inertia and outline preferences.
+- Personalization — Preview layout, icons, window controls and scrolling live. Apply to save or cancel, close or press Esc to restore the previous settings.
+- Editors — Side editors keep the app and title bar visible without dimming or blur. Opening outline or RGB controls hides the previous panel.
+- Buttons — Apple controls appear on the left in close, minimize and maximize order. Other styles stay on the right.
+- Galleries — App themes, game themes, local themes and button styles center the final row when cards wrap.
+- Navigation — Tall windows keep sidebar categories evenly spaced and preserve footer and button heights.
+
+## Additions
+- Layout — Choose a left or right sidebar, top or bottom tabs, or icons in the title bar.
+- Navigation — Show or hide labels specifically on top and bottom tabs. Hover for tooltips.
+- Themes — Added Pearl, Sand and Light Mint.
+- Icons — Choose Solid or Normal icons with samples and animations for both styles.
+- Window — Choose a shape from cards in a dialog. Options include theme default, rounded, square, cut corners, diagonal and bottom cut.
+- Outline — Set thickness, independent color and Solid, Neon or RGB effects. RGB has its own colors, direction, speed and profiles in the shared RGB editor.
+- Preview — Preview shape and outline changes live. Apply saves them and Cancel restores previous settings.
+- Scrolling — Enable scrolling inertia independently and choose Gentle or Strong. The app remembers your choice.
+- Personalization — Reset personalization restores appearance, font, layout and icons and disables animation, inertia and outlines. Other preferences, downloads, metrics and saved profiles are preserved.
+- Reset — Reset app in Advanced restores preferences and global scheduling, disables startup with Windows and clears metrics. Hold for three seconds to confirm. Downloads, history and installed themes remain intact.
+- Integration — A three-step dialog shows progress, lets you choose Chrome and related browsers or Firefox, and confirms the connection.
+- Installation — An animated cursor demonstrates dragging the extension into the browser. Drag the actual extension from the same area.
+- Updates — Files move between folders while the update downloads.
+- Extension — Version 0.4.0 adds a download button to Twitter/X video posts and detects links from the popup.
+- Buttons — Preview Default, Rounded, Outlined, Traffic lights, Compact, Minimalist, Xbox, PlayStation, Nintendo and Apple window controls in Personalization.
+- Scrolling — Preview Default, Slim, Rounded, Accent, Neon and Hidden scrollbars with themed colors.
+- Version check — The extension button and setup wizard flag connected extensions older than the bundled version. Extensions that omit their version appear as unverified.
+- Sound — Use the gear to preview Default, Soft, Crystal, Arcade and Bell or import MP3 files up to 5 seconds and 5 MB. The app validates and stores the file locally. Apply to save your choice.
+- Gallery — Check for new themes fetches updated collections, variations and wallpapers from GitHub. The catalog works offline and files download on demand.
+- GTA VI — Added six wallpaper variations alongside the original and versions for smaller windows.
+
+## Fixes
+- Icons — Production builds include solid icon animations without runtime CSS injection.
+- Search — Fixed the background and corner clipping on custom themes.
+- Navigation — Hiding tab labels no longer affects sidebar expansion. Expanded sidebars keep category names.
+- Extension — The extension button retains its icon in the integrated title bar layout.
+- Themes — The entire extension popup adapts to light themes while keeping the accent independent of the background.
+- Reddit — Improved detection for nested components and videos loaded after opening the page. The button aligns with native post actions.
+- Outline — The outline follows the window shape and individual corner radii, including asymmetric curves.
+- Preview — Layout changes preserve the outline preview. Enabling RGB restarts its animation.
+- Window — A subtle 1 px default outline follows the palette and actual window shape without duplicating custom outlines.
+- Startup — The splash hides the window theme and outline to prevent corners from showing through.
+- Scrolling — Inertia now reaches the very top even when scroll positions round to whole pixels.
+- Updates — Fixed accented characters in release notes and standardized the file encoding on UTF-8.
+- Personalization — Removed the duplicate Restore default theme button from the gallery. The action remains in the default theme dialog.
+- Themes — Arrows, delete buttons and counters over theme images keep their own contrast for readability on light themes.
+- Buttons — Aligned PlayStation symbols and gave Minimalist icons larger shapes, stronger strokes and higher contrast.
+- Scrolling — The Neon scrollbar uses an inner glow to prevent shadow trails.
+- Inertia — The strength controls and switch stay together in the dialog without unnecessary wrapping.
+- Spacing — Added space above the first settings card to prevent overlap with the fade.

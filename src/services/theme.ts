@@ -9,7 +9,12 @@ import type { AppSettings, GradientConfig, GradientStop } from "../domain/settin
 import { applyFontSettings } from "../domain/appFonts";
 import {normalizeRgbConfig,rgbFrame,type RgbConfig} from "../domain/rgbTheme";
 
-let nativeBrand: boolean | undefined;
+import { suggestedAccent, settingsThemePresets, selectedSettingsThemeId } from "../domain/settingsThemes";
+import { themeLogoColors, logoContrast, logoSurface, visibleLogoTone } from "../domain/logoColors";
+import { brandAssets, resolveBrand, logoUrl, logoPixels, rgbLogoUrl } from "../domain/appLogo";
+
+let nativeBrand: string | undefined;
+let brandTimer: number | undefined;
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -129,6 +134,7 @@ function lerpColor(c1: [number, number, number], c2: [number, number, number], t
 
 function startCosmicFlow(root: HTMLElement, config:RgbConfig, animate:boolean, animateAccent:boolean, animateBackground:boolean, accentConfig:RgbConfig) {
   root.dataset.rgbMotion = String(animate);
+
   if (cosmicAnimationId !== null) {
     cancelAnimationFrame(cosmicAnimationId);
     cosmicAnimationId = null;
@@ -141,19 +147,11 @@ function startCosmicFlow(root: HTMLElement, config:RgbConfig, animate:boolean, a
   const frame = (time: number) => {
     if (time - lastUpdate > 16) {
       lastUpdate = time;
-      const colors=rgbFrame(config,time);
-      const {stop1,stop2,gradient:grad,first:rgb1}=rgbFrame(accentConfig,time);
-      if(animateBackground) root.style.setProperty("--rgb-bg",colors.background);
-      const soft = `rgba(${rgb1[0]}, ${rgb1[1]}, ${rgb1[2]}, 0.22)`;
-
+      if(animateBackground) root.style.setProperty("--rgb-bg",rgbFrame(config,time).background);
       if(animateAccent) {
-      root.style.setProperty("--ember", grad, "important");
-      root.style.setProperty("--ember-solid", stop1, "important");
-      root.style.setProperty("--ember-stop-1", stop1, "important");
-      root.style.setProperty("--ember-stop-2", stop2, "important");
-      root.style.setProperty("--ember-strong", stop2, "important");
-      root.style.setProperty("--ember-soft", soft, "important");
-      root.style.setProperty("--st-downloading", stop1, "important");
+        const {gradient,wash}=rgbFrame(accentConfig,time);
+        root.style.setProperty("--rgb-strip",gradient);
+        root.style.setProperty("--rgb-wash",wash);
       }
     }
     if(animate) cosmicAnimationId = requestAnimationFrame(frame);
@@ -170,19 +168,52 @@ function stopCosmicFlow() {
 }
 
 let localThemeRevision=0;
+function saveSplashPalette(): void {
+  const root = document.documentElement;
+  if (!root.classList.contains("window-type-main")) return;
+  const style = getComputedStyle(root);
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  const themed = root.dataset.testTheme === "true";
+  const palette = {
+    background: themed ? token("--game-surface") || token("--surface") : token("--bg-fill"),
+    surface: themed ? token("--game-raised") || token("--surface") : token("--surface"),
+    text: token("--text"),
+    accent: token("--ember-solid"),
+    motion: root.dataset.interfaceMotion !== "false",
+  };
+  try { localStorage.setItem("sfd-startup-palette", JSON.stringify(palette)); } catch { /* Storage can be unavailable. */ }
+}
+
 export function applyThemeSettings(settings: AppSettings): void {
   const classic=settings.interfaceStyle==="classic98";
-  if(nativeBrand!==classic){
-    nativeBrand=classic;
-    void invoke("set_interface_brand",{classic}).catch(()=>{if(nativeBrand===classic)nativeBrand=undefined;});
-  }
   document.documentElement.dataset.interfaceStyle=classic?"classic98":"default";
   applySavedWindowBorder(settings.windowBorder);
   const generation=++localThemeRevision;
-  if(classic){void applyTestTheme(defaultTestTheme,false);}
-  else if(settings.localThemeId){void resolveLocalTheme(settings.localThemeId).then(theme=>{if(generation===localThemeRevision)void applyTestTheme(theme,settings.sidebarAnimation!==false);}).catch(error=>{console.error(error);if(generation===localThemeRevision)void applyTestTheme(defaultTestTheme,false);});}
-  else void applyTestTheme(settings.gameTheme && settings.gameTheme !== "none" ? createGameTheme(settings.gameTheme,settings.themeWallpapers?.[settings.gameTheme]) : settings.testTheme ?? defaultTestTheme, settings.sidebarAnimation !== false);
-  applyFontSettings(classic?"tahoma":settings.fontFamily);
+  let customPalette: {accent:string;strong:string}|undefined;
+  const applyBootTheme = (...args: Parameters<typeof applyTestTheme>) =>
+    applyTestTheme(...args).then(() => {
+      if (generation === localThemeRevision) {
+        customPalette=args[0].appearance?.palette;
+        if(settings.automaticAccent && !classic && !standardTypography && customPalette){
+          const {accent:primary,strong}=customPalette;
+          for(const name of ["--ember","--ember-solid","--ember-stop-1","--logo-accent-primary","--st-downloading"])
+            root.style.setProperty(name,primary);
+          for(const name of ["--ember-strong","--ember-stop-2","--logo-accent-secondary"])
+            root.style.setProperty(name,strong);
+          root.style.setProperty("--ember-soft",primary+"29");
+        }
+        syncControlTint();
+        syncLogo();
+        saveSplashPalette();
+      }
+    });
+  if(classic){void applyBootTheme(defaultTestTheme,false);}
+  else if(settings.localThemeId){void resolveLocalTheme(settings.localThemeId).then(theme=>{if(generation===localThemeRevision)void applyBootTheme(theme,settings.sidebarAnimation!==false);}).catch(error=>{console.error(error);if(generation===localThemeRevision)void applyBootTheme(defaultTestTheme,false);});}
+  else void applyBootTheme(settings.gameTheme && settings.gameTheme !== "none" ? createGameTheme(settings.gameTheme,settings.themeWallpapers?.[settings.gameTheme]) : settings.testTheme ?? defaultTestTheme, settings.sidebarAnimation !== false);
+  const standardTypography = !classic && !settings.localThemeId &&
+    settings.gameTheme === "none" && !settings.testTheme.enabled;
+  document.documentElement.dataset.standardTypography = String(standardTypography);
+  applyFontSettings(classic ? "tahoma" : standardTypography && settings.fontFamily === "default" ? "segoe" : settings.fontFamily);
   const root = document.documentElement;
   root.dataset.interfaceMotion=String(settings.sidebarAnimation!==false);
   const controls=classic?"default":settings.windowControlsStyle??"default";
@@ -190,19 +221,48 @@ export function applyThemeSettings(settings: AppSettings): void {
   root.dataset.scrollbarStyle=settings.scrollbarStyle??"default";
   root.dataset.navigationPosition=settings.navigationPosition ?? "left";
   root.dataset.navigationLabels=String(settings.navigationLabels!==false);
+  const fileStyle = settings.fileIconStyle && settings.fileIconStyle !== "auto"
+    ? settings.fileIconStyle : classic ? "pixel" : "selo";
+  if (document.documentElement.dataset.fileIconStyle !== fileStyle) {
+    document.documentElement.dataset.fileIconStyle = fileStyle;
+    window.dispatchEvent(new Event("sf-file-icon-style"));
+  }
   const icons=classic?"retro98":settings.iconStyle??"filled";
   if(root.dataset.iconStyle!==icons){root.dataset.iconStyle=icons;window.dispatchEvent(new Event("sf-icon-style"));}
   root.dataset.appColor = settings.appColor;
   root.dataset.appcolor = settings.appColor;
   for (const token of ["--panel", "--surface", "--surface-2"]) root.style.removeProperty(token);
   const lightPreset=!settings.localThemeId && settings.gameTheme==='none' && !settings.testTheme.enabled && settings.interfaceGradient.enabled && settings.interfaceGradient.rgb!==true && backgroundIsLight(settings.interfaceGradient);
+  const warmPalette = !classic && !settings.localThemeId && settings.gameTheme === "none" &&
+    !settings.testTheme.enabled && settings.interfaceGradient.enabled && !settings.interfaceGradient.rgb &&
+    settings.interfaceGradient.stops.length === 2 && settings.interfaceGradient.stops.every(
+      stop => stop.color.toLowerCase() === settings.interfaceGradient.stops[0].color.toLowerCase()
+    ) ? settings.interfaceGradient.stops[0].color.toLowerCase() : "";
+  const paletteStops = settings.interfaceGradient.stops;
+  const highContrast = settings.interfaceGradient.enabled && !settings.interfaceGradient.rgb &&
+    paletteStops.length === 2 && paletteStops[0].color.toLowerCase() === "#0a0c10" && paletteStops[1].color.toLowerCase() === "#040507";
+  root.dataset.flatSurfaces = String(!classic && !highContrast && !settings.localThemeId &&
+    settings.gameTheme === "none" && !settings.testTheme.enabled);
+  root.dataset.warmPalette = warmPalette === "#302e2c" ? "coal" : warmPalette === "#f2e9c8" ? "parchment" : "";
   root.dataset.theme=classic||lightPreset?'light':'midnight';
-  root.dataset.accent = settings.accentColor;
+  const suggested=suggestedAccent(settings);
+  const accent=suggested==="rgb"?"gradient_flow":suggested?"theme":settings.accentColor;
+  const accentRgb=suggested==="rgb"?settings.rgbConfig:settings.accentRgbConfig;
+  root.dataset.accent = accent;
+  root.style.setProperty("--sf-weight-offset", String(settings.fontWeightOffset ?? 0));
+  root.style.setProperty("--sf-font-scale", String((settings.fontScale ?? 100) / 100));
   root.style.setProperty("--ui-scale", `${settings.uiScale}`);
 
   const rgbTheme = settings.interfaceGradient.rgb !== false && !settings.localThemeId && settings.gameTheme === "none" && !settings.testTheme.enabled && settings.interfaceGradient.enabled && settings.interfaceGradient.stops[0]?.color.toLowerCase() === "#161125";
   // Accent and background are independent, including when only one uses RGB.
-  const a = accentColors[settings.accentColor] ?? accentColors.ember;
+  const stops=suggested?.match(/#[a-f0-9]{6}/gi);
+  const a = suggested && stops ? {
+    base:suggested,solid:stops[0],stop1:stops[0],stop2:stops[stops.length-1],
+    strong:suggested,soft:stops[0]+"29",
+  } : accentColors[accent] ?? accentColors.ember;
+  // Theme CSS can override individual UI tokens. Keep both logo stops from one selection.
+  root.style.setProperty("--logo-accent-primary", a.stop1);
+  root.style.setProperty("--logo-accent-secondary", a.base.startsWith("linear-gradient") ? a.stop2 : a.stop1);
   root.style.setProperty("--ember", a.base);
   root.style.setProperty("--ember-solid", a.solid);
   root.style.setProperty("--ember-stop-1", a.stop1);
@@ -210,8 +270,8 @@ export function applyThemeSettings(settings: AppSettings): void {
   root.style.setProperty("--ember-strong", a.strong);
   root.style.setProperty("--ember-soft", a.soft);
   root.style.setProperty("--st-downloading", a.solid);
-  if (!classic && (settings.accentColor === "gradient_flow" || rgbTheme)) {
-    startCosmicFlow(root, normalizeRgbConfig(settings.rgbConfig), settings.sidebarAnimation !== false && !window.matchMedia("(prefers-reduced-motion: reduce)").matches, settings.accentColor === "gradient_flow", rgbTheme, normalizeRgbConfig(settings.accentRgbConfig));
+  if (!classic && (accent === "gradient_flow" || rgbTheme)) {
+    startCosmicFlow(root, normalizeRgbConfig(settings.rgbConfig), settings.sidebarAnimation !== false && !window.matchMedia("(prefers-reduced-motion: reduce)").matches, accent === "gradient_flow", rgbTheme, normalizeRgbConfig(accentRgb));
   } else {
     stopCosmicFlow();
     root.dataset.rgbMotion = "false";
@@ -241,4 +301,55 @@ export function applyThemeSettings(settings: AppSettings): void {
     root.style.setProperty("--bg-fill", settings.appColor === "slate" ? "#161A1E" : "var(--bg)");
     root.style.setProperty("--gradient-overlay", "transparent");
   }
+
+  function syncControlTint() {
+    if (classic || accent !== "gradient_flow") return;
+    const {colors}=normalizeRgbConfig(accentRgb);
+    const background=logoSurface(getComputedStyle(root)) ?? (lightPreset ? "#f5f6fa" : "#20252b");
+    // Prefer an actual palette stop. Adjust only if the entire palette lacks contrast.
+    const best=colors.reduce((a,b)=>logoContrast(a,background)>=logoContrast(b,background)?a:b);
+    const tint=colors.find(c=>logoContrast(c,background)>=4.5) ?? visibleLogoTone(best,background,4.5);
+    for (const token of ["--rgb-control-tint","--ember","--ember-solid","--ember-strong","--ember-stop-1","--ember-stop-2","--st-downloading"])
+      root.style.setProperty(token,tint,"important");
+    root.style.setProperty("--ember-soft",tint+"30","important");
+  }
+  syncControlTint();
+
+  function syncLogo() {
+    const gradient=settings.interfaceGradient;
+    const preset=settingsThemePresets.find(item=>item.id===selectedSettingsThemeId(gradient));
+    const stops=preset?.accent.match(/#[a-f0-9]{6}/gi) ?? gradient.stops.map(stop=>stop.color);
+    const palette=classic?["#000080","#1084d0"]:standardTypography?stops:
+      customPalette?[customPalette.accent,customPalette.strong]:[logoSurface(getComputedStyle(root))??"#3b82f6"];
+    root.style.setProperty("--logo-theme-primary",palette[0]??"#3b82f6");
+    root.style.setProperty("--logo-theme-secondary",palette[palette.length-1]??"#3b82f6");
+    root.dataset.logoThemeRgb=String(rgbTheme && !classic);
+    const brand = resolveBrand(settings.appLogo, classic, lightPreset);
+    root.dataset.brand = brand;
+    const colors = settings.logoAdaptive && (brand === "crema" || brand === "light" || brand === "original")
+      ? themeLogoColors(getComputedStyle(root), lightPreset || classic,settings.logoColorSource) : settings.logoColors;
+    const fromTheme=settings.logoColorSource==="theme";
+    const rgb = settings.logoAdaptive && (fromTheme?rgbTheme:accent==="gradient_flow") && !classic;
+    const renderLogo = (compact=false) => rgb
+      ? rgbLogoUrl(brand, fromTheme?settings.rgbConfig:accentRgb, root.dataset.rgbMotion==="true", compact)
+      : logoUrl(brand, colors, compact);
+    const url = renderLogo();
+    root.dataset.brandUrl = url;
+    root.style.setProperty("--app-logo", `url("${url}")`);
+    if (nativeBrand !== url) {
+      nativeBrand = url;
+      window.clearTimeout(brandTimer);
+      const sync = async () => {
+        try {
+          const pixels = url === brandAssets[brand] ? null : await logoPixels(renderLogo(true));
+          if (nativeBrand === url) await invoke("set_interface_brand", { brand, pixels });
+        } catch {
+          if (nativeBrand === url) nativeBrand = undefined;
+        }
+      };
+      if (url === brandAssets[brand]) void sync();
+      else brandTimer = window.setTimeout(sync, 90);
+    }
+  }
+  syncLogo();
 }

@@ -70,7 +70,18 @@
 .integration-wizard-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;}.integration-wizard-heading h2 {margin:0;min-width:0;}
 .integration-wizard-browsers {margin-top:12px;gap:10px;}.integration-wizard-browsers button {padding:12px 10px;gap:6px;}.integration-wizard-browsers small {font-size:10px;}
 .browser-connections ul {max-height:144px;margin-bottom:12px;}.browser-connections li {padding:8px 10px;}
-.integration-wizard .browser-instance-update {display:flex;align-items:center;justify-content:center;gap:7px;margin-top:5px;padding:6px 9px;border:1px solid color-mix(in srgb,var(--accent-amber,#f59e0b) 50%,transparent);background:color-mix(in srgb,var(--accent-amber,#f59e0b) 12%,var(--surface));color:var(--accent-amber,#f59e0b);font-size:10px;line-height:1.3;text-align:left;}
+ .integration-wizard .browser-instance-version.needs-update {display:flex;align-items:center;gap:10px;white-space:nowrap}
+.integration-wizard .browser-instance-update {
+ display:inline-flex;gap:5px;padding:4px 8px;min-height:26px;white-space:nowrap;
+ border:1px solid color-mix(in srgb,var(--accent-amber,#f59e0b) 50%,transparent);
+ background:color-mix(in srgb,var(--accent-amber,#f59e0b) 10%,var(--surface));
+ color:var(--accent-amber,#f59e0b);font-size:11px;font-weight:600;
+}
+.integration-wizard .browser-connections li {min-height:50px}
+@media(max-width:530px) {
+ .integration-wizard .browser-instance-version.needs-update {flex-direction:column;gap:2px}
+ .integration-wizard .browser-instance-update svg:last-child {display:none}
+}
 .integration-wizard .browser-instance-update:hover {border-color:var(--accent-amber,#f59e0b);background:color-mix(in srgb,var(--accent-amber,#f59e0b) 22%,var(--surface));}
 .integration-wizard .browser-instance-update small {margin-top:2px;color:var(--text);font-size:9px;}
 
@@ -96,3 +107,39 @@
 .browser-connections-heading .browser-connections-bulk { margin:0; gap:4px; }
 .integration-wizard .browser-connections-bulk button { padding:4px 6px; min-height:24px; font-size:10px; border-radius:6px; }
 .integration-wizard .browser-instance-toggle { padding:4px 7px; min-height:24px; font-size:10px; border-radius:6px; }
+
+html section.integration-wizard {
+  width:min(750px,100%);display:grid;grid-template-columns:166px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;background:var(--panel);
+}
+.integration-steps {
+  grid-row:1/4;display:flex;flex-direction:column;align-items:flex-start;
+  padding:28px 18px;gap:14px;background:var(--ember-soft);font-size:14px;
+}
+.integration-steps > svg {color:var(--ember-solid)}
+.integration-steps strong {font-size:16px;line-height:1.25}
+.integration-steps .integration-wizard-progress {width:100%;padding:8px 0 12px;font-size:12px}
+.integration-steps > div:not(.integration-wizard-progress) {display:flex;gap:8px;align-items:center;color:var(--text-2);font-size:13px}
+.integration-steps > div:not(.integration-wizard-progress) span {display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line)}
+.integration-steps > div[aria-current=step]:not(.integration-wizard-progress) {font-weight:650;color:var(--text)}
+.integration-steps [aria-current] span {background:var(--panel);color:var(--ember-solid)}
+html section.integration-wizard > header {padding:20px 22px 6px;border:0}
+html section.integration-wizard > header h2 {margin:0;font-size:22px;outline:none}
+html section.integration-wizard .integration-wizard-body {padding:14px 22px;overflow:auto}
+html section.integration-wizard footer {padding:12px 22px 20px}
+@media(max-width:730px),(max-height:405px) {
+  html section.integration-wizard {display:flex}
+  .integration-steps {order:-1;padding:0;width:100%}
+  .integration-steps > :not(.integration-wizard-progress),.integration-steps .integration-wizard-progress span {display:none!important}
+  .integration-steps .integration-wizard-progress {padding:0}
+}
+
+.integration-wizard #integration-wizard-title:focus {outline:none!important}
+.integration-wizard .browser-connections ul {max-height:clamp(112px,calc(100dvh - 350px),252px);padding-right:4px;overscroll-behavior:contain}
+.integration-wizard .browser-connections li {min-width:0}
+.integration-wizard .browser-connections li > div {min-width:0;overflow-wrap:anywhere}
+.integration-wizard .browser-connections-heading {row-gap:8px}
+
+.integration-wizard header .xpi-info {margin-right:auto;color:var(--ember-solid);cursor:help}
+.integration-wizard footer > div:first-child {margin-right:auto}
+.integration-wizard footer {flex-wrap:wrap}

@@ -92,6 +92,7 @@ it("refreshes the remote catalog, shows a new collection and downloads only on s
  const select=vi.fn();render(<GameThemesCard selected="none" onSelect={select}/>);
  fireEvent.click(screen.getByRole("button",{name:/Consultar novos temas|Check for new themes/}));
  await waitFor(()=>expect(screen.getByRole("status").textContent).toMatch(/1 novidade|1 new/));
+ expect(screen.getByRole("status").closest(".cfg-card-subtitle")).not.toBeNull();
  expect(invoke).not.toHaveBeenCalledWith("download_game_theme",expect.anything());
  fireEvent.click(screen.getByRole("button",{name:/Mostrar todos|Show all/}));
  fireEvent.click(await screen.findByRole("button",{name:/Aplicar Ocean|Apply Ocean/}));

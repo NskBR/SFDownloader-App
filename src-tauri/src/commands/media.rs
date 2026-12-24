@@ -15,6 +15,7 @@ use serde::Deserialize;
 use std::{
     collections::{BTreeSet, HashMap},
     path::Path,
+    time::Duration,
     sync::{LazyLock, Mutex},
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -47,6 +48,18 @@ pub fn open_window(
     width: f64,
     height: f64,
 ) -> Result<(), String> {
+    open_with_quality(app, label, title, width, height, None, None)
+}
+
+fn open_with_quality(
+    app: &AppHandle,
+    label: &str,
+    title: &str,
+    width: f64,
+    height: f64,
+    quality: Option<u16>,
+    media_settings: Option<crate::browser_bridge::MediaSettings>,
+) -> Result<(), String> {
     let _guard = WINDOW_LOCK
         .lock()
         .map_err(|_| "Falha ao abrir a janela de mídia.")?;
@@ -77,6 +90,8 @@ pub fn open_window(
     #[cfg(not(debug_assertions))]
     let url = WebviewUrl::App("index.html".into());
     let window = WebviewWindowBuilder::new(app, label, url)
+        .initialization_script(format!("window.sfMediaSettings = {};", serde_json::to_string(&media_settings).map_err(|e| e.to_string())?))
+        .initialization_script(format!("window.sfPreferredQuality = {};", quality.map(i32::from).unwrap_or(-1)))
         .title(title)
         .inner_size(width, height)
         .resizable(label.starts_with("media-confirm-playlist-"))
@@ -116,6 +131,8 @@ pub async fn open_media_confirmation(
     app: AppHandle,
     window: WebviewWindow,
     url: String,
+    quality: Option<u16>,
+    media_settings: Option<crate::browser_bridge::MediaSettings>,
 ) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Abra o link pela janela principal.".into());
@@ -135,7 +152,7 @@ pub async fn open_media_confirmation(
     }
     drop(sources);
     // Window creation must run outside the synchronous WebView2 IPC callback on Windows.
-    open_window(
+    open_with_quality(
         &app,
         &label,
         if playlist && media::is_mix_id(&id) {
@@ -147,6 +164,8 @@ pub async fn open_media_confirmation(
         },
         440.0,
         370.0,
+        quality,
+        media_settings,
     )
 }
 
@@ -196,6 +215,104 @@ pub async fn resize_media_confirmation(window: WebviewWindow, ready: bool, anima
     Ok(())
 }
 
+#[derive(serde::Serialize)]
+pub struct YouTubePreview {
+    collection: bool,
+    channel: Option<String>,
+    tiles: Vec<String>,
+    title: String,
+    thumbnail: Option<String>,
+}
+
+// Read only the initial playlist page. The full extractor runs independently.
+fn collection_data(data: &serde_json::Value, id: &str) -> Option<YouTubePreview> {
+    use serde_json::Value;
+    fn tracks(node: &Value, ids: &mut Vec<String>) {
+        if ids.len() >= 4 { return; }
+        match node {
+            Value::Array(items) => for item in items {
+                tracks(item, ids);
+                if ids.len() >= 4 { break; }
+            },
+            Value::Object(fields) => for (key, child) in fields {
+                if matches!(key.as_str(), "playlistVideoRenderer" | "playlistPanelVideoRenderer") {
+                    if let Some(video) = child["videoId"].as_str().filter(|s| s.len()==11 &&
+                        s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')) {
+                        ids.push(video.to_owned());
+                    }
+                } else { tracks(child, ids); }
+                if ids.len() >= 4 { break; }
+            },
+            _ => {}
+        }
+    }
+    let mix = media::is_mix_id(id);
+    let list = &data["contents"]["twoColumnWatchNextResults"]["playlist"]["playlist"];
+    let meta = &data["metadata"]["playlistMetadataRenderer"];
+    let header = &data["header"]["playlistHeaderRenderer"];
+    let mut tiles = vec![];
+    tracks(if mix && !list.is_null() { &list["contents"] } else { &data["contents"] }, &mut tiles);
+    let title = list["title"].as_str().or(meta["title"].as_str())
+        .or(header["title"]["simpleText"].as_str()).unwrap_or(if mix {"Mix"} else {"Playlist"});
+    let image = [&meta["thumbnail"]["thumbnails"], &header["playlistHeaderBanner"]["heroPlaylistThumbnailRenderer"]["thumbnail"]["thumbnails"],
+        &list["thumbnail"]["thumbnails"], &data["microformat"]["microformatDataRenderer"]["thumbnail"]["thumbnails"]]
+        .into_iter().filter_map(Value::as_array).flat_map(|items|items.iter().rev())
+        .filter_map(|item|item["url"].as_str())
+        .find(|url| !url.contains("/vi/") && !url.contains("/vi_webp/"));
+    if tiles.is_empty() && image.is_none() { return None; }
+    Some(YouTubePreview {
+        collection:true, tiles, title:title.chars().take(250).collect(),
+        channel:header["ownerText"]["runs"][0]["text"].as_str()
+            .or(list["ownerName"].as_str()).map(str::to_owned),
+        thumbnail:image.map(str::to_owned),
+    })
+}
+
+async fn collection_preview(url: &str, id: &str) -> Option<YouTubePreview> {
+    use futures_util::StreamExt;
+    let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(5)).build().ok()?;
+    let mut stream = client.get(url).send().await.ok()?.error_for_status().ok()?.bytes_stream();
+    let mut bytes = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.ok()?;
+        if bytes.len() + chunk.len() > 6 * 1024 * 1024 { return None; }
+        bytes.extend_from_slice(&chunk);
+    }
+    let html = std::str::from_utf8(&bytes).ok()?;
+    let (_, json) = html.split_once("var ytInitialData = ")
+        .or_else(||html.split_once("ytInitialData="))?;
+    let data = serde_json::Value::deserialize(&mut serde_json::Deserializer::from_str(json)).ok()?;
+    let mut info = collection_data(&data,id)?;
+    if let Some(image) = info.thumbnail.take() {
+        info.thumbnail = if image.starts_with("https://i.ytimg.com/") { Some(image) }
+            else { tokio::time::timeout(Duration::from_secs(2),media::thumbnail(&image)).await.ok().flatten() };
+    }
+    Some(info)
+}
+
+#[tauri::command]
+pub async fn preview_youtube(window: WebviewWindow) -> Option<YouTubePreview> {
+    let source = SOURCES.lock().ok()?.get(window.label())?.clone();
+    let (url, id, playlist) = media::youtube_source(&source).ok()?;
+    if playlist {
+        return collection_preview(&url, &id).await;
+    }
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(3))
+        .build().ok()?;
+    #[derive(Deserialize)]
+    struct Embed { title: String }
+    let response = client.get("https://www.youtube.com/oembed")
+        .query(&[("url", url.as_str()), ("format", "json")])
+        .send().await.ok()?.error_for_status().ok()?;
+    let embed: Embed = response.json().await.ok()?;
+    let title = embed.title.trim().to_owned();
+    if title.is_empty() { return None; }
+    Some(YouTubePreview { collection:false, channel:None, tiles:vec![], title, thumbnail: Some(format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg")) })
+}
+
 #[tauri::command]
 pub async fn inspect_media(
     app: AppHandle,
@@ -231,8 +348,11 @@ pub async fn inspect_media(
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartMediaInput {
+    pub cover: Option<bool>,
     pub format: String,
     pub quality: u32,
+    #[serde(default)]
+    pub fps: Option<f64>,
     pub root_folder: String,
     pub auto_organize: bool,
     pub max_parallel_downloads: usize,
@@ -258,9 +378,11 @@ pub async fn start_media_download(
         .cloned()
         .ok_or("Consulte o vídeo novamente antes de baixar.")?;
     let options = MediaOptions {
+        cover: input.cover,
         thumbnail: preview.thumbnail.clone(),
         format: input.format.clone(),
         quality: input.quality,
+        fps: input.fps,
         video_id: preview.video_id.clone(),
         playlist: None,
     };
@@ -344,6 +466,7 @@ fn create_tasks(
                     task.original_url.clone(),
                     saved.options.format,
                     saved.options.quality,
+                    saved.options.fps.map(f64::to_bits),
                     task.save_path.clone(),
                 ));
             }
@@ -392,10 +515,11 @@ fn create_tasks(
         } else {
             preview.url.clone()
         };
-        if active.iter().any(|(u, f, q, dest)| {
+        if active.iter().any(|(u, f, q, fps, dest)| {
             u == &url
                 && f == &options.format
                 && *q == options.quality
+                && *fps == options.fps.map(f64::to_bits)
                 && (preview.playlist.is_none() || Path::new(dest) == folder)
         }) {
             if preview.playlist.is_none() {
@@ -527,15 +651,19 @@ mod tests {
         let url = "https://www.instagram.com/reel/ABC_123/";
         let preview=media::parse_preview(serde_json::json!({"id":"ABC_123","webpage_url":url,"title":"Reel","formats":[{"height":720,"ext":"mp4","vcodec":"h264","acodec":"aac"}]}),url.into(),"instagram-ABC_123".into(),false).unwrap();
         let options = MediaOptions {
+            cover: None,
             thumbnail: None,
             format: "mp4".into(),
             quality: 720,
+            fps: None,
             video_id: preview.video_id.clone(),
             playlist: None,
         };
         let input = StartMediaInput {
+            cover: None,
             format: "mp4".into(),
             quality: 720,
+            fps: None,
             root_folder: root.to_string_lossy().into_owned(),
             auto_organize: false,
             max_parallel_downloads: 1,
@@ -570,15 +698,19 @@ mod tests {
             {"id":"BaW_jenozKc","title":"Same title"}, {"id":"jNQXAC9IVRw","title":"Same title"}
         ]}), "https://www.youtube.com/playlist?list=PL0123456789".into(), "PL0123456789".into()).unwrap();
         let options = MediaOptions {
+            cover: None,
             thumbnail: None,
             format: "mp3".into(),
             quality: 192,
+            fps: None,
             video_id: preview.video_id.clone(),
             playlist: None,
         };
         let input = StartMediaInput {
+            cover: None,
             format: "mp3".into(),
             quality: 192,
+            fps: None,
             root_folder: root.to_string_lossy().into_owned(),
             auto_organize: true,
             max_parallel_downloads: 2,
@@ -597,8 +729,10 @@ mod tests {
         let mut invalid = StartMediaInput {
             selected_video_ids: Some(vec![]),
             ..StartMediaInput {
+                cover: None,
                 format: input.format.clone(),
                 quality: input.quality,
+                fps: None,
                 root_folder: input.root_folder.clone(),
                 auto_organize: input.auto_organize,
                 max_parallel_downloads: input.max_parallel_downloads,

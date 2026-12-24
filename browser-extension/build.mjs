@@ -5,13 +5,15 @@ import { execFileSync } from "node:child_process";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const project = dirname(root);
-const dist = join(root, "dist");
+// Stage Firefox separately while the desktop build still ships the signed XPI.
+const candidate = process.argv.includes("--firefox-candidate");
+const dist = join(root, candidate ? "dist-candidate" : "dist");
 const release = join(root, "release");
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(release, { recursive: true });
 
-for (const target of ["chromium", "firefox"]) {
+for (const target of candidate ? ["firefox"] : ["chromium", "firefox"]) {
   const out = join(dist, target);
   await mkdir(join(out, "icons"), { recursive: true });
   
@@ -21,6 +23,11 @@ for (const target of ["chromium", "firefox"]) {
   
   const manifestContent = await readFile(join(root, `manifest.${target}.json`), "utf8");
   const manifest = JSON.parse(manifestContent);
+  if (target === "firefox") {
+    const css = await readFile(join(out, "popup.css"), "utf8");
+    const firefoxCss = await readFile(join(root, "src", "popup.firefox.css"), "utf8");
+    await writeFile(join(out, "popup.css"), css + "\n" + firefoxCss);
+  }
   const version = manifest.version;
   
   await writeFile(join(out, "manifest.json"), manifestContent);

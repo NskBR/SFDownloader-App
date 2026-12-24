@@ -21,7 +21,7 @@ import {
   BarChart3,
   Magnet,
 } from "../icons";
-import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from "react";
 import { createPortal } from "react-dom";
 import type { PageId } from "../../app/navigation";
 import type { DownloadTask } from "../../domain/download";
@@ -98,6 +98,7 @@ export function AppShell({
   const [isResizing, setIsResizing] = useState(false);
   useEffect(()=>{const reset=()=>setSidebarWidth(DEFAULT_WIDTH);window.addEventListener('sf-reset-sidebar-width',reset);return()=>window.removeEventListener('sf-reset-sidebar-width',reset);},[]);
   const [integrationOpen,setIntegrationOpen]=useState(false);
+  const closeIntegration=useCallback(()=>setIntegrationOpen(false),[]);
   useEffect(()=>{const open=()=>setIntegrationOpen(true);window.addEventListener("sf-open-integration",open);return()=>window.removeEventListener("sf-open-integration",open);},[]);
   const horizontal=navigationPosition==="top" || navigationPosition==="bottom";
   // Label visibility is independent from the sidebar width and resize controls.
@@ -379,7 +380,7 @@ export function AppShell({
         </main>
       </div>
 
-      {integrationOpen && <BrowserIntegrationWizard onClose={()=>setIntegrationOpen(false)}/>}
+      {integrationOpen && <BrowserIntegrationWizard onClose={closeIntegration}/>}
       {helpOpen && createPortal(
         <div className="help-overlay" onMouseDown={() => setHelpOpen(false)}>
           <section

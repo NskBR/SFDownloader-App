@@ -8,7 +8,7 @@ import {
   X,
   Puzzle,
   Flame,
-  Package,
+
   FolderOpen,
   AlertTriangle,
   CircleCheck,
@@ -17,6 +17,8 @@ import * as service from "../services/downloadService";
 import { useTranslation } from "../i18n";
 
 type Tab = "chromium" | "firefox";
+
+import { ExtensionDragDemo } from "../components/ExtensionDragDemo";
 
 export function BrowserIntegrationPage() {
   const { t } = useTranslation();
@@ -117,9 +119,7 @@ export function BrowserIntegrationPage() {
         {tab === "chromium" ? (
           <div className="integr-install">
             <div className="integr-drop" onMouseDown={(e) => { e.preventDefault(); chromiumFolder && void invoke("start_drag_folder", { path: chromiumFolder }).catch(console.error); }} title={t.browserIntegration.dragToChromiumTooltip}>
-              <div className="integr-drop-icon">
-                <Package size={26} />
-              </div>
+              <ExtensionDragDemo />
               <strong>{t.browserIntegration.dragToChromiumTitle}</strong>
               <span>
                 {t.browserIntegration.dragToChromiumDesc}
@@ -146,11 +146,14 @@ export function BrowserIntegrationPage() {
           </div>
         ) : (
           <div className="integr-install">
-            <div className="integr-xpi" role="note">
-              <div className="integr-drop-icon">
-                <Package size={26} />
-              </div>
-              <strong>{t.browserIntegration.firefoxSigningTitle}</strong>
+            <div className={firefoxXpiPath ? "integr-drop" : "integr-xpi"} role="note"
+              onMouseDown={e=>{
+                if(e.button!==0 || !firefoxXpiPath)return;
+                e.preventDefault();
+                void invoke("start_drag_folder",{path:firefoxXpiPath}).catch(error=>setFirefoxXpiError(String(error)));
+              }}>
+              <ExtensionDragDemo firefox />
+              <strong>{firefoxXpiPath ? t.browserIntegration.dragToChromiumTitle : t.browserIntegration.firefoxSigningTitle}</strong>
               <span>
                 {firefoxXpiError || t.browserIntegration.firefoxSigningDesc}
               </span>

@@ -43,3 +43,23 @@ it('groups hundreds of MP3 downloads into one equally weighted curve and keeps i
  expect(groupSpeedSeries(rows,new Map(),false)).toHaveLength(500);
  expect(groupSpeedSeries([{id:'torrent',fileName:'folder',downloadType:'torrent',points:rows[0].points}],new Map(),true)[0].label).toBe('TORRENT (1)');
 });
+
+it('keeps a completion in the same sampling interval and fills fast transfers only on display',async()=>{
+ const {recordSpeed,readSpeedHistory,chartSeries}=await import('./speedHistory');
+ const event={id:'fast',status:'downloading',downloaded:90,total:100,speed:42} as DownloadProgress;
+ recordSpeed(event,10000);
+ recordSpeed({...event,status:'completed',speed:0},10100);
+ const row=readSpeedHistory()[0];
+ expect(chartSeries(row,row.month).points.map(p=>p.progress)).toEqual(Array.from({length:21},(_,i)=>5*i));
+ expect(row.points).toHaveLength(1);
+});
+it('uses historical completion only in the correct month and preserves pauses',async()=>{
+ const {chartSeries,speedMonth}=await import('./speedHistory');
+ const row={id:'a',points:[{time:0,progress:5,speed:10},{time:9000,progress:50,speed:30}]};
+ const task={status:'completed',completedAt:new Date().toISOString()} as import('../domain/download').DownloadTask;
+ expect(chartSeries(row,'2000-01',task).points).toEqual(row.points);
+ const points=chartSeries(row,speedMonth(),task).points;
+ expect(points[1].progress).toBe(50);
+ expect(points[points.length-1]).toMatchObject({progress:100,speed:30});
+ expect(chartSeries(row,speedMonth()).points).toEqual(row.points);
+});

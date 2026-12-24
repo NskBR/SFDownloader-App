@@ -1,0 +1,63 @@
+## Melhorias
+- Retomada de torrents — Ao pausar, o aplicativo registra os pedaços verificados. Ao reabrir, confere os dados dos arquivos e testa amostras antes de aproveitar o registro. Se detectar alterações, repete a verificação.
+- Gravação de torrents — O tamanho dos lotes de gravação se ajusta ao tempo de resposta do disco. Ao pausar, o aplicativo sincroniza as gravações pendentes.
+- Espaço da janela — Margens laterais menores dão mais espaço à lista de downloads e às configurações. Ao ativar o contorno personalizado, o aplicativo reserva espaço para a espessura escolhida.
+- Campos de formulário — Na busca e nos campos com ícones, o destaque de foco acompanha o bloco inteiro e usa a cor do tema.
+- Downloads e torrents — Confirmação, progresso, detalhes e seleção de arquivos usam o mesmo padrão visual das janelas de mídia, com menos divisórias e textos mais legíveis.
+- Janelas de mídia — A confirmação, as listas de faixas e o progresso usam fundos contrastantes no lugar de contornos e divisórias.
+- Coleções — Prévia de álbum, playlist e mix com mosaico de miniaturas quando não há capa.
+- Extensão — A aba Atividade separa downloads ativos e envios recentes. Clique no botão para escolher o formato no app ou na seta para escolher no navegador. No X, o botão compacto sobre o vídeo abre o seletor diretamente.
+- Formatos disponíveis — O painel consulta as resoluções do vídeo e ajusta os FPS ao selecionar uma delas. O botão do YouTube acompanha a logo escolhida no aplicativo.
+- Mídia no navegador — O painel acompanha o botão durante a rolagem. Escolha resolução e FPS na aba Vídeo ou ajuste a qualidade e a inclusão da capa na aba MP3.
+- YouTube — O título e a miniatura aparecem enquanto o yt-dlp consulta as qualidades disponíveis. Você pode confirmar o download assim que os formatos carregarem.
+- Vídeos — Escolha a resolução e os FPS separadamente em vídeos individuais. A janela mostra uma prévia dos controles enquanto consulta os formatos disponíveis.
+- Torrents — A confirmação reúne destino, espaço livre no Windows e seleção de arquivos. A janela de progresso mostra a curva de velocidade do último minuto, download, upload, peers e trackers.
+- Editar arquivos — A janela se ajusta à quantidade de arquivos, mostra o tamanho da seleção e identifica quais arquivos estão protegidos.
+- Janelas de torrent — O fundo segue o tema RGB. O destaque RGB anima os botões principais e a barra de download sem alterar as cores de pausa, verificação e erro.
+- Downloads — O rodapé ocupa menos espaço. Os cards desaparecem suavemente junto à borda inferior durante a rolagem e voltam a ficar totalmente visíveis no fim da lista.
+- Personalização — O novo tema aparece em diagonal, do canto superior esquerdo ao inferior direito. A troca é imediata quando as animações estão desativadas.
+- Extensão 0.4.4 — As abas Página atual e Preferências separam a captura de mídia das configurações. A extensão acompanha o tema do aplicativo e exibe a logo personalizada no painel e na barra do navegador, mesmo quando o app está fechado.
+- Tema RGB — O antigo Espectro RGB agora se chama Tema RGB. O fundo ganhou um degradê de intensidade uniforme e o editor mostra as cores escolhidas nas barras. Ajuste a velocidade de 60 a 1 segundo por ciclo com prévia ao vivo.
+- Interface — As dicas ao passar o mouse acompanham o tema. A busca e os botões de ordenação e visualização têm a mesma altura e espaçamento uniforme.
+- Leitura — Os temas comuns usam Segoe UI por padrão e a mesma escala de títulos, menus e busca. Você ainda pode escolher outra fonte.
+- Personalização — As opções de logo, ícones, arquivos e botões da janela agora ficam em abas separadas.
+- Download da atualização — A animação entre pastas acompanha o progresso. O painel reúne tamanho, velocidade média e tempo restante.
+- Integração com o navegador — O assistente destaca a etapa atual e reúne as conexões e a escolha do navegador na primeira tela.
+- Estatísticas — Consulte a atividade em 7, 14 ou 30 dias. Compare tipos de arquivo e origens por quantidade ou volume no período escolhido. Velocidade mensal e totais acumulados têm abas próprias.
+- Velocidade — Busque e selecione downloads para comparar por arquivo ou tipo. A média usa apenas a seleção, com o mesmo peso para cada download a cada 5% de progresso.
+- Histórico de atualizações — As notas de todas as versões acompanham o idioma do aplicativo em português e inglês. O painel sem divisórias destaca cada assunto e agrupa as mudanças em Melhorias, Adições e Correções.
+- Cores da logo — A opção Adaptar ao tema ajusta o contraste da Crema e do SF original conforme o fundo. O raio da Crema permanece branco e ganha contorno quando necessário.
+- Interface de downloads — Contornos mais discretos nos cards, na busca e nos botões. O tooltip da extensão mostra o estado de cada navegador e perfil.
+- Cards de download — O fundo, o destaque ao passar o mouse e a seleção de um ou mais arquivos acompanham a paleta do tema.
+- Dicas de interface — As dicas permanecem abertas enquanto o cursor está sobre o controle. Nomes de arquivo cortados mostram o texto completo ao passar o mouse. Os ícones de arquivo deixaram de repetir o nome.
+- Atualizações — Consulte novas atualizações e leia as notas na mesma tela. A lista de versões e o conteúdo têm rolagem independente.
+- Instalação da extensão — Uma animação mostra como arrastar o pacote até o navegador. No Firefox, o ícone de informação explica quando o pacote está indisponível e o botão de instalação só aparece no rodapé quando o XPI está pronto.
+- Barra Neon — O centro iluminado e o brilho nas laterais acompanham a cor de destaque.
+
+## Adições
+- Fontes offline — Compare Inter, Manrope, Nunito e Source Sans 3 em Personalização. A importação de fontes TTF e OTF continua disponível.
+- Tamanho e espessura — Ajuste o tamanho do texto de 90% a 115% e escolha entre nove níveis de espessura. Confira a prévia ao arrastar e restaure cada ajuste separadamente.
+- Extensão 0.4.4 — Configure a captura por domínio e os botões por plataforma. Use Alt+Shift+D para abrir a mídia atual ou o botão direito no ícone de download para escolher a qualidade e iniciar direto quando disponível.
+- Atividade da extensão — Consulte downloads ativos, verifique a conexão e limpe o histórico local de links e sites.
+- Interface — Os temas comuns usam superfícies com mais contraste para distinguir cartões e controles sem contornos decorativos.
+- Firefox — O painel se adapta à largura disponível no navegador. Arraste o XPI assinado da extensão 0.4.4 do assistente para uma janela do Firefox e confirme a instalação.
+- Ícones de arquivo — Selo é o novo padrão. Escolha entre oito estilos em Personalização → Ícones e controles → Arquivos.
+- Temas — Rosa e Carvão e Rosa e Pergaminho trazem paletas quentes em versões escura e clara.
+- Logo — Escolha a xícara Crema ou o SF original, edite as cores por camada ou adapte a marca ao tema. Suas cores manuais ficam guardadas.
+- Contorno do raio — Na Crema, escolha a cor do contorno e ajuste a espessura de 0 a 4 px em passos de 0,5 px. A prévia acompanha os ajustes. Use 0 para remover o contorno.
+- Abertura — A nova xícara animada acompanha as cores do último tema aplicado e respeita a preferência de animações.
+
+## Correções
+- Navegação — O destaque da seção ativa deixou de cobrir os ícones de Configurações e Métricas no rodapé da barra lateral.
+- Foco — Removido o retângulo branco que aparecia dentro do campo de senha e de outros campos ao clicar. A indicação de foco pelo teclado continua visível.
+- X (Twitter) — Corrigimos a exibição do botão de download em posts com vídeo.
+- Rolagem — Trocar entre os seis estilos de barra, inclusive a opção Oculta, mantém o conteúdo na mesma posição.
+- Personalização — Cada painel salva apenas as opções alteradas para preservar os ajustes feitos em outros painéis.
+- Clássico 98 — O tema respeita o contorno personalizado da janela e o estilo de barra de rolagem escolhido.
+- Extensão no Chromium — O painel mantém a largura de 380 px para evitar que os controles fiquem espremidos e os textos quebrem em excesso.
+- Extensões — O botão Atualizar fica ao lado da versão para manter os cartões de conexão alinhados.
+- Controles RGB — Textos e ícones usam uma cor fixa da paleta. Seletores e botões voltam a exibir o degradê animado.
+- RGB — O degradê segue na mesma direção ao completar cada ciclo na logo, no contorno e nos destaques.
+- Barra lateral — As xícaras Crema e Rosé agora ficam alinhadas com os ícones de navegação tanto na barra recolhida quanto na expandida.
+- Editor de logos — A prévia e os controles mantêm o tamanho e a posição ao alternar entre camadas, cores e contorno. O botão Restaurar camada fica desativado até você fazer uma alteração.
+- Visibilidade da marca — A logo ficou maior na barra lateral e ganhou uma versão compacta para a barra de tarefas e a bandeja. Nos temas claros, o contorno azul destaca o raio branco.

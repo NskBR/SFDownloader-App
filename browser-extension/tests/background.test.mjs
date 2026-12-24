@@ -102,7 +102,7 @@ async function loadBackground(
       if (testOptions.failSync) throw new Error("App closed");
       return {
         ok: true,
-        json: async () => ({ token: "token", fileExts: testOptions.fileExts || [".ZIP"], blockedHosts: [] }),
+        json: async () => ({ token: "token", themeLogo:testOptions.themeLogo, fileExts: testOptions.fileExts || [".ZIP"], blockedHosts: [] }),
       };
     }
     if (testOptions.failDownload && url.endsWith("/download")) return { ok: false, status: 503 };
@@ -118,7 +118,8 @@ async function loadBackground(
     console,
     fetch,
     navigator: testOptions.navigator||{ userAgent: "test-agent" },
-    crypto:webcrypto,
+    crypto:webcrypto, atob,
+    ImageData: class {constructor(data,width,height){Object.assign(this,{data,width,height});}},
     setInterval() { return 0; },
     setTimeout() { return 0; },
   });
@@ -149,13 +150,13 @@ test("social actions require matching trusted origins and never forward cookies"
   const url = "https://www.instagram.com/reel/ABC_123/";
   const send = (target, sender) => sendMessage(listeners.message.first(),{type:"social-download",url:target},sender);
   assert.equal((await send(url+"?igsh=tracking",{url:"https://www.instagram.com/",frameId:0})).ok,true);
-  assert.deepEqual(JSON.parse(posted.at(-1).options.body),{token:"token",url,requestHeaders:{}});
+  assert.deepEqual(JSON.parse(posted.at(-1).options.body),{token:"token",url,requestHeaders:{},qualitySelected:false});
   assert.deepEqual(cookieUrls,[]);
   for (const sender of [{url:"https://evil.test/"},{url:"https://www.instagram.com.evil.test/"},{url:"https://www.tiktok.com/"},{url:"https://www.instagram.com/",frameId:2}]) assert.equal((await send(url,sender)).ok,false);
   assert.equal((await send("https://www.instagram.com/stories/user/123/",{url:"https://www.instagram.com/"})).ok,false);
   const facebook='https://www.facebook.com/reel/1368202691917922/';
   assert.equal((await send(facebook+'?locale=nb_NO',{url:facebook,frameId:0})).ok,true);
-  assert.deepEqual(JSON.parse(posted.at(-1).options.body),{token:'token',url:facebook,requestHeaders:{}});
+  assert.deepEqual(JSON.parse(posted.at(-1).options.body),{token:'token',url:facebook,requestHeaders:{},qualitySelected:false});
   assert.equal((await send(facebook,{url:'https://www.instagram.com/',frameId:0})).ok,false);
   assert.deepEqual(cookieUrls,[]);
 });
@@ -233,13 +234,13 @@ test("captures an attachment only after the desktop bridge accepts it", async ()
       id: 17,
       url: "https://files.example/download",
       finalUrl: "https://files.example/download",
-      filename: "relatório.zip",
+      filename: "relatÃ³rio.zip",
       fileSize: 42,
       mime: "application/zip",
     }, resolve);
   });
   const payload = JSON.parse(posted.at(-1).options.body);
-  assert.equal(payload.filename, "relatório.zip");
+  assert.equal(payload.filename, "relatÃ³rio.zip");
   assert.equal(payload.fileSize, 42);
   assert.deepEqual(cancelledDownloads, [17]);
 });
@@ -385,7 +386,7 @@ test("YouTube button sends a canonical video URL without cookies or observed cre
   assert.equal(response.delivery, "bridge");
   assert.deepEqual(cookieUrls, []);
   assert.deepEqual(JSON.parse(posted.at(-1).options.body), {
-    token: "token", url: "https://www.youtube.com/watch?v=NgA_JGCbEWE", requestHeaders: {},
+    token: "token", url: "https://www.youtube.com/watch?v=NgA_JGCbEWE", requestHeaders: {}, qualitySelected:false,
   });
 });
 
@@ -403,7 +404,7 @@ test("playlist action sends only the canonical public playlist without credentia
   const response = await sendMessage(listeners.message.first(), {type:"youtube-download", url:"https://www.youtube.com/playlist?list=PL0123456789_test&index=5"}, {url:"https://www.youtube.com/playlist?list=PL0123456789_test", frameId:0});
   assert.equal(response.ok, true);
   assert.deepEqual(cookieUrls, []);
-  assert.deepEqual(JSON.parse(posted.at(-1).options.body), {token:"token",url:"https://www.youtube.com/playlist?list=PL0123456789_test",requestHeaders:{}});
+  assert.deepEqual(JSON.parse(posted.at(-1).options.body), {token:"token",url:"https://www.youtube.com/playlist?list=PL0123456789_test",requestHeaders:{},qualitySelected:false});
 });
 
 test("Mix action preserves its seed video and list while dropping tracking and credentials", async () => {
@@ -412,7 +413,7 @@ test("Mix action preserves its seed video and list while dropping tracking and c
   const response = await sendMessage(listeners.message.first(), {type:"youtube-download",url:source}, {url:source,frameId:0});
   assert.equal(response.ok,true);
   assert.deepEqual(cookieUrls,[]);
-  assert.deepEqual(JSON.parse(posted.at(-1).options.body), {token:"token",url:"https://www.youtube.com/watch?v=NgA_JGCbEWE&list=RDMM",requestHeaders:{}});
+  assert.deepEqual(JSON.parse(posted.at(-1).options.body), {token:"token",url:"https://www.youtube.com/watch?v=NgA_JGCbEWE&list=RDMM",requestHeaders:{},qualitySelected:false});
 });
 
 test("YouTube button rejects lookalike hosts, unsupported pages and untrusted frames", async () => {
@@ -467,4 +468,24 @@ test("Opera branding wins over a shared Chrome brand and generic Chromium is not
  assert.equal(opera.syncRequests[0].headers['x-sf-browser-name'],'Opera');
  const unknown=await loadBackground({captureEnabled:true},{navigator:{userAgent:'Chrome/130',userAgentData:{brands:[{brand:'Google Chrome'}]}}});
  assert.equal(unknown.syncRequests[0].headers['x-sf-browser-name'],'Chromium');
+});
+
+test("syncs the desktop icon for both action APIs and restores it offline", async () => {
+  const themeLogo = Buffer.alloc(4096, 128).toString("base64");
+  for (const firefox of [false,true]) {
+    const {iconCalls, storageState} = await loadBackground(undefined, {firefox, themeLogo});
+    assert.equal(storageState.themeLogo, themeLogo);
+    assert.equal(iconCalls.at(-1).imageData.data.length, 4096);
+    const offline = await loadBackground(storageState,{firefox,failSync:true});
+    assert.equal(offline.iconCalls.at(-1).imageData.data[0],128);
+  }
+});
+
+test("explicit quality is marked for immediate download",async()=>{
+  const {listeners,posted}=await loadBackground();
+  const url="https://www.youtube.com/watch?v=NgA_JGCbEWE";
+  await sendMessage(listeners.message.first(),{type:"youtube-download",url,qualitySelected:true,quality:1080},{url,frameId:0});
+  const request=JSON.parse(posted.at(-1).options.body);
+  assert.equal(request.quality,1080);
+  assert.equal(request.qualitySelected,true);
 });

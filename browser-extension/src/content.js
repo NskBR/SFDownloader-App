@@ -2,10 +2,12 @@ const bypassedLinks = new WeakSet();
 let fileExts = [];
 let captureEnabled = true;
 let connected = false;
+let excludedHosts = [];
 let blockedHosts = [];
 
 // Carrega as configurações inicialmente
-chrome.storage.local.get(["fileExts", "captureEnabled", "connected", "blockedHosts"], result => {
+chrome.storage.local.get(["fileExts", "captureEnabled", "connected", "blockedHosts","excludedHosts"], result => {
+  excludedHosts = result.excludedHosts || [];
   fileExts = result.fileExts || [];
   captureEnabled = result.captureEnabled !== false;
   connected = result.connected || false;
@@ -15,6 +17,7 @@ chrome.storage.local.get(["fileExts", "captureEnabled", "connected", "blockedHos
 // Ouve atualizações em tempo real
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "local") return;
+  if (changes.excludedHosts) excludedHosts = changes.excludedHosts.newValue || [];
   if (changes.fileExts) fileExts = changes.fileExts.newValue || [];
   if (changes.captureEnabled) captureEnabled = changes.captureEnabled.newValue !== false;
   if (changes.connected) connected = changes.connected.newValue || false;
@@ -29,7 +32,7 @@ function resumeNavigation(anchor) {
 
 document.addEventListener("click", event => {
   if (event.defaultPrevented || event.button !== 0) return;
-  if (!captureEnabled || !connected) return;
+  if (!captureEnabled || !connected || excludedHosts.includes(location.hostname)) return;
 
   const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
   if (!anchor || bypassedLinks.has(anchor)) return;

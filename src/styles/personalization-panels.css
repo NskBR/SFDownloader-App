@@ -50,3 +50,23 @@ html:has(.rgb-editor-dialog[open]) :is(.personalization-panel,.border-custom-dia
  .personalization-panel .inertia-setting {grid-template-columns:1fr;}
  .personalization-panel .inertia-setting-controls {justify-content:space-between;width:100%;}
 }
+.personalization-tabs {
+  flex:none; display:flex; gap:4px; margin:0 18px 4px; padding:4px;
+  background:var(--bg); border:1px solid var(--line); border-radius:12px;
+}
+.personalization-tabs button {
+  flex:1; padding:8px 4px; font-size:12px; font-weight:600;
+  color:var(--text-2); border:1px solid transparent; border-radius:8px;
+}
+.personalization-tabs button:hover {background:var(--surface);color:var(--text)}
+.personalization-tabs button[aria-selected=true] {
+  color:var(--text); background:var(--ember-soft); border-color:var(--ember-solid)
+}
+.personalization-panel-body > .border-custom-body {padding:0; overflow:visible}
+.personalization-panel-body > .icon-style-picker {margin:0;min-width:0}
+
+.file-style-picker p {margin:0 0 14px;color:var(--text-2);font-size:13px}
+.file-style-picker > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:10px}
+.file-style-picker button {display:grid;justify-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 4px;color:var(--text);font:600 13px var(--font);cursor:pointer}
+.file-style-picker span {display:flex;gap:5px}
+.file-style-picker button:hover,.file-style-picker button[aria-pressed=true] {border-color:var(--ember-solid);background:color-mix(in srgb,var(--ember-solid) 13%,var(--surface))}

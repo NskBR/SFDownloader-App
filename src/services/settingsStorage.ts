@@ -1,3 +1,5 @@
+import { suggestedAccent } from "../domain/settingsThemes";
+import { normalizeLogoColors } from "../domain/logoColors";
 import {normalizeWindowBorder} from "../domain/windowBorder";
 import { gameThemeIds, defaultSettings, type AppSettings, type GameTheme } from "../domain/settings";
 import { appFontIds, type AppFont } from "../domain/appFonts";
@@ -142,6 +144,8 @@ export function normalizeSettings(value: unknown, fallbackLanguage: AppSettings[
     speedLimitDownloadMbps: numberFrom(value.speedLimitDownloadMbps, base.speedLimitDownloadMbps, 0, 16_384),
     theme: valueFrom(value.theme, themes, base.theme),
     interfaceStyle:valueFrom(value.interfaceStyle,["default","classic98"],"default"),
+    fontWeightOffset: numberFrom(value.fontWeightOffset, base.fontWeightOffset, -200, 200),
+    fontScale: numberFrom(value.fontScale, base.fontScale, 90, 115),
     fontFamily: typeof value.fontFamily === "string" && /^custom:[a-f0-9]{64}$/.test(value.fontFamily)
       ? value.fontFamily as AppFont : valueFrom(value.fontFamily, appFontIds, base.fontFamily),
     testTheme: {
@@ -165,6 +169,7 @@ export function normalizeSettings(value: unknown, fallbackLanguage: AppSettings[
       return typeof saved==="string"?[[id,selectedWallpaper(id,saved).id]]:[];
     })),
     defaultThemeInitialized: value.defaultThemeInitialized === true,
+    automaticAccent: value.automaticAccent === true,
     accentColor: valueFrom(value.accentColor, accents, base.accentColor),
     rgbConfig: normalizeRgbConfig(value.rgbConfig),
     rgbProfiles: normalizeRgbProfiles(value.rgbProfiles),
@@ -187,6 +192,11 @@ export function normalizeSettings(value: unknown, fallbackLanguage: AppSettings[
     navigationPosition:valueFrom(value.navigationPosition,["left","right","top","bottom","titlebar"],"left"),
     windowBorder:normalizeWindowBorder(value.windowBorder),
     navigationLabels:booleanFrom(value.navigationLabels,true),
+    logoAdaptive: booleanFrom(value.logoAdaptive, false),
+    logoColorSource: value.logoColorSource==="theme"?"theme":"accent",
+    logoColors: normalizeLogoColors(value.logoColors),
+    fileIconStyle: valueFrom(value.fileIconStyle, ["auto","selo","objetos","pixel","linha","cristal","dobra","bloco","classic"], "auto"),
+    appLogo: valueFrom(value.appLogo, ["auto","crema","rose","original","classic98"], "auto"),
     windowControlsStyle:valueFrom(value.windowControlsStyle,["default","rounded","outlined","traffic","compact","minimal","xbox","playstation","nintendo","apple"],"default"),
     iconStyle:valueFrom(value.iconStyle,["filled","classic"],"filled"),
     customCategories: categories,
@@ -222,7 +232,8 @@ export function syncExtensionTheme(settings: AppSettings): void {
       gradient_flow: "#7928ca",
     };
 
-    let accent = accentMap[settings.accentColor] || "#00b884";
+    const suggested=suggestedAccent(settings);
+    let accent = (suggested==="rgb"?settings.rgbConfig?.colors[0]:suggested?.match(/#[a-f0-9]{6}/i)?.[0]) || accentMap[settings.accentColor] || "#00b884";
     let bg = "linear-gradient(135deg, #12151b, #0b0d10)";
 
     if (settings.interfaceGradient?.enabled && settings.interfaceGradient.stops?.length) {

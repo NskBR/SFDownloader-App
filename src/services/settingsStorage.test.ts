@@ -49,6 +49,11 @@ describe("settings storage", () => {
   it("keeps the text font in backups and window synchronization, with a safe default for older settings", () => {
     const settings = { ...defaultSettings, fontFamily: "verdana" as const };
     saveSettings(settings);
+    expect(normalizeSettings({fontWeightOffset:-300},"pt-BR").fontWeightOffset).toBe(-200);
+    expect(importSettingsBackup(exportSettingsBackup({...settings,fontWeightOffset:100})).fontWeightOffset).toBe(100);
+    expect(normalizeSettings({fontScale: 200}, "pt-BR").fontScale).toBe(115);
+    expect(normalizeSettings({}, "pt-BR").fontScale).toBe(100);
+    expect(importSettingsBackup(exportSettingsBackup({...settings,fontFamily:"inter",fontScale:110}))).toMatchObject({fontFamily:"inter",fontScale:110});
     expect(loadSettings().fontFamily).toBe("verdana");
     expect(importSettingsBackup(exportSettingsBackup(settings)).fontFamily).toBe("verdana");
     expect(applyExternalSettings(settings).fontFamily).toBe("verdana");
@@ -182,4 +187,10 @@ it('preserves layout and icon preferences in backups and rejects invalid positio
  const settings=normalizeSettings({...defaultSettings,navigationPosition:'right',navigationLabels:false,iconStyle:'classic'},'pt-BR');
  expect(importSettingsBackup(exportSettingsBackup(settings))).toMatchObject({navigationPosition:'right',navigationLabels:false,iconStyle:'classic'});
  expect(normalizeSettings({navigationPosition:'floating',iconStyle:'unknown'},'pt-BR')).toMatchObject({navigationPosition:'left',navigationLabels:true,iconStyle:'filled'});
+});
+it("validates logo colors and keeps both palettes in backups",()=>{
+ const settings=normalizeSettings({logoAdaptive:true,appLogo:"original",logoColors:{cup:"#115599",f:"#ffffff",bolt:"url(external)",unknown:"#123456"}},"pt-BR");
+ const copy=importSettingsBackup(exportSettingsBackup(settings));
+ expect(copy.logoColors).toEqual({cup:"#115599",f:"#ffffff"});
+ expect(copy.logoAdaptive).toBe(true);
 });

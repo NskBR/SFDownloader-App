@@ -37,3 +37,10 @@ it("shares pending diagnostics between the titlebar and assistant",async()=>{
  const {readBrowserConnections}=await import("./extensionVersionCheck");
  const a=readBrowserConnections(),b=readBrowserConnections();expect(a).toBe(b);resolve(status);await a;expect(invoke).toHaveBeenCalledTimes(1);
 });
+
+it('shows a separate status for each browser and profile',async()=>{
+ const {connectionTooltip}=await import('./extensionVersionCheck');
+ const peer={id:'profile1',browserName:'Firefox',version:'0.4.2',connected:true,outdated:false,legacy:false};
+ const rows=connectionTooltip([peer,{...peer,id:'profile2',outdated:true},{...peer,browserName:'Chrome',connected:false},{...peer,browserName:'Brave',disabled:true},{...peer,browserName:'Opera',version:null}],true);
+ expect(rows.split('\n')).toEqual(['Firefox · profile1   🟢 Conectada','Firefox · profile2   🟠 Desatualizada','Google Chrome   🔴 Desconectada','Brave   🔴 Desativada','Opera   🟠 Versão não verificada']);
+});

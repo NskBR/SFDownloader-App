@@ -5,7 +5,7 @@ html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .a
 html[data-navigation-position="bottom"] .app-shell { flex-direction:column-reverse; }
 html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .app-shell > .sidebar { display:flex!important; flex-direction:row; align-items:center; gap:8px; width:100%!important; min-width:0; height:64px; min-height:64px; padding:8px 12px; overflow:visible; flex-shrink:0; }
 html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .sidebar .brand { padding:0; margin:0; flex-shrink:0; width:34px; }
-html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .sidebar .brand__logo { width:30px; height:30px; }
+html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .sidebar .brand__logo { width:36px; height:36px; }
 html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .sidebar-nav { display:flex; flex-direction:row; align-items:center; gap:5px; flex:1; min-width:0; overflow-x:auto; overflow-y:hidden; padding:3px; }
 html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .navigation__types { display:contents; }
 html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .sidebar .navigation__group,

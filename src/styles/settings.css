@@ -1,4 +1,4 @@
-/* NavegaÃ§Ã£o por Abas Horizontais (Fixas no topo) */
+/* Navegação por Abas Horizontais (Fixas no topo) */
 .cfg-nav-tabs {
   position: relative;
   display: flex;
@@ -13,7 +13,7 @@
   flex-shrink: 0;
 }
 
-/* Indicador suave idÃªntico ao da sidebar para as abas de configuraÃ§Ãµes */
+/* Indicador suave idêntico ao da sidebar para as abas de configurações */
 .cfg-tabs-indicator {
   position: absolute;
   top: 4px;
@@ -87,7 +87,7 @@
   place-items: center;
 }
 
-/* Container do ConteÃºdo das Abas (Fixo abaixo da navegaÃ§Ã£o, scroll apenas aqui) */
+/* Container do Conteúdo das Abas (Fixo abaixo da navegação, scroll apenas aqui) */
 .cfg-tab-content {
   container-type: inline-size;
   width: 100%;
@@ -96,10 +96,9 @@
   overflow-y: auto;
   box-sizing: border-box;
   padding-right: 4px;
-  padding-bottom: 12px;
 }
 
-/* VisÃ£o de Abas e Grade de 2 Colunas */
+/* Visão de Abas e Grade de 2 Colunas */
 .cfg-tab-view {
   width: 100%;
   display: flex;
@@ -123,7 +122,7 @@
   gap: 10px;
 }
 
-/* Card de ConfiguraÃ§Ã£o */
+/* Card de Configuração */
 .cfg-card {
   position: relative;
   z-index: 0;
@@ -324,7 +323,7 @@ html[data-rgb-motion="true"] .cfg-card {
 }
 
 /* ==========================================================================
-   ABA ARQUIVOS â€” CATEGORIAS & ORGANIZAÃ‡ÃƒO DE ARQUIVOS (FOTO DE REFERÃŠNCIA)
+   ABA ARQUIVOS — CATEGORIAS & ORGANIZAÇÃO DE ARQUIVOS (FOTO DE REFERÊNCIA)
    ========================================================================== */
 .cfg-cat-form-row {
   display: flex;
@@ -511,7 +510,7 @@ html[data-rgb-motion="true"] .cfg-card {
   line-height: 1.35;
 }
 
-/* Sub-card PrÃ©via da Estrutura */
+/* Sub-card Prévia da Estrutura */
 .cfg-preview-box {
   margin-top: 8px;
   padding: 10px 12px;
@@ -574,7 +573,7 @@ html[data-rgb-motion="true"] .cfg-card {
   flex-shrink: 0;
 }
 
-/* Banner Dica no RodapÃ© */
+/* Banner Dica no Rodapé */
 .cfg-tip-banner {
   width: 100%;
   background: linear-gradient(135deg, rgba(6, 182, 212, 0.06) 0%, rgba(59, 130, 246, 0.06) 100%);
@@ -638,7 +637,7 @@ html[data-rgb-motion="true"] .cfg-card {
 }
 
 /* ==========================================================================
-   TEMA DO APLICATIVO â€” GRADE DE 6 TEMAS NA PERSONALIZAÃ‡ÃƒO
+   TEMA DO APLICATIVO — GRADE DE 6 TEMAS NA PERSONALIZAÇÃO
    ========================================================================== */
 .cfg-theme-header {
   display: flex;
@@ -741,12 +740,23 @@ html[data-rgb-motion="true"] .cfg-card {
 .rgb-dialog label { display:block; line-height:1.5; }
 .rgb-dialog output { float:right; color:var(--text-2); }
 .rgb-dialog input[type=range] { width:100%; display:block; margin:10px 0 0; accent-color:var(--ember-solid); }
-.rgb-dialog .rgb-direction-slider { appearance:none; -webkit-appearance:none; height:6px; border:0; border-radius:99px; cursor:pointer; margin:16px 0 8px; }
-.rgb-direction-slider::-webkit-slider-runnable-track { height:6px; border-radius:99px; background:transparent; }
-.rgb-direction-slider::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:16px; height:16px; margin-top:-5px; background:#b99aff; border:2px solid #e3d7ff; border-radius:50%; box-shadow:0 1px 4px #0006; }
+html .rgb-dialog input.rgb-direction-slider[type=range] {
+  appearance:none; height:22px; border:0; border-radius:0; padding:0; cursor:pointer;
+  background-color:transparent; background-repeat:no-repeat; background-position:left center;
+  margin:6px 0 0;
+}
+.rgb-direction-slider::-webkit-slider-runnable-track {height:6px;background:transparent}
+.rgb-direction-slider::-webkit-slider-thumb {
+  appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;
+  background:#fff;border:3px solid #444858;box-shadow:0 0 0 1px #ffffff85,0 2px 4px #0004;
+}
+.rgb-direction-slider:active::-webkit-slider-thumb {box-shadow:0 0 0 4px var(--ember-soft)}
 .rgb-direction-slider::-moz-range-track { height:6px; background:transparent; border:0; }
 .rgb-direction-slider::-moz-range-thumb { width:12px; height:12px; background:#b99aff; border:2px solid #e3d7ff; border-radius:50%; }
-.rgb-dialog .rgb-reverse { display:flex; align-items:center; gap:8px; }
+.rgb-dialog .rgb-reverse { display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer; }
+html .rgb-dialog .rgb-reverse input:not(:checked) {background:var(--line)}
+html .rgb-dialog .rgb-reverse input:checked {background:var(--ember-solid)}
+.rgb-dialog-body label output {font-variant-numeric:tabular-nums;font-weight:600}
 .rgb-dialog input[type=checkbox] { accent-color:var(--ember-solid); }
 .rgb-dialog fieldset { border:0; padding:0; margin:0; min-width:0; }
 .rgb-dialog legend { width:100%; margin-bottom:10px; }
@@ -1146,9 +1156,14 @@ html[data-rgb-motion="true"] .cfg-card {
 /* Keep the first settings card below the fade rather than under its edge. */
 .cfg-tab-content { padding-top:6px; }
 
-.personalization-reset-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 0 10px;}
-.personalization-reset-bar > span {font-size:12px;font-weight:600;color:var(--text-2);}
-.personalization-reset-bar .cfg-btn-alterar {display:inline-flex;align-items:center;gap:7px;}
+.cfg-header-actions {display:flex;align-items:center;gap:10px}
+.cfg-header .cfg-reset-appearance {
+  display:inline-flex;align-items:center;gap:6px;padding:6px 9px;
+  font:600 12px var(--font);color:var(--text-2);background:transparent;
+  border:0;border-radius:8px;cursor:pointer;
+}
+.cfg-header .cfg-reset-appearance:hover {color:var(--text);background:var(--ember-soft)}
+.cfg-tab-view > .personalization-categories {margin-bottom:0}
 
 /* Center the final row instead of leaving unused cells at the right. */
 .cfg-themes-grid {display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
@@ -1159,3 +1174,84 @@ html[data-rgb-motion="true"] .cfg-card {
  .game-themes-grid > .game-theme-entry {flex-basis:calc((100% - 10px)/2);width:calc((100% - 10px)/2);}
  .cfg-themes-grid > .cfg-theme-tile-wrapper {flex-basis:calc((100% - 20px)/3);width:calc((100% - 20px)/3);}
 }
+
+.rgb-speed-scale {display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-top:8px}
+
+.cfg-update-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:6px;
+}
+.cfg-update-actions .cfg-btn-alterar {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:38px;
+  width:auto;
+}
+.cfg-update-actions .cfg-btn-alterar + .cfg-btn-alterar { color:var(--text-2); }
+.cfg-update-actions .cfg-btn-alterar + .cfg-btn-alterar:hover { color:var(--text); }
+
+.cfg-item-row.cfg-folder-assistant {
+  width:100%;
+  text-align:left;
+  font:inherit;
+  color:var(--text-2);
+  cursor:pointer;
+}
+.cfg-folder-assistant .cfg-item-left > span {display:grid;gap:2px}
+.cfg-folder-assistant:hover {background:var(--ember-soft);color:var(--ember-solid)}
+
+.cfg-downloads-grid > .cfg-col:first-child > .cfg-card,
+.cfg-downloads-grid > .cfg-col:first-child .cfg-card-content,
+.cfg-downloads-grid > .cfg-col:first-child .cfg-item-row {
+  flex-grow: 1;
+}
+.cfg-downloads-grid > .cfg-col:first-child .cfg-card-content {
+  justify-content: space-evenly;
+}
+
+.cfg-advanced {container-type:inline-size}
+.cfg-advanced-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cfg-advanced .cfg-card {padding:13px 15px;gap:8px}
+.cfg-advanced .cfg-card-title,.cfg-advanced-actions {display:flex;align-items:center;gap:8px}
+.cfg-advanced .cfg-card-title {font-size:14px;margin:0 0 2px}
+.cfg-advanced .cfg-card-title svg,.cfg-advanced button.cfg-item-row svg:first-child {color:var(--ember-solid)}
+.cfg-advanced .cfg-item-row {flex:1;gap:10px;padding:9px 11px}
+.cfg-advanced button.cfg-item-row {text-align:left;color:var(--text);cursor:pointer;width:100%}
+.cfg-advanced button.cfg-item-row:hover {background:var(--ember-soft)}
+.cfg-advanced button.cfg-item-row > span:has(> strong) {flex:1;min-width:0}
+.cfg-advanced strong {font:600 13px var(--font)}
+.cfg-advanced p,.cfg-advanced small {display:block;margin:2px 0 0;color:var(--text-2);font:12px/1.35 var(--font)}
+.cfg-advanced-actions {margin-top:auto;flex-wrap:wrap;padding-top:4px}
+.cfg-advanced .reset-app-setting {flex-direction:row;align-items:center;justify-content:space-between}
+.cfg-advanced .reset-app-setting button {color:var(--danger,var(--text))}
+@container (max-width:660px){.cfg-advanced-grid{grid-template-columns:1fr}}
+
+.theme-library.cfg-card {container-type:inline-size;padding:14px;gap:13px}
+.theme-library .cfg-theme-header {justify-content:space-between;flex-wrap:wrap}
+.theme-library .cfg-card-title {font-size:15px}
+.theme-filters {display:flex;padding:3px;gap:3px;border-radius:10px;background:var(--panel)}
+.theme-filters button {background:transparent;color:var(--text-2);border:1px solid transparent;border-radius:7px;padding:6px 12px;font:600 12px var(--font);cursor:pointer}
+.theme-filters button:hover {color:var(--text)}
+.theme-filters button[aria-pressed=true] {background:var(--ember-soft);border-color:var(--ember-solid);color:var(--text)}
+.theme-library .cfg-themes-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.theme-library .cfg-theme-tile-wrapper {width:100%}
+.theme-library .cfg-theme-tile {padding:6px;height:124px;background:var(--panel);border:1px solid transparent;justify-content:flex-start;gap:5px}
+.theme-library .cfg-theme-tile:hover {border-color:var(--line)}
+.theme-library .cfg-theme-tile.is-selected {background:var(--ember-soft);border-color:var(--ember-solid);box-shadow:none}
+.theme-library .cfg-theme-info {flex:1;justify-content:center;padding:0;margin:0;gap:0;width:100%}
+.theme-library .cfg-theme-name {font:600 12px/1.2 var(--font);max-width:100%;white-space:normal;text-align:center}
+.theme-library .cfg-theme-status {display:none}
+.theme-library .cfg-theme-preview {height:76px;flex:none;padding:8px}
+.theme-library .cfg-rgb-gear {top:51px;right:11px}
+.theme-library [data-light=true] :is(.cfg-mini-line,.cfg-mini-icon) {background:#25364c55}
+.theme-library [data-light=true] .cfg-mini-card {background:#ffffffa8;border-color:#25364c25}
+@container (max-width:680px){.theme-library .cfg-themes-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width:410px){.theme-library .cfg-themes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.theme-filters button{padding:5px 7px}}
+
+.accent-mode {margin-left:auto;display:flex;align-items:center;gap:9px;font:500 12px var(--font);color:var(--text-2)}
+.accent-mode span[data-active=true] {color:var(--text);font-weight:650}
+.cfg-card-header:has(.accent-mode) {flex-wrap:wrap}

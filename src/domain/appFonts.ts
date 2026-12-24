@@ -1,8 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 
+export const bundledFonts = [
+  { id: "inter", label: "Inter", family: '"Inter Variable", "Segoe UI", sans-serif' },
+  { id: "manrope", label: "Manrope", family: '"Manrope Variable", "Segoe UI", sans-serif' },
+  { id: "nunito", label: "Nunito", family: '"Nunito Variable", "Segoe UI", sans-serif' },
+  { id: "source-sans-3", label: "Source Sans 3", family: '"Source Sans 3 Variable", "Segoe UI", sans-serif' },
+] as const;
+
 export const appFonts = [
   { id: "default", label: "", family: "" },
   { id: "segoe", label: "Segoe UI", family: '"Segoe UI Variable Text", "Segoe UI", sans-serif' },
+  ...bundledFonts,
   { id: "rajdhani", label: "Rajdhani", family: '"SFRajdhani", "Segoe UI", sans-serif' },
   { id: "arial", label: "Arial", family: 'Arial, "Segoe UI", sans-serif' },
   { id: "tahoma", label: "Tahoma", family: 'Tahoma, "Segoe UI", sans-serif' },
@@ -50,7 +58,7 @@ export function applyFontSettings(font: AppFont): void {
 
 function setFamily(family?: string) {
   for (const property of ["--font", "--window-font"]) {
-    if (family) document.documentElement.style.setProperty(property, family);
+    if (family) document.documentElement.style.setProperty(property, family, "important");
     else document.documentElement.style.removeProperty(property);
   }
 }

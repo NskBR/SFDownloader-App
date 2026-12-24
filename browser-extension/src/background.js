@@ -65,6 +65,32 @@ const BLOCKED_HOST_PATTERNS = [
 
 let bridge = { connected: false, token: "", fileExts: [], blockedHosts: [] };
 let captureEnabledState = true;
+let excludedSites = [];
+let syncFailure = "offline";
+function excluded(...urls) {
+  return urls.some(value => {
+    try { return excludedSites.includes(new URL(value).hostname); }
+    catch { return false; }
+  });
+}
+function skipSite(download) {
+  return excluded(download.referrer, recentHeaders.get(download.finalUrl || download.url)?.referrer, download.url, download.finalUrl);
+}
+
+// Keep only safe public media URLs. Other transfers are represented by origin alone.
+let historyWrite = Promise.resolve();
+function remember(raw, media = false) {
+  if (chrome.extension?.inIncognitoContext) return;
+  historyWrite = historyWrite.then(async () => {
+    const url = new URL(raw);
+    if (!["http:", "https:"].includes(url.protocol)) return;
+    const link = media ? raw : url.origin;
+    const { recentLinks = [] } = await storageGet(["recentLinks"]);
+    await new Promise(resolve => chrome.storage.local.set({
+      recentLinks: [link, ...recentLinks.filter(item => item !== link)].slice(0, 12)
+    }, resolve));
+  }).catch(() => {});
+}
 let disabledExtensionsState = [];
 const requests = new Map();
 const recentHeaders = new Map();
@@ -140,9 +166,10 @@ function saveBridgeToStorage() {
     connected: bridge.connected,
     fileExts: bridge.fileExts || [],
     blockedHosts: bridge.blockedHosts || [],
-    themeAccent: bridge.themeAccent || null,
-    themeBg: bridge.themeBg || null,
-    language: bridge.language || "pt-BR"
+
+    ...(bridge.themeAccent ? {themeAccent:bridge.themeAccent} : {}),
+    ...(bridge.themeBg ? {themeBg:bridge.themeBg} : {}),
+    ...(bridge.language ? {language:bridge.language} : {})
   });
 }
 
@@ -162,6 +189,8 @@ function updateContextMenu(language) {
   } catch {}
 }
 
+// The app sends its compact 32x32 RGBA icon, never executable SVG or a remote URL.
+let lastIconKey;
 function updateExtensionIcon(connected, language = bridge.language) {
   const actionAPI = chrome.action || chrome.browserAction;
   if (!actionAPI) return;
@@ -177,7 +206,18 @@ function updateExtensionIcon(connected, language = bridge.language) {
 
   try {
     if (typeof actionAPI.setIcon === "function") {
-      actionAPI.setIcon({ path: iconPath }).catch(() => {});
+      const key = bridge.themeLogo || (connected ? "default" : "offline");
+      if (key !== lastIconKey) {
+        let icon = {path: iconPath};
+        if (bridge.themeLogo?.length === 5464) {
+          try {
+            const rgba = Uint8ClampedArray.from(atob(bridge.themeLogo), c => c.charCodeAt(0));
+            icon = {imageData: new ImageData(rgba,32,32)};
+          } catch { /* Keep the packaged icon if decoding fails. */ }
+        }
+        lastIconKey = key;
+        Promise.resolve(actionAPI.setIcon(icon)).catch(() => { lastIconKey = undefined; });
+      }
     }
     if (typeof actionAPI.setTitle === "function") {
       actionAPI.setTitle({ title }).catch(() => {});
@@ -216,7 +256,9 @@ let syncPromise = null;
 function syncBridge() {
   if (syncPromise) return syncPromise;
   syncPromise = (async () => {
-    const { captureEnabled = captureEnabledState, disabledExtensions = disabledExtensionsState, language: savedLang } = await storageGet(["captureEnabled", "disabledExtensions", "language"]);
+    const { excludedHosts = [], captureEnabled = captureEnabledState, disabledExtensions = disabledExtensionsState, language: savedLang, themeLogo } = await storageGet(["captureEnabled", "disabledExtensions", "language", "themeLogo", "excludedHosts"]);
+    excludedSites = excludedHosts;
+    bridge.themeLogo ||= themeLogo;
     captureEnabledState = captureEnabled;
     disabledExtensionsState = disabledExtensions || [];
     if (!captureEnabledState) {
@@ -230,12 +272,18 @@ function syncBridge() {
     }
 
     try {
+      syncFailure = "offline";
       const response = await fetch(`${BRIDGE}/sync`, { cache: "no-store", headers:await bridgeIdentityHeaders() });
+      if (response.status === 403) syncFailure = "blocked";
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
+      if (typeof data.themeLogo === "string" && data.themeLogo.length === 5464 && data.themeLogo !== themeLogo) {
+        chrome.storage.local.set({themeLogo:data.themeLogo});
+      }
       bridge = {
         connected: true,
         ...data,
+        themeLogo: data.themeLogo?.length === 5464 ? data.themeLogo : bridge.themeLogo,
         themeAccent: data.themeAccent || null,
         themeBg: data.themeBg || null,
         language: data.language || savedLang || "pt-BR",
@@ -425,6 +473,7 @@ async function sendToApp(download) {
   try {
     const response = await fetch(`${BRIDGE}/download`, { method: "POST", body: JSON.stringify(payload) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!download.incognito) remember(url);
     return "bridge";
   } catch (error) {
     if (download.allowProtocolFallback === false) throw error;
@@ -451,7 +500,7 @@ function eraseDownload(id) {
 function onDeterminingFilename(download, suggest) {
   const url = download.finalUrl || download.url;
   syncBridge().then(() => {
-    if (!captureEnabledState || intercepted.has(download.id) || wasInterceptedUrl(url) || !shouldTakeOver(url, download.filename)) {
+    if (!captureEnabledState || skipSite(download) || intercepted.has(download.id) || wasInterceptedUrl(url) || !shouldTakeOver(url, download.filename)) {
       suggest();
       return;
     }
@@ -525,6 +574,26 @@ try {
 
 chrome.webRequest.onErrorOccurred.addListener(info => requests.delete(info.requestId), { urls: ["<all_urls>"] });
 
+// Updating invalidates isolated worlds, but leaves the old controls in the page.
+async function refreshMediaControls() {
+  if (!chrome.scripting?.executeScript) return;
+  for (const group of chrome.runtime.getManifest().content_scripts) {
+    if (!group.js.includes("youtube-url.js")) continue;
+    const tabs = await chrome.tabs.query({url:group.matches});
+    await Promise.allSettled(tabs.filter(tab => tab.id != null && !tab.discarded).map(tab =>
+      chrome.scripting.executeScript({target:{tabId:tab.id},files:group.js})
+    ));
+  }
+}
+
+// Developer reloads may skip onInstalled. Existing scripts guard against duplicate mounts.
+async function refreshAfterReload() {
+  const session = chrome.storage.session;
+  if (session && (await session.get("mediaControlsReady")).mediaControlsReady) return;
+  await refreshMediaControls();
+  if (session) await session.set({mediaControlsReady:true});
+}
+void refreshAfterReload().catch(() => {});
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => chrome.contextMenus.create({ id: MENU_ID, title: "Baixar com SF Downloader", contexts: ["link", "video", "audio", "image"] }));
   chrome.storage.local.get(["captureEnabled", "disabledExtensions"], result => {
@@ -564,10 +633,9 @@ if (determiningFilename) {
   chrome.downloads.onCreated.addListener(download => {
     const url = download.finalUrl || download.url;
     syncBridge().then(() => {
-      if (!captureEnabledState || intercepted.has(download.id) || !shouldTakeOver(url, download.filename)) return;
-      intercepted.add(download.id);
-      eraseDownload(download.id);
-      void sendToApp(download).finally(() => setTimeout(() => intercepted.delete(download.id), 5000));
+      if (!captureEnabledState || skipSite(download) || intercepted.has(download.id) || !shouldTakeOver(url, download.filename)) return;
+      void sendToApp({ ...download, allowProtocolFallback: false })
+        .then(() => eraseDownload(download.id)).catch(() => {});
     }).catch(() => {});
   });
 }
@@ -590,7 +658,35 @@ chrome.contextMenus.onClicked.addListener(info => {
   else void launchProtocol(url);
 });
 
+chrome.commands?.onCommand.addListener(async command => {
+  if (command !== "download-media") return;
+  const [tab] = await new Promise(resolve => chrome.tabs.query({active:true,currentWindow:true}, resolve));
+  const url = globalThis.sfYouTubeSource(tab?.url) || globalThis.sfSocialMediaSource(tab?.url);
+  if (!url) return;
+  await syncBridge();
+  if (isBlockedHost(url) || syncFailure === "blocked" && !bridge.connected) return;
+  if (!bridge.connected) return launchProtocol(url);
+  const response = await fetch(BRIDGE + "/download", {
+    method:"POST", body:JSON.stringify({token:bridge.token,url,requestHeaders:{},qualitySelected:false})
+  });
+  if (response.ok && !tab.incognito) remember(url,true);
+});
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "activity") {
+    if (_sender.url !== chrome.runtime.getURL("popup.html") || _sender.id !== chrome.runtime.id) return;
+    void (async () => {
+      await syncBridge();
+      if (!captureEnabledState) return {state:"paused"};
+      if (!bridge.connected) return {state:syncFailure};
+      const response = await fetch(BRIDGE + "/activity", {
+        method:"POST", headers:await bridgeIdentityHeaders(), body:JSON.stringify({token:bridge.token})
+      });
+      if (!response.ok) return {state:response.status === 404 ? "old" : "error"};
+      return {state:"ok", rows:await response.json()};
+    })().then(sendResponse).catch(() => sendResponse({state:"error"}));
+    return true;
+  }
   if (message?.type === "update-extension") {
     // A site content script must never be able to rewrite/reload the extension.
     if (_sender.id !== chrome.runtime.id || _sender.url !== chrome.runtime.getURL("popup.html")) {
@@ -610,6 +706,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (!response.ok || !result.ok) throw new Error(result.error || "update-failed");
       return result;
     })().then(sendResponse).catch(error=>sendResponse({ok:false,error:error.message}));
+    return true;
+  }
+  if (message?.type === "media-formats") {
+    const url = globalThis.sfYouTubeSource(message.url) || globalThis.sfSocialMediaSource(message.url);
+    const platform = globalThis.sfMediaPlatform(_sender.url || _sender.tab?.url);
+    if (!url || !platform || platform !== globalThis.sfMediaPlatform(url) || (_sender.frameId || 0) !== 0) {
+      sendResponse({ok:false});
+      return true;
+    }
+    void (async () => {
+      await syncBridge();
+      if (!captureEnabledState || !bridge.connected || isBlockedHost(url)) return {ok:false};
+      const res = await fetch(BRIDGE + "/media/formats", {
+        method:"POST", headers:await bridgeIdentityHeaders(), body:JSON.stringify({token:bridge.token,url})
+      });
+      if (!res.ok) return {ok:false};
+      return {ok:true,formats:await res.json()};
+    })().then(sendResponse).catch(()=>sendResponse({ok:false}));
     return true;
   }
   if (message?.type === "youtube-download" || message?.type === "social-download" || message?.type === "popup-download-media") {
@@ -632,9 +746,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         try {
           const response = await fetch(`${BRIDGE}/download`, {
             method: "POST",
-            body: JSON.stringify({ token: bridge.token, url, requestHeaders: {} }),
+            body: JSON.stringify({ token: bridge.token, url, requestHeaders: {},
+              qualitySelected: !popup && message.qualitySelected === true &&
+                Number.isInteger(message.quality) && message.quality >= 0 && message.quality <= 16384,
+              quality: message.quality, mediaSettings: message.mediaSettings }),
           });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          if (!_sender.tab?.incognito && !message.privateTab) remember(url, true);
           return "bridge";
         } catch { /* Explicit click may launch the installed app via its protocol. */ }
       }
@@ -646,7 +764,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message?.type === "intercept-link") {
     syncBridge().then(() => {
-      const handled = captureEnabledState && shouldTakeOver(message.url, message.filename);
+      const handled = captureEnabledState && !excluded(_sender.tab?.url, _sender.url, message.url) && shouldTakeOver(message.url, message.filename);
       if (!handled) {
         sendResponse({ handled: false });
         return;
@@ -658,6 +776,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         fileSize: -1,
         mime: null,
         referrer: message.referrer || null,
+        incognito: _sender.tab?.incognito,
         allowProtocolFallback: false,
       }).then(() => sendResponse({ handled: true }))
         .catch(() => sendResponse({ handled: false }));

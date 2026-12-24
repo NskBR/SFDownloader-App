@@ -1,0 +1,73 @@
+/* Keep status marks, focus rings and user-configured window outlines independent. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-flat-surfaces="true"]:is(.window-type-confirmation,.window-type-live,.window-type-media) {
+    --download-ui-card:color-mix(in srgb,var(--surface) 95%,var(--text));
+    --download-ui-control:color-mix(in srgb,var(--surface) 88%,var(--text));
+    --download-ui-caption:color-mix(in srgb,var(--text-2) 65%,var(--text));
+    --download-ui-accent:color-mix(in srgb,var(--ember-solid) 52%,var(--text));
+    --download-ui-active:color-mix(in srgb,var(--surface) 76%,var(--ember-solid));
+  }
+
+  html[data-flat-surfaces="true"]:is(.window-type-confirmation,.window-type-live)
+  :is(.http-confirm-window,.dw-window,.tx-shell,.torrent-confirm-window) {
+    border-color:transparent!important;
+    box-shadow:none!important;
+
+    & :is(.confirm-header,.confirm-meta-item,.confirm-control-box,.confirm-details-panel,
+      .confirm-detail-row,.confirm-details-sheet,.confirm-error-info-card,.confirm-suggestion-badge,
+      .confirm-footer,.confirm-details-toggle,.confirm-btn-cancel,.confirm-btn-start,
+      .confirm-btn-alterar,.category-select,.custom-select-trigger,.location-picker-dropdown,
+      .location-dropdown-opt,.confirm-duplicate-dialog,.confirm-duplicate-dialog header,
+      .confirm-duplicate-dialog footer,.confirm-duplicate-dialog button,
+      .dw-title,.dw-title-icon,.dw-file-badge,.dw-footer,.dw-error-card,.dw-details-toggle,
+      .dw-btn-primary,.dw-btn-ghost,.dw-btn-cancel,.dw-details,.dw-details-header,
+      .dw-details-back,.dw-details-card,.dw-detail-row,.dw-copy-url-btn,.dw-mini-action-btn,
+      .dw-details-footer,.dw-btn-danger,.dw-btn-warning,.dw-btn-secondary,
+      .dw-cancel-btn-keep,.dw-cancel-btn-delete,.torrent-details-tabs,.torrent-peer-detail,
+      .torrent-peers-heading select,.tc-header,.tc-header-icon-box,.tc-state-panel,.tc-footer,
+      .tc-error-banner,.tc-btn-outline,.tx-disc,.tx-copy input,.tx-foot,.tx-btn,.tx-path,
+      .tx-tree,.tx-space,.tx-metrics>div,.tc-file-row) {
+      border-color:transparent!important;
+    }
+    & :is(.dw-divider,.dw-cancel-sheet-sep) {background:transparent}
+    & :is(.confirm-control-box,.confirm-meta-item,.confirm-details-panel,.dw-details-card,
+      .dw-file-badge,.tx-tree,.tx-copy input,.tx-path,.tc-state-panel) {
+      background-color:var(--download-ui-card)!important;
+      box-shadow:none!important;
+    }
+    & :is(.dw-detail-row,.torrent-peer-detail,.tc-file-row):nth-child(even) {
+      background-color:color-mix(in srgb,var(--text) 3%,transparent);
+    }
+    & :is(.dw-detail-row,.torrent-peer-detail) {border-radius:6px;padding-inline:6px}
+    & :is(.tc-file-row:hover,.dw-detail-row:hover,.torrent-peer-detail:hover) {
+      background-color:color-mix(in srgb,var(--text) 7%,transparent);
+    }
+    & :is(.confirm-btn-cancel,.confirm-btn-alterar,.dw-details-back,.dw-btn-secondary,
+      .dw-btn-ghost,.dw-copy-url-btn,.dw-cancel-btn-keep,.tx-btn:not(.tx-primary),
+      .torrent-peers-heading select) {
+      background-color:var(--download-ui-control);
+      color:var(--text);
+    }
+    & :is(.torrent-details-tabs button[aria-selected=true],.dw-details-back:hover,
+      .dw-btn-ghost:hover,.confirm-btn-alterar:hover,.tx-path:hover,.tx-btn:not(.tx-primary):hover) {
+      background-color:var(--download-ui-active)!important;
+      color:var(--text);
+    }
+    & :is(.dw-detail-label,.dw-title-subtitle,.dw-origin-domain,.dw-details-toggle,
+      .dw-mini-action-btn,.confirm-label,.confirm-details-toggle,.confirm-meta-item small,
+      .torrent-peer-detail,.torrent-peers-heading label,.tx-space,.tx-quiet,.tx-write,
+      .tx-metrics small,.tx-copy small,.tc-file-size,.tx-editor-note) {
+      color:var(--download-ui-caption);
+    }
+    & :is(.dw-detail-val,.dw-title-name,.confirm-input-text,.tx-copy input,
+      .torrent-peer-title strong,.torrent-peer-facts b,.tc-file-name) {color:var(--text)}
+    & :is(.tx-tools button:first-of-type,.tx-path b,.confirm-control-box .field-icon,
+      .dw-copy-url-btn.is-copied) {color:var(--download-ui-accent)}
+    & .tx-metrics>div:first-child b {color:color-mix(in srgb,var(--tx-accent) 56%,var(--text))}
+    & .confirm-input-text::placeholder {color:var(--download-ui-caption);opacity:1}
+    & :is(button,[tabindex]):not(input,select,textarea):focus-visible {
+      outline:2px solid var(--text)!important;
+      outline-offset:-2px;
+    }
+  }
+}

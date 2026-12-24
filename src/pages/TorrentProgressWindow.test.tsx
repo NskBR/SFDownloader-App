@@ -2,7 +2,7 @@ import {render,screen,waitFor,act,cleanup,fireEvent} from "@testing-library/reac
 import {afterEach,it,expect,vi} from "vitest";
 const mocks=vi.hoisted(()=>({listDownloads:vi.fn(),details:vi.fn(),resume:vi.fn(),pause:vi.fn(),receive:undefined as undefined|((event:{payload:unknown})=>void)}));
 vi.mock('@tauri-apps/api/core',()=>({invoke:mocks.details}));
-vi.mock('../services/downloadService',()=>({listDownloads:mocks.listDownloads,resumeDownload:mocks.resume,pauseDownload:mocks.pause}));
+vi.mock('../services/downloadService',()=>({getTorrentFileSelection:vi.fn(async()=>({selectedFileIndexes:[0]})),listDownloads:mocks.listDownloads,resumeDownload:mocks.resume,pauseDownload:mocks.pause}));
 vi.mock('@tauri-apps/api/event',()=>({listen:vi.fn(async(_name:string,receive:(event:{payload:unknown})=>void)=>{mocks.receive=receive;return ()=>{};})}));
 vi.mock('@tauri-apps/api/window',()=>({getCurrentWindow:()=>({show:async()=>{},setFocus:async()=>{},innerSize:async()=>({width:440,height:252}),scaleFactor:async()=>1,setSize:async()=>{},close:async()=>{},minimize:async()=>{}})}));
 import {TorrentProgressWindow} from './TorrentProgressWindow';

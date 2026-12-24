@@ -17,13 +17,30 @@ export function MediaWindowControls({ expandable = false }: { expandable?: boole
   </div>;
 }
 
+function CollectionCover({image,ids}:{image?:string|null;ids:string[]}) {
+  const [failed,setFailed] = useState<string[]>([]);
+  const tiles = ids.filter(id=>/^[a-zA-Z0-9_-]{11}$/.test(id) && !failed.includes(id)).slice(0,4);
+  if (image && !failed.includes(image)) return <img src={image} alt="" draggable={false} onError={()=>setFailed(prev=>[...prev,image])}/>;
+  if (!tiles.length) return <MonitorPlay size={28}/>;
+  return <div className="collection-mosaic" data-size={tiles.length}>{tiles.map((id,i)=>
+    <img key={i} src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" draggable={false} onError={()=>setFailed(prev=>[...prev,id])}/>
+  )}</div>;
+}
+
 export function MediaConfirmationWindow() {
   const { language } = useTranslation();
   const pt = language === "pt-BR";
   const text = (br: string, en: string) => pt ? br : en;
   const [settings] = useState(loadSettings);
+  // -1 or absent = normal confirmation, 0 = best video, 1 = MP3, otherwise height.
+  const preferred = (window as Window & {sfPreferredQuality?: number}).sfPreferredQuality ?? -1;
+  const quick = (window as Window & {sfMediaSettings?: {fps?:number;bitrate?:number;cover?:boolean}}).sfMediaSettings;
+  const attemptedQuickStart = useRef(false);
+  const [quickPreview, setQuickPreview] = useState<Awaited<ReturnType<typeof media.previewYouTube>>>(null);
+  const basicRequest = useRef<ReturnType<typeof media.previewYouTube>>();
   const [preview, setPreview] = useState<media.MediaPreview | null>(null);
   const [format, setFormat] = useState<media.MediaFormat>("mp4");
+  const [fps, setFps] = useState<number>();
   const [videoQuality, setVideoQuality] = useState(0);
   const [audioQuality, setAudioQuality] = useState(192);
   const [destination, setDestination] = useState(settings.rootDownloadFolder);
@@ -50,6 +67,12 @@ export function MediaConfirmationWindow() {
 
   useEffect(() => {
     let disposed = false;
+    basicRequest.current ??= media.previewYouTube();
+    void basicRequest.current.then(result => { if (!disposed) setQuickPreview(result); }).catch(() => {});
+    return () => { disposed = true; };
+  }, []);
+  useEffect(() => {
+    let disposed = false;
     active.current = true;
     setLoading(true); setError(null); setQueryWait(null);
     if (!request.current || request.current.attempt !== attempt) request.current = { attempt, promise: media.inspectMedia(wait => {
@@ -57,7 +80,13 @@ export function MediaConfirmationWindow() {
     }) };
     void request.current.promise.then(p => {
       if (disposed) return;
-      setPreview(p); setFormat(p.music || !p.resolutions.length ? "mp3" : "mp4"); setVideoQuality(p.playlist ? 1080 : p.resolutions[0] ?? 0);
+      setPreview(p);
+      const resolution = preferred > 1 ? preferred : p.resolutions[0];
+      const rates = p.availableFps?.[resolution] ?? [];
+      setFps(preferred !== 1 && quick?.fps ? (rates.includes(quick.fps) ? quick.fps : rates.find(rate => Math.round(rate) === quick.fps)) : undefined);
+      if (preferred === 1 && quick?.bitrate && [128,192,256,320].includes(quick.bitrate)) setAudioQuality(quick.bitrate);
+      setFormat(p.music || !p.resolutions.length || (preferred === 1 && p.hasAudio !== false) ? "mp3" : "mp4");
+      setVideoQuality(preferred && p.resolutions.includes(preferred) ? preferred : p.playlist ? 1080 : p.resolutions[0] ?? 0);
       setSelected(new Set(p.playlist?.entries.map(entry => entry.videoId) ?? []));
       selectionAnchor.current = null;
     }).catch(e => { if (!disposed) { const failure = media.mediaQueryError(e); setError(failure.message); setRetrySeconds(failure.retryAfterSeconds); setRetryDeadline(Date.now() + failure.retryAfterSeconds * 1000); } }).finally(() => { if (!disposed) { setLoading(false); setQueryWait(null); } });
@@ -88,12 +117,26 @@ export function MediaConfirmationWindow() {
       const quality = format === "mp4" ? videoQuality : audioQuality;
       if (preview.playlist) {
         await media.startMediaDownload(format, quality, destination, destinationSettings, preview.playlist.entries.filter(entry => selected.has(entry.videoId)).map(entry => entry.videoId));
+      } else if (format === "mp3" && preferred === 1 && quick?.cover === false) {
+        await media.startMediaDownload(format, quality, destination, destinationSettings, undefined, undefined, false);
+      } else if (format === "mp4" && fps) {
+        await media.startMediaDownload(format, quality, destination, destinationSettings, undefined, fps);
       } else {
         await media.startMediaDownload(format, quality, destination, destinationSettings);
       }
       await getCurrentWindow().close();
     } catch (e) { setError(String(e)); starting.current = false; setBusy(false); }
   };
+
+  useEffect(() => {
+    if (loading || !preview || preferred < 0 || attemptedQuickStart.current) return;
+    attemptedQuickStart.current = true;
+    if (preview.playlist || !destination.trim()) return;
+    const available = preferred === 1
+      ? preview.hasAudio !== false && format === "mp3"
+      : format === "mp4" && videoQuality > 0 && (!quick?.fps || fps !== undefined) && (preferred === 0 || videoQuality === preferred);
+    if (available) void start();
+  }, [loading, preview, preferred, format, videoQuality, destination, fps, quick]);
 
   const largest = preview?.resolutions[0] ?? 0;
   const playlist = preview?.playlist;
@@ -120,12 +163,13 @@ export function MediaConfirmationWindow() {
     if (event.shiftKey || event.ctrlKey || event.metaKey) toggleTrack(id, index, event.shiftKey);
     else { setSelected(new Set([id])); selectionAnchor.current = index; }
   };
+  const rates = preview?.availableFps?.[videoQuality] ?? [];
+  const showFps = format === "mp4" && !playlist;
   const qualityLabel = (q: number) => {
     if (format === "mp3") return `${q} kbps${q === 192 ? text(" — Recomendado", " — Recommended") : ""}`;
     if (playlist) return `${text("Até", "Up to")} ${q}p${q === 1080 ? text(" — Recomendado", " — Recommended") : ""}`;
     const names: Record<number, string> = { 4320: "8K", 2160: "4K", 1440: "Quad HD", 1080: "Full HD", 720: "HD" };
-    const fps = preview?.frameRates?.[String(q)];
-    return `${q}p${names[q] ? ` · ${names[q]}` : ""}${fps ? ` (${Math.round(fps)} fps)` : ""}${q === largest ? text(" — Recomendado", " — Recommended") : ""}`;
+    return `${q}p${names[q] ? ` · ${names[q]}` : ""}${q === largest ? text(" — Recomendado", " — Recommended") : ""}`;
   };
   const fileName = playlist ? `${selected.size} ${text("arquivos", "files")} .${format}` : preview ? `${preview.fileStem || preview.title}-sfd.${format}` : "";
   const separator = destination.includes("\\") ? "\\" : "/";
@@ -142,7 +186,7 @@ export function MediaConfirmationWindow() {
   const actions = <footer className="media-footer"><span className="media-filename" title={estimatedSize ? text("Tamanho aproximado do áudio; capa e metadados podem alterar o tamanho final.", "Estimated audio size; cover and metadata may change the final size.") : fileName}>{preview ? playlist ? `${fileName}${estimatedSize}` : `${text("arquivo", "file")}: ${fileName}` : "MP4 · MP3"}</span><button className="media-button media-quiet" disabled={busy} onClick={() => void getCurrentWindow().close()}>{text("Cancelar", "Cancel")}</button><button className="media-button media-primary" disabled={loading || busy || !preview || !destination || (!!playlist && selected.size === 0) || (format === "mp4" && !videoQuality)} onClick={() => void start()}>{busy ? <LoaderCircle className="media-spinner" size={16} /> : <Download size={16} />}{busy ? text("Preparando…", "Preparing…") : mix ? text("Baixar Mix", "Download Mix") : playlist ? text("Baixar playlist", "Download playlist") : format === "mp4" ? text("Baixar vídeo", "Download video") : text("Baixar áudio", "Download audio")}</button></footer>;
   const information = preview && <>
     <div className="media-preview">
-      <div className="media-thumbnail">{preview.thumbnail ? <img src={preview.thumbnail} alt="" draggable={false} /> : playlist ? <MonitorPlay size={28} /> : <Film size={32} />}<span>{playlist ? `${trackCount} ${text("faixas", "tracks")}` : media.formatDuration(preview.duration)}</span></div>
+      <div className="media-thumbnail">{playlist ? <CollectionCover image={quickPreview?.collection ? quickPreview.thumbnail : preview.thumbnail} ids={playlist.entries.map(e=>e.videoId)}/> : preview.thumbnail ? <img src={preview.thumbnail} alt="" draggable={false} /> : <Film size={32} />}<span>{playlist ? `${trackCount} ${text("faixas", "tracks")}` : media.formatDuration(preview.duration)}</span></div>
       <div><h2 title={preview.title}>{preview.title}</h2><p className="media-channel"><strong>{preview.channel}</strong>{preview.channelVerified && <BadgeCheck size={13} className="media-verified" aria-label={text("Canal verificado", "Verified channel")} />}{preview.viewCount != null && <span>· {new Intl.NumberFormat(pt ? "pt-BR" : "en-US", { notation: "compact", maximumFractionDigits: 1 }).format(preview.viewCount)} {text("visualizações", "views")}</span>}</p><div className="media-preview-state"><span className="media-video-kind">{mix ? text("Mix · lista atual", "Mix · current list") : playlist ? text("Playlist · pasta própria", "Playlist · separate folder") : text("Vídeo individual", "Single video")}</span>{playlist && <span className="media-ready"><Check size={12} />{text("Pronto", "Ready")}</span>}</div></div>
     </div>
     <div className="media-output-settings">
@@ -151,7 +195,27 @@ export function MediaConfirmationWindow() {
         <button disabled={busy || !preview.resolutions.length} aria-pressed={format === "mp4"} onClick={() => setFormat("mp4")}><Video size={17} /><span>{text("Vídeo", "Video")}<small>MP4</small></span></button>
         <button disabled={busy || preview.hasAudio === false} title={preview.hasAudio === false ? text("Este vídeo não possui áudio", "This video has no audio") : undefined} aria-pressed={format === "mp3"} onClick={() => setFormat("mp3")}><Music2 size={17} /><span>{text("Áudio", "Audio")}<small>MP3</small></span></button>
       </div>
-      <div className="media-quality"><div className="media-field-heading"><label>{text("Qualidade de saída", "Output quality")}</label><span>{format === "mp4" ? playlist ? text("Resolução nativa, sem ampliação", "Native resolution, no upscaling") : text("Resolução máxima nativa disponível", "Highest native resolution available") : text("Capa e metadados", "Cover and metadata")}</span></div><CustomSelect disabled={busy} ariaLabel={text("Qualidade de saída", "Output quality")} value={String(format === "mp4" ? videoQuality : audioQuality)} options={(format === "mp4" ? preview.resolutions : [128,192,256,320]).map(q => ({ value:String(q), label:qualityLabel(q) }))} onChange={value => { if (!busy) (format === "mp4" ? setVideoQuality : setAudioQuality)(Number(value)); }} /></div>
+      <div className="media-quality">
+        <div className="media-field-heading">
+          <label>{text("Qualidade de saída", "Output quality")}</label>
+          {showFps ? <label>FPS</label> : <span>{playlist && format === "mp4" ? text("Resolução nativa, sem ampliação", "Native resolution, no upscaling") : text("Capa e metadados", "Cover and metadata")}</span>}
+        </div>
+        <div className={showFps ? "media-resolution-fps" : undefined}>
+          <CustomSelect disabled={busy} ariaLabel={text("Qualidade de saída", "Output quality")}
+            value={String(format === "mp4" ? videoQuality : audioQuality)}
+            options={(format === "mp4" ? preview.resolutions : [128,192,256,320]).map(q => ({value:String(q), label:qualityLabel(q)}))}
+            onChange={value => {
+              if (busy) return;
+              if (format === "mp3") return setAudioQuality(Number(value));
+              setVideoQuality(Number(value));
+              if (fps && !preview.availableFps?.[value]?.includes(fps)) setFps(undefined);
+            }}/>
+          {showFps && <CustomSelect disabled={busy || !rates.length} ariaLabel="FPS"
+            value={String(fps ?? "auto")}
+            options={[{value:"auto",label:text("Automático","Auto")}, ...rates.map(rate => ({value:String(rate),label:`${rate} fps`}))]}
+            onChange={value => setFps(value === "auto" ? undefined : Number(value))}/>}
+        </div>
+      </div>
     </div>
     {!playlist && <p className="media-help"><Check size={13} />{format === "mp3" ? text("Áudio convertido com capa e tags ID3. A qualidade depende da fonte original.", "Converted audio with cover and ID3 tags. Quality depends on the original source.") : preview.hasAudio === false ? text("Vídeo sem faixa de áudio na origem.", "The source video has no audio track.") : text("Resolução original com vídeo e áudio, sem aumento artificial de qualidade.", "Original resolution with video and audio, without artificial upscaling.")}</p>}
     <div className="media-destination-section">
@@ -189,7 +253,16 @@ export function MediaConfirmationWindow() {
       <MediaWindowControls expandable={!loading && !!preview && expanded} />
     </header>
     <div className="media-body">
-      {loading ? <MediaQueryLoading pt={pt} wait={queryWait}/> : preview ? playlist ? <>
+      {loading ? quickPreview ? <>
+        <div className="media-preview">
+          <div className="media-thumbnail">{quickPreview.collection ? <CollectionCover image={quickPreview.thumbnail} ids={quickPreview.tiles ?? []}/> : quickPreview.thumbnail && <img src={quickPreview.thumbnail} alt="" draggable={false}/>}</div>
+          <div><h2 title={quickPreview.title}>{quickPreview.title}</h2>{quickPreview.channel && <p className="media-channel">{quickPreview.channel}</p>}<p role="status">{quickPreview.collection ? text("Consultando faixas…","Loading tracks…") : text("Consultando qualidades…", "Checking available qualities…")}</p></div>
+        </div>
+        {queryWait ? <MediaQueryLoading pt={pt} wait={queryWait}/> :
+          <div className="media-query-skeleton" aria-hidden="true">
+            <i/><i/><i/><i/>
+          </div>}
+      </> : <MediaQueryLoading pt={pt} wait={queryWait}/> : preview ? playlist ? <>
         <div className="media-playlist-options"><div className="media-playlist-settings">{information}{failure}</div>{actions}</div>
         {trackList}
       </> : <>{information}{failure}</> : <>

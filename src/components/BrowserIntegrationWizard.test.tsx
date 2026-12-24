@@ -26,7 +26,7 @@ it('uses Firefox installation instructions without developer mode',async()=>{
  fireEvent.click(screen.getByRole('button',{name:/Firefox/}));
  fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
  expect(screen.queryByRole('button',{name:/Abrir p/})).toBeNull();
- expect(screen.getByRole('button',{name:'Instalar no Firefox'})).toBeTruthy();
+ expect((await screen.findByRole('button',{name:'Instalar no Firefox'})).closest('footer')).toBeTruthy();
 });
 
 it('takes an outdated Chromium instance directly to the drag installation step',async()=>{
@@ -35,11 +35,21 @@ it('takes an outdated Chromium instance directly to the drag installation step',
  fireEvent.click(await screen.findByRole('button',{name:'Atualizar extensão do Brave'}));
  expect(screen.getByRole('progressbar').getAttribute('value')).toBe('2');expect(screen.getByRole('button',{name:/Arrastar extensão/})).toBeTruthy();
 });
+it('drags the prepared XPI rather than the Chromium folder',async()=>{
+ vi.mocked(invoke).mockImplementation(async(command:string)=>command==='get_firefox_xpi_path'?'C:/extension/test.xpi' as any:{instances:[]});
+ render(<BrowserIntegrationWizard onClose={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:/Firefox/}));
+ fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
+ const target=screen.getByRole('button',{name:/Arrastar XPI/});
+ await waitFor(()=>expect(target.hasAttribute('disabled')).toBe(false));
+ fireEvent.mouseDown(target,{button:0});
+ expect(invoke).toHaveBeenCalledWith('start_drag_folder',{path:'C:/extension/test.xpi'});
+});
 it('takes an outdated Firefox instance directly to Firefox installation',async()=>{
  vi.mocked(invoke).mockImplementation(async(command:string)=>command==='browser_extension_diagnostics'?{connected:true,availableVersion:'0.4.1',instances:[{id:'test-firefox',browserName:'Firefox',version:'0.4.0',connected:true,outdated:true,legacy:false}]} as any:'C:/extension');
  render(<BrowserIntegrationWizard onClose={()=>{}}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Atualizar extensão do Firefox'}));
- expect(screen.getByRole('progressbar').getAttribute('value')).toBe('2');expect(screen.getByRole('button',{name:'Instalar no Firefox'})).toBeTruthy();
+ expect(screen.getByRole('progressbar').getAttribute('value')).toBe('2');expect((await screen.findByRole('button',{name:'Instalar no Firefox'})).closest('footer')).toBeTruthy();
 });
 
 it('keeps unsigned XPI information out of browser selection and shows a compact notice only on installation',async()=>{
@@ -51,6 +61,6 @@ it('keeps unsigned XPI information out of browser selection and shows a compact 
  fireEvent.click(screen.getByRole('button',{name:/Firefox/}));
  expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByText(/O pacote do Firefox aguarda assinatura/)).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
- expect(await screen.findByText(/O pacote do Firefox aguarda assinatura/)).toBeTruthy();
- expect(screen.queryByRole('alert')).toBeNull();expect(screen.getByRole('button',{name:'Instalar no Firefox'}).hasAttribute('disabled')).toBe(true);
+ await waitFor(()=>expect(screen.getByRole('button',{name:/Informações sobre o pacote/}).getAttribute('data-tooltip')).toContain('aguarda assinatura'));
+ expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByRole('button',{name:'Instalar no Firefox'})).toBeNull();expect(screen.getByRole('button',{name:/Arrastar XPI/}).hasAttribute('disabled')).toBe(true);
 });

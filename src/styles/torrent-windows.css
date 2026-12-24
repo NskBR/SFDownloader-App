@@ -531,7 +531,7 @@
 .torrent-confirm-window .tc-layers-icon-box { width: 38px; height: 38px; color: var(--ember-strong); background: var(--ember-soft); }
 .torrent-confirm-window .tc-footer-left strong { font-size: 13px; font-weight: 600; color: var(--text); }
 .torrent-confirm-window .tc-footer-right { gap: 12px; }
-.torrent-confirm-window .tc-state-panel {
+:is(.torrent-confirm-window,.tx-confirm) .tc-state-panel {
   flex: 1;
   display: grid;
   place-items: center;
@@ -543,14 +543,14 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-.torrent-confirm-window .tc-state-copy { display: grid; gap: 5px; }
-.torrent-confirm-window .tc-state-copy strong { font-size: 14px; color: var(--text); }
-.torrent-confirm-window .tc-state-copy span,
-.torrent-confirm-window .tc-failed-panel > span { max-width: 390px; font-size: 13px; color: var(--text-2); }
-.torrent-confirm-window .tc-state-meta { display: grid; gap: 7px; }
-.torrent-confirm-window .tc-state-meta-row { justify-content: center; gap: 7px; color: var(--text-2); }
-.torrent-confirm-window .tc-state-meta-row svg { color: var(--ember-strong); }
-.torrent-confirm-window .tc-failed-panel { grid-template-rows: auto auto; }
+:is(.torrent-confirm-window,.tx-confirm) .tc-state-copy { display: grid; gap: 5px; }
+:is(.torrent-confirm-window,.tx-confirm) .tc-state-copy strong { font-size: 14px; color: var(--text); }
+:is(.torrent-confirm-window,.tx-confirm) .tc-state-copy span,
+:is(.torrent-confirm-window,.tx-confirm) .tc-failed-panel > span { max-width: 390px; font-size: 13px; color: var(--text-2); }
+:is(.torrent-confirm-window,.tx-confirm) .tc-state-meta { display: grid; gap: 7px; }
+:is(.torrent-confirm-window,.tx-confirm) .tc-state-meta-row { justify-content: center; gap: 7px; color: var(--text-2); }
+:is(.torrent-confirm-window,.tx-confirm) .tc-state-meta-row svg { color: var(--ember-strong); }
+:is(.torrent-confirm-window,.tx-confirm) .tc-failed-panel { grid-template-rows: auto auto; }
 
 /* Keep the settings together; only the file list may scroll. */
 .torrent-confirm-window .tc-header-title > div:last-child { min-width: 0; flex: 1; }

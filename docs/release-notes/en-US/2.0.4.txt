@@ -1,0 +1,31 @@
+## Improvements
+- Compatibility — Older extensions appear as legacy connections. Missing versions remain unverified instead of inheriting another browser’s version.
+- Layout — Layout groups navigation, window shape and outline. Icons and controls groups icon styles and title bar buttons. Both keep live previews, Apply and Cancel.
+- Version checks — Results are cached separately by app version, extension instance and reported version. Each entry updates independently when its browser package changes.
+- Integration — Compact browser choices keep content above the footer. Each extension’s status button opens the installation step for that browser.
+- Indicator — Extensions with pending updates use a yellow button and connection indicator without duplicate alerts. Red is reserved for the instance migration notice.
+- Installation — Extension packages are prepared only during installation. The signed Firefox 0.4.1 XPI is included. Error messages have a height limit.
+- Setup — The wizard now has two steps. Back to connections lets you review instances without a separate final step.
+- Dialogs — Consistent rounded corners, clearer text hierarchy and integrated actions make dialogs easier to read. Editors keep side previews. Notes, About, integration, confirmation and updates have dedicated layouts.
+- Interface — Notices, release notes, About, reset and link replacement show artwork on the left and content on the right. The side panel collapses in smaller windows.
+- Grid — The grid renders one extra row and avoids React updates when scrolling within the same range. Offscreen rows can skip painting without changing card density or appearance.
+- Search — Reduced the gap below search and added a subtle 8 px fade while scrolling. The first card stays fully visible at the top.
+- Themes — Light themes now use light fields and tables, white switch indicators, softer actions and balanced status colors.
+- Outline — A No outline card replaces the enable switch.
+- Editors — Click outside to close unchanged editors. Unsaved previews show a warning and subtle animation while keeping Apply and Cancel available.
+
+## Additions
+- Extension — Version 0.4.1 identifies each browser and assigns a persistent ID per installation or profile to distinguish Brave, Firefox and other profiles.
+- Connections — The first setup step lists each browser and instance with its connection, version and status. Statuses include up to date, outdated, unverified and disconnected.
+- Notice — A red title bar icon recommends updating the extension. Open it to launch setup, close with X or dismiss the notice permanently.
+- Connections — Review connections checks browsers and versions again with a progress indicator separate from the extension update action.
+- Metrics — Explore 14 or 30 days of activity by count or volume, file types, top sources and saved download statuses. Lifetime totals show average completed size, combined duration and completed volume share separately from retained history.
+- History — Monthly speed history saves unlimited download curves. Choose a saved month and view the overall average in gold. The larger status donut centers its title and avoids repeating nearby labels.
+- Firefox — Included the signed Firefox 0.4.1 XPI.
+
+## Fixes
+- Themes — Settings cards on wallpaper themes now use the theme surface with a minimum opacity for readability.
+- Connections — Disconnecting one instance leaves others online. Unresponsive instances appear disconnected and disappear after they expire.
+- Identification — Browser detection prioritizes specific brands over shared Chromium branding. Replaced legacy entries expire without hiding active older clients.
+- Videos — Final validation accepts originally silent Twitter/X videos. Missing codec metadata no longer implies audio exists. Errors distinguish invalid files, missing video, missing expected audio and missing artwork.
+- Media — Errors replace the metrics strip in the compact media window without adding height or scrolling. Details show the full message.

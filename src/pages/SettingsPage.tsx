@@ -1,3 +1,8 @@
+import {RotateCcw} from "lucide-react";
+import {flushSync} from "react-dom";
+import { FileIconPicker } from "../components/settings/FileIconPicker";
+import { normalizeRgbConfig } from "../domain/rgbTheme";
+import { normalizeWindowBorder as normalizeBorderDraft } from "../domain/windowBorder";
 import {SpecialThemesCard} from "../components/settings/SpecialThemesCard";
 import {CompletionSoundDialog} from "../components/settings/CompletionSoundDialog";
 import {PersonalizationPanel} from "../components/settings/PersonalizationPanel";
@@ -5,13 +10,14 @@ import {ScrollbarPicker} from "../components/settings/ScrollbarPicker";
 import {WindowControlsPicker} from "../components/settings/WindowControlsPicker";
 import {resetPersonalization} from "../domain/resetPersonalization";
 import {clearWindowBorderPreview} from "../domain/windowBorder";
-import {WindowBorderEditor} from "../components/settings/WindowBorderEditor";
+import {BorderControls} from "../components/settings/WindowBorderEditor";
 import {ResetApplicationDialog} from "../components/settings/ResetApplicationDialog";
 import {resetApplication} from "../services/resetApplication";
 import {Settings as FilledIconPreview,Folder as FilledFolderPreview} from "kineticons";
 import {Settings as NormalIconPreview,Folder as NormalFolderPreview} from "lucide-react";
 import {LocalThemes} from "../components/settings/LocalThemes";
 import {RgbThemeDialog} from "../components/settings/RgbThemeDialog";
+import { LogoPicker } from "../components/settings/LogoPicker";
 import {applyThemeSettings} from "../services/theme";
 import {
   Plus,
@@ -52,9 +58,9 @@ import { defaultSettings, defaultTestTheme } from "../domain/settings";
 import type { AppLanguage, AppSettings, AccentColor, AppColor } from "../domain/settings";
 import { parseSpeedLimitMebibytesPerSecond } from "../domain/speedLimit";
 import { ipcErrorMessage } from "../domain/ipcErrors";
-import { selectedSettingsThemeId, settingsThemePresets } from "../domain/settingsThemes";
+import { suggestedAccent, selectedSettingsThemeId, settingsThemePresets } from "../domain/settingsThemes";
 import { downloadCategories } from "../domain/categories";
-import { appFonts, loadImportedFont, type AppFont, type ImportedFont } from "../domain/appFonts";
+import { appFonts, bundledFonts, loadImportedFont, type AppFont, type ImportedFont } from "../domain/appFonts";
 import { open } from "@tauri-apps/plugin-dialog";
 import { normalizedCategoryExtensions, validCustomCategoryName } from "../domain/customCategories";
 import { exportSettingsBackup, importSettingsBackup } from "../services/settingsStorage";
@@ -62,6 +68,7 @@ import {
   chooseDownloadFolder,
 } from "../services/folderService";
 import { getGlobalDownloadSchedule, isLaunchOnStartup, setLaunchOnStartup, updateGlobalDownloadSchedule } from "../services/downloadService";
+import { FolderSetup } from "../components/FolderSetup";
 import { Toggle } from "../components/ui/Toggle";
 import { CustomSelect } from "../components/ui/CustomSelect";
 import { ThemeCustomizerModal } from "../components/ui/DiscordThemeCustomizer";
@@ -77,6 +84,9 @@ interface Props {
 export function SettingsPage({ settings, onSave, saved }: Props) {
   const { t, setLanguage } = useTranslation();
   const [draft, setDraft] = useState(settings);
+  const accentProfile = normalizeRgbConfig(draft.accentRgbConfig);
+  const [fontPreview, setFontPreview] = useState<{key:"fontScale"|"fontWeightOffset";value:number} | null>(null);
+  const draggingFont = useRef(false);
   const [resetDialogOpen,setResetDialogOpen]=useState(false);
   const [soundDialogOpen,setSoundDialogOpen]=useState(false);
   const [personalizationPanel,setPersonalizationPanel]=useState<"navigation"|"window"|"motion"|null>(null);
@@ -127,7 +137,8 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
   const [editName, setEditName] = useState("");
   const [editExts, setEditExts] = useState("");
   const [customizerModalOpen, setCustomizerModalOpen] = useState(false);
-  const [themesExpanded, setThemesExpanded] = useState(false);
+  const [setupOpen,setSetupOpen] = useState(false);
+  const [themeFilter,setThemeFilter] = useState<"featured"|"dark"|"light"|"all">("featured");
   const [rgbDialogOpen,setRgbDialogOpen] = useState(false);
   const [accentRgbDialogOpen,setAccentRgbDialogOpen] = useState(false);
   const [customFonts, setCustomFonts] = useState<ImportedFont[]>([]);
@@ -152,10 +163,15 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
     } finally { setImportingFont(false); }
   };
 
+  const panelChanges=useRef<Partial<AppSettings>>({});
   const savedPersonalization=useRef(settings);savedPersonalization.current=settings;
   const previewPersonalization=(next:AppSettings)=>{applyThemeSettings(next);window.dispatchEvent(new CustomEvent('sf-personalization-preview',{detail:next}));};
   const cancelPersonalization=()=>{const original=savedPersonalization.current;clearWindowBorderPreview(original.windowBorder);setDraft(original);previewPersonalization(original);window.dispatchEvent(new Event('sf-personalization-preview-end'));setPersonalizationPanel(null);};
-  const applyPersonalization=()=>{clearWindowBorderPreview(draft.windowBorder);onSave(draft);window.dispatchEvent(new Event('sf-personalization-preview-end'));setPersonalizationPanel(null);};
+  const applyPersonalization=()=>{
+    const next={...savedPersonalization.current,...panelChanges.current};
+    clearWindowBorderPreview(next.windowBorder);
+    setDraft(next);
+    onSave(next);window.dispatchEvent(new Event('sf-personalization-preview-end'));setPersonalizationPanel(null);};
   useEffect(()=>()=>{clearWindowBorderPreview(savedPersonalization.current.windowBorder);applyThemeSettings(savedPersonalization.current);window.dispatchEvent(new Event('sf-personalization-preview-end'));},[]);
   const selectedThemeId = selectedSettingsThemeId(draft.interfaceGradient);
 
@@ -168,8 +184,12 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
       ...(key === "organizeFoldersOnDemand" && value === true ? { autoOrganizeEnabled: false } : {}),
     };
     setDraft(next);
-    if(personalizationPanel){previewPersonalization(next);return;}
-    if (next.rootDownloadFolder.trim()) void save(next);
+    if(personalizationPanel){
+      panelChanges.current[key]=value;
+      previewPersonalization({...savedPersonalization.current,...panelChanges.current});
+      return;
+    }
+    if (key==="automaticAccent" || key==="accentColor" || next.rootDownloadFolder.trim()) void save(next);
     else setError("Escolha a pasta principal de downloads.");
   };
 
@@ -190,6 +210,23 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
       .then((enabled) => setDraft((current) => ({ ...current, launchOnStartup: enabled })))
       .catch(() => {});
   }, []);
+
+  const themeSequence = useRef(0);
+  const switchTheme = (change: () => void) => {
+    const root = document.documentElement;
+    if (!document.startViewTransition || draft.sidebarAnimation === false ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      change();
+      return;
+    }
+    const sequence = ++themeSequence.current;
+    root.classList.add("sf-switching-theme");
+    const transition = document.startViewTransition(() => flushSync(change));
+    const clear = () => {
+      if (sequence === themeSequence.current) root.classList.remove("sf-switching-theme");
+    };
+    void transition.finished.then(clear, clear);
+  };
 
   const save = async (next: AppSettings) => {
     setError(null);
@@ -378,6 +415,20 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
         subtitle={t.settings.subtitle}
         autoSavedLabel={t.settings.autoSaved}
         saved={saved}
+        action={activeTab==="personalizacao" && (
+          <button type="button" className="cfg-reset-appearance" onClick={()=>{
+            const next=resetPersonalization(draft);
+            localStorage.removeItem("sf_sidebar_width");
+            window.dispatchEvent(new Event("sf-reset-sidebar-width"));
+            clearWindowBorderPreview(next.windowBorder);
+            setDraft(next);
+            onSave(next);
+            applyThemeSettings(next);
+          }}>
+            <RotateCcw size={14}/>
+            {draft.language==="en-US"?"Reset appearance":"Restaurar personalização"}
+          </button>
+        )}
       />
 
       {error && <div className="error-banner">{error}</div>}
@@ -397,7 +448,7 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
         {/* ABA: DOWNLOADS */}
         {activeTab === "downloads" && (
           <div className="cfg-tab-view">
-            <div className="cfg-grid-2col">
+            <div className="cfg-grid-2col cfg-downloads-grid">
               {/* Coluna da Esquerda */}
               <div className="cfg-col">
                 {/* 1. Local de download */}
@@ -592,7 +643,18 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                         />
                       </div>
                     </div>
+                    <button type="button" className="cfg-item-row cfg-folder-assistant" onClick={()=>setSetupOpen(true)}>
+                      <span className="cfg-item-left">
+                        <Folder size={18} className="cfg-item-icon" />
+                        <span>
+                          <strong className="cfg-item-label">{draft.language==="en-US"?"Folder setup":"Assistente de pastas"}</strong>
+                          <span className="cfg-item-desc">{draft.language==="en-US"?"Choose where and how to organize files.":"Escolha onde salvar e como organizar os arquivos."}</span>
+                        </span>
+                      </span>
+                      <ChevronDown size={16} style={{transform:"rotate(-90deg)"}} aria-hidden="true" />
+                    </button>
                   </div>
+                  {setupOpen && <FolderSetup settings={draft} onClose={()=>setSetupOpen(false)} onSave={next=>{onSave(next);setDraft(next);}} />}
                 </div>
 
                 {/* Banner Dica */}
@@ -622,26 +684,34 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
         {/* ABA: PERSONALIZAÇÃO */}
         {activeTab === "personalizacao" && (
           <div className="cfg-tab-view">
-            <div className="personalization-reset-bar"><span>Personalização do aplicativo</span><button type="button" className="cfg-btn-alterar" onClick={()=>{const next=resetPersonalization(draft);localStorage.removeItem('sf_sidebar_width');window.dispatchEvent(new Event('sf-reset-sidebar-width'));clearWindowBorderPreview(next.windowBorder);setDraft(next);onSave(next);applyThemeSettings(next);}}><Settings2 size={15}/>Restaurar personalização</button></div>
-            <div className="personalization-categories">{([{id:'navigation',name:'Layout',description:'Navegação, formato e bordas',icon:Sliders},{id:'window',name:'Ícones e controles',description:'Ícones e botões da janela',icon:Settings2},{id:'motion',name:'Movimento e rolagem',description:'Animações, inércia e scrollbar',icon:Mouse}] as const).map(category=><button type="button" key={category.id} onClick={()=>setPersonalizationPanel(category.id)}><category.icon size={20}/><span><strong>{category.name}</strong><small>{category.description}</small></span><ChevronDown size={15}/></button>)}</div>
-            <div className="personalization-section-heading"><h3>Temas, cores e fontes</h3><p>Defina a aparência e o fundo do aplicativo.</p></div>
-            {/* Galeria de temas do aplicativo */}
-            <div className="cfg-card">
+            <div className="personalization-categories">{([{id:'navigation',name:'Layout',description:'Navegação, formato e bordas',icon:Sliders},{id:'window',name:'Ícones e controles',description:'Logo, ícones e botões da janela',icon:Settings2},{id:'motion',name:'Movimento e rolagem',description:'Animações, inércia e barra de rolagem',icon:Mouse}] as const).map(category=><button type="button" key={category.id} onClick={()=>{panelChanges.current={};setDraft(settings);setPersonalizationPanel(category.id);}}><category.icon size={20}/><span><strong>{category.name}</strong><small>{category.description}</small></span><ChevronDown size={15}/></button>)}</div>
+            <div className="cfg-card theme-library">
               <div className="cfg-card-header cfg-theme-header">
-                <div>
-                  <h3 className="cfg-card-title">{t.settings.personalization.appThemeTitle}</h3>
-                  <p className="cfg-card-subtitle">{t.settings.personalization.appThemeSubtitle}</p>
+                <h3 className="cfg-card-title">{t.settings.personalization.appThemeTitle}</h3>
+                <div className="theme-filters" role="group" aria-label={t.settings.personalization.appThemeTitle}>
+                  {(["featured","dark","light","all"] as const).map((filter,i)=>(
+                    <button key={filter} type="button" aria-pressed={themeFilter===filter}
+                      aria-controls="app-theme-gallery" onClick={()=>setThemeFilter(filter)}>
+                      {(draft.language==="en-US"?["Featured","Dark","Light","All"]:["Destaques","Escuros","Claros","Todos"])[i]}
+                    </button>
+                  ))}
                 </div>
-
               </div>
-
               <div className="cfg-card-content">
                 <div className="cfg-themes-grid" id="app-theme-gallery">
-                  {settingsThemePresets.filter((theme, index) => themesExpanded || index < 5 || (draft.interfaceStyle!=="classic98" && theme.id === selectedThemeId)).map((theme) => {
+                  {settingsThemePresets.filter(theme=>{
+                    if(themeFilter==="all")return true;
+                    if(themeFilter==="featured"){
+                      const ids=["slate","rgb-spectrum","light-pearl","rose-coal"];
+                      if(selectedThemeId && settingsThemePresets.some(item=>item.id===selectedThemeId) && !ids.includes(selectedThemeId))ids[3]=selectedThemeId;
+                      return ids.includes(theme.id);
+                    }
+                    return Boolean(theme.light)===(themeFilter==="light");
+                  }).map((theme) => {
                     const isSelected = draft.interfaceStyle!=="classic98" && !draft.localThemeId && draft.gameTheme === "none" && !draft.testTheme.enabled && selectedThemeId === theme.id;
 
                     return (
-                      <div key={theme.id} className="cfg-theme-tile-wrapper"><button
+                      <div key={theme.id} data-light={!!theme.light} className="cfg-theme-tile-wrapper"><button aria-pressed={isSelected}
                         type="button"
                         className={`cfg-theme-tile ${isSelected ? "is-selected" : ""}`}
                         onClick={() => {
@@ -649,15 +719,13 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                             const next = {
                               ...draft,
                               appColor: "slate" as const,
-                              accentColor: draft.defaultThemeInitialized ? draft.accentColor : "blue" as const,
                               defaultThemeInitialized: true,
                               interfaceStyle:"default" as const,
                               gameTheme: "none" as const,
                               localThemeId:undefined, testTheme: { ...draft.testTheme, enabled: false },
                               interfaceGradient: { ...draft.interfaceGradient, enabled: false },
                             };
-                            setDraft(next);
-                            onSave(next);
+                            switchTheme(() => { setDraft(next); onSave(next); });
                           } else if (theme.isGradient && theme.stops) {
                             const next = {
                               ...draft,
@@ -676,8 +744,7 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                                 ],
                               },
                             };
-                            setDraft(next);
-                            onSave(next);
+                            switchTheme(() => { setDraft(next); onSave(next); });
                           }
                         }}
                       >
@@ -724,16 +791,16 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                       </button>{(theme.id==='rgb-spectrum' || theme.id==='slate') && <button type="button" className="cfg-rgb-gear" aria-label={theme.id==='slate'?'Personalizar tema padrão':'Configurar tema RGB'} title={theme.id==='slate'?'Personalizar tema padrão':'Configurar RGB'} onClick={()=>theme.id==='slate'?setCustomizerModalOpen(true):setRgbDialogOpen(true)}><Settings2 size={15}/></button>}</div>
                     );
                   })}
-            <SpecialThemesCard value={draft.interfaceStyle} onPreview={interfaceStyle=>previewPersonalization({...draft,interfaceStyle})} onCancel={()=>previewPersonalization(draft)} onApply={interfaceStyle=>{const next={...draft,interfaceStyle};setDraft(next);onSave(next);}}/>
+                  {themeFilter!=="dark" && <SpecialThemesCard value={draft.interfaceStyle} onApply={()=>{
+                    if(draft.interfaceStyle==="classic98")return;
+                    const next={...draft,interfaceStyle:"classic98" as const};
+                    switchTheme(()=>{setDraft(next);onSave(next);});
+                  }}/> }
                 </div>
-                <button type="button" className="cfg-theme-gallery-toggle" aria-expanded={themesExpanded} aria-controls="app-theme-gallery" onClick={() => setThemesExpanded(expanded => !expanded)}>
-                  <ChevronDown size={16} aria-hidden="true" />
-                  {themesExpanded ? "Recolher temas" : `Ver todos os ${settingsThemePresets.length+1} temas`}
-                </button>
               </div>
             </div>
 
-            {/* Card 2: Cor de destaque (Intacto) */}
+            {/* Cor de destaque */}
             <div className="cfg-card">
               <div className="cfg-card-header">
                 <div className="cfg-card-icon-box">
@@ -741,10 +808,19 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                 </div>
                 <div>
                   <h3 className="cfg-card-title">{t.settings.personalization.accentColorTitle}</h3>
-                  <p className="cfg-card-subtitle">{t.settings.personalization.accentColorSubtitle}</p>
+                  <p className="cfg-card-subtitle">{draft.automaticAccent
+                    ? (draft.language==="en-US"?"Follows the active theme.":"A cor acompanha o tema selecionado.")
+                    : t.settings.personalization.accentColorSubtitle}</p>
+                </div>
+                <div className="accent-mode">
+                  <span data-active={!draft.automaticAccent}>Manual</span>
+                  <Toggle checked={!!draft.automaticAccent}
+                    label={draft.language==="en-US"?"Automatic accent color":"Cor de destaque automática"}
+                    onChange={enabled=>update("automaticAccent",enabled)}/>
+                  <span data-active={!!draft.automaticAccent}>{draft.language==="en-US"?"Automatic":"Automático"}</span>
                 </div>
               </div>
-              <div className="cfg-card-content">
+              {!draft.automaticAccent && <div className="cfg-card-content">
                 <div className="accent-swatches">
                   {[
                     { id: "cyan", name: "Ciano Elétrico", bg: "#06b6d4" },
@@ -774,28 +850,30 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                       onClick={() => update("accentColor", item.id as AccentColor)}
                       aria-label={item.name}
                       title={item.name}
-                    ><span className="accent-swatch-fill" aria-hidden="true" style={{background:item.bg}}/></button>{item.id==='gradient_flow' && <button type="button" className="accent-rgb-gear" aria-label="Configurar destaque RGB" title="Configurar destaque RGB" onClick={()=>setAccentRgbDialogOpen(true)}><Settings2 size={11}/></button>}</span>
+                    ><span className="accent-swatch-fill" aria-hidden="true" style={{background:item.id==='gradient_flow' ? `linear-gradient(${accentProfile.angle}deg,${accentProfile.colors.join(',')})` : item.bg}}/></button>{item.id==='gradient_flow' && <button type="button" className="accent-rgb-gear" aria-label="Configurar destaque RGB" title="Configurar destaque RGB" onClick={()=>setAccentRgbDialogOpen(true)}><Settings2 size={11}/></button>}</span>
                   ))}
                 </div>
-              </div>
+              </div>}
             </div>
 
             <GameThemesCard selected={draft.gameTheme} wallpapers={draft.themeWallpapers} onSelect={(gameTheme,wallpaperId) => {
               const next = { ...draft, interfaceStyle:"default" as const, localThemeId:undefined, gameTheme, themeWallpapers:wallpaperId?{...draft.themeWallpapers,[gameTheme]:wallpaperId}:draft.themeWallpapers, testTheme: { ...draft.testTheme, enabled: false } };
-              setDraft(next); void save(next);
+              switchTheme(() => { setDraft(next); void save(next); });
             }} />
 
-            <LocalThemes selected={draft.localThemeId} onSelect={localThemeId=>{const next={...draft,interfaceStyle:"default" as const,localThemeId,gameTheme:"none" as const,testTheme:{...draft.testTheme,enabled:false}};setDraft(next);void save(next);}}/>
+            <LocalThemes selected={draft.localThemeId} onSelect={localThemeId=>{const next={...draft,interfaceStyle:"default" as const,localThemeId,gameTheme:"none" as const,testTheme:{...draft.testTheme,enabled:false}};switchTheme(() => { setDraft(next); void save(next); });}}/>
 
             <div className="cfg-card">
               <div className="cfg-card-header">
                 <div className="cfg-card-icon-box"><Type className="cfg-card-icon" size={18} /></div>
                 <div>
                   <h3 className="cfg-card-title">{t.settings.personalization.fontTitle}</h3>
-                  <p className="cfg-card-subtitle">{t.settings.personalization.fontSubtitle}</p>
+                  <p className="cfg-card-subtitle">{draft.interfaceStyle==="classic98" ? (draft.language==="en-US"?"Classic 98 uses Tahoma. You can adjust the text size.":"O Clássico 98 usa Tahoma. Você pode ajustar o tamanho do texto.") : t.settings.personalization.fontSubtitle}</p>
                 </div>
               </div>
-              <div className="cfg-card-content cfg-font-controls">
+              <div className="font-studio">
+                <div className="font-studio-main">
+                  <div className="font-studio-options">
                 <CustomSelect
                   ariaLabel={t.settings.personalization.fontTitle}
                   value={draft.fontFamily}
@@ -806,25 +884,83 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                       ? [{ value: draft.fontFamily, label: t.settings.personalization.fontUnavailable, disabled: true }] : []),
                   ]}
                   onChange={value => update("fontFamily", value)}
-                  disabled={importingFont}
+                  disabled={importingFont || draft.interfaceStyle==="classic98"}
                 />
-                <button type="button" className="cfg-btn-import-font" disabled={importingFont} onClick={() => void importFont()}>
+                <button type="button" className="cfg-btn-import-font" disabled={importingFont || draft.interfaceStyle==="classic98"} onClick={() => void importFont()}>
                   <Upload size={15} />{importingFont ? t.settings.personalization.fontImporting : t.settings.personalization.fontImport}
                 </button>
-                <span className="cfg-font-hint">{t.settings.personalization.fontImportHint}</span>
+                  </div>
+                  <span className="cfg-font-hint">{t.settings.personalization.fontImportHint}</span>
+                  {(["fontScale","fontWeightOffset"] as const).map(key=>{
+                    const size = key==="fontScale";
+                    const english = draft.language==="en-US";
+                    const label = size ? (english?"Text size":"Tamanho do texto") : (english?"Font weight":"Espessura da fonte");
+                    const value = fontPreview?.key===key ? fontPreview.value : draft[key];
+                    const display = size ? value+"%" : value===0 ? (english?"Default":"Padrão") : (value>0?"+":"")+value;
+                    const id = size ? "sf-font-size" : "sf-font-weight";
+                    return <div key={key}>
+                      <div className="font-size-row">
+                        <label htmlFor={id}>{label}</label>
+                        <output htmlFor={id}>{display}</output>
+                        <button type="button" disabled={draft[key]===defaultSettings[key]} onClick={()=>update(key,defaultSettings[key])}
+                          aria-label={(english?"Reset ":"Restaurar ")+label.toLowerCase()}><RotateCcw size={14}/></button>
+                      </div>
+                      <div className="font-size-track">
+                        <small aria-hidden="true" style={size?undefined:{fontSize:16,fontWeight:300}}>A</small>
+                        <input id={id} type="range" min={size?90:-200} max={size?115:200} step={size?1:50} value={value}
+                          aria-valuetext={display}
+                          onPointerDown={e=>{ draggingFont.current=true; e.currentTarget.setPointerCapture(e.pointerId); }}
+                          onChange={e=>{
+                            const value=e.currentTarget.valueAsNumber;
+                            if (draggingFont.current) setFontPreview({key,value});
+                            else update(key,value);
+                          }}
+                          onLostPointerCapture={()=>{ draggingFont.current=false; setFontPreview(null); }}
+                          onPointerUp={e=>{
+                            draggingFont.current=false;
+                            setFontPreview(null);
+                            if (e.currentTarget.valueAsNumber !== draft[key]) update(key,e.currentTarget.valueAsNumber);
+                          }}/>
+                        <b aria-hidden="true" style={size?undefined:{fontSize:16,fontWeight:900}}>A</b>
+                      </div>
+                    </div>;
+                  })}
+                </div>
+                <div className="font-studio-preview" style={fontPreview ? {
+                  "--sf-font-scale": (fontPreview.key==="fontScale"?fontPreview.value:draft.fontScale)/100,
+                  "--sf-weight-offset": fontPreview.key==="fontWeightOffset"?fontPreview.value:draft.fontWeightOffset
+                } as React.CSSProperties : undefined}>
+                  <strong>{draft.language==="en-US"?"My downloads":"Meus downloads"}</strong>
+                  <span>{draft.language==="en-US"?"Songs, videos and documents":"Músicas, vídeos e documentos"}</span>
+                  <small>128 MB / 256 MB · 50%</small>
+                </div>
+              </div>
+              <div className="font-library-title">{draft.language==="en-US"?"Offline fonts":"Fontes offline"} <small>Fontsource · SIL OFL</small></div>
+              <div className="font-library">
+                {bundledFonts.map(font=><button type="button" key={font.id} disabled={importingFont || draft.interfaceStyle==="classic98"}
+                  style={{fontFamily:font.family}} aria-pressed={draft.fontFamily===font.id}
+                  onClick={()=>update("fontFamily",font.id)}>
+                  <b aria-hidden="true">Aa</b><span>{font.label}</span>
+                  {draft.fontFamily===font.id && <span aria-hidden="true">✓</span>}
+                </button>)}
               </div>
             </div>
 
             {draft.cssThemesEnabled && <details className="cfg-card css-theme-disclosure"><summary>Tema CSS</summary><TestThemesCard value={draft.testTheme} onChange={value => update("testTheme", value)} /></details>}
 
-            {personalizationPanel==='navigation'&&<PersonalizationPanel dirty={JSON.stringify(draft)!==JSON.stringify(savedPersonalization.current)} title="Layout" description="Navegação, formato da janela e contorno." onClose={cancelPersonalization} onApply={applyPersonalization}>            <div className="cfg-card"><div className="cfg-card-header"><div className="cfg-card-icon-box"><Sliders size={18}/></div><div><h3 className="cfg-card-title">Navegação</h3><p className="cfg-card-subtitle">Escolha onde posicionar as categorias.</p></div></div>
+            {personalizationPanel==='navigation'&&<PersonalizationPanel tabs={["Navegação","Formato","Contorno"]} dirty={JSON.stringify(draft)!==JSON.stringify(savedPersonalization.current)} title="Layout" description="Navegação, formato da janela e contorno." onClose={cancelPersonalization} onApply={applyPersonalization}>            <div className="cfg-card"><div className="cfg-card-header"><div className="cfg-card-icon-box"><Sliders size={18}/></div><div><h3 className="cfg-card-title">Navegação</h3><p className="cfg-card-subtitle">Escolha onde posicionar as categorias.</p></div></div>
               <div className="layout-presets-grid">{([{id:'left',name:'Barra à esquerda'},{id:'right',name:'Barra à direita'},{id:'top',name:'Abas no topo'},{id:'bottom',name:'Abas no rodapé'},{id:'titlebar',name:'Ícones na titlebar'}] as const).map(layout=><button type="button" key={layout.id} className="layout-preset" aria-pressed={(draft.navigationPosition??'left')===layout.id} onClick={()=>update('navigationPosition',layout.id)}><span className={`layout-preset-preview ${layout.id}`} aria-hidden="true"><i/><b/></span>{layout.name}</button>)}</div>
               {(draft.navigationPosition === 'top' || draft.navigationPosition === 'bottom') && (<div className="layout-options"><label className="navigation-label-option"><span><strong>Mostrar nomes nas abas</strong><small>Aplica-se apenas aos layouts de abas no topo e no rodapé.</small></span><input className="navigation-label-switch" type="checkbox" role="switch" checked={draft.navigationLabels!==false} onChange={e=>update('navigationLabels',e.target.checked)}/></label></div>)}
             </div>
 
-<WindowBorderEditor value={draft.windowBorder} onApply={windowBorder=>{const next={...draft,windowBorder};setDraft(next);previewPersonalization(next);}}/></PersonalizationPanel>}
-            {personalizationPanel==='window'&&<PersonalizationPanel dirty={JSON.stringify(draft)!==JSON.stringify(savedPersonalization.current)} title="Ícones e controles" description="Estilo dos ícones e botões da barra de título." onClose={cancelPersonalization} onApply={applyPersonalization}><fieldset className="icon-style-picker"><legend>Estilo dos ícones</legend><div className="icon-style-options"><button type="button" className="icon-style-option" aria-pressed={(draft.iconStyle??'filled')==='filled'} onClick={()=>update('iconStyle','filled')}><span className="icon-style-samples" aria-hidden="true"><FilledIconPreview variant="filled" size={23} css={false}/><FilledFolderPreview variant="filled" size={23} css={false}/></span><span><strong>Sólido</strong><small>Ícones preenchidos</small></span><span className="icon-style-radio" aria-hidden="true"/></button><button type="button" className="icon-style-option" aria-pressed={draft.iconStyle==='classic'} onClick={()=>update('iconStyle','classic')}><span className="icon-style-samples" aria-hidden="true"><NormalIconPreview size={23}/><NormalFolderPreview size={23}/></span><span><strong>Normal</strong><small>Ícones em contorno</small></span><span className="icon-style-radio" aria-hidden="true"/></button></div></fieldset><WindowControlsPicker value={draft.windowControlsStyle} onChange={value=>update('windowControlsStyle',value)}/></PersonalizationPanel>}
-            {personalizationPanel==='motion'&&<PersonalizationPanel dirty={JSON.stringify(draft)!==JSON.stringify(savedPersonalization.current)} title="Movimento e rolagem" description="Animações, força da inércia e aparência da barra de rolagem." onClose={cancelPersonalization} onApply={applyPersonalization}>            {/* Card 3: Animações e Efeitos da Interface */}
+              <BorderControls panel="shape" draft={normalizeBorderDraft(draft.windowBorder)} onChange={value=>update('windowBorder',value)}/>
+              <BorderControls panel="outline" draft={normalizeBorderDraft(draft.windowBorder)} onChange={value=>update('windowBorder',value)}/>
+            </PersonalizationPanel>}
+            {personalizationPanel==='window'&&<PersonalizationPanel tabs={["Logo","Ícones","Arquivos","Botões"]} dirty={JSON.stringify(draft)!==JSON.stringify(savedPersonalization.current)} title="Ícones e controles" description="Personalize a marca e os controles do aplicativo." onClose={cancelPersonalization} onApply={applyPersonalization}>
+              <LogoPicker source={draft.logoColorSource} onSource={source=>update("logoColorSource",source)} themeRgbConfig={draft.rgbConfig} rgb={(draft.automaticAccent?suggestedAccent(draft)==='rgb':draft.accentColor==='gradient_flow') && draft.interfaceStyle!=='classic98'} rgbConfig={draft.automaticAccent?draft.rgbConfig:draft.accentRgbConfig} adaptive={draft.logoAdaptive} onAdaptive={enabled=>update('logoAdaptive',enabled)} colors={draft.logoColors} onColors={colors=>update('logoColors',colors)} value={draft.appLogo} onChange={value=>update('appLogo',value)}/>
+              <fieldset className="icon-style-picker"><legend>Estilo dos ícones</legend><div className="icon-style-options"><button type="button" className="icon-style-option" aria-pressed={(draft.iconStyle??'filled')==='filled'} onClick={()=>update('iconStyle','filled')}><span className="icon-style-samples" aria-hidden="true"><FilledIconPreview variant="filled" size={23} css={false}/><FilledFolderPreview variant="filled" size={23} css={false}/></span><span><strong>Sólido</strong><small>Ícones preenchidos</small></span><span className="icon-style-radio" aria-hidden="true"/></button><button type="button" className="icon-style-option" aria-pressed={draft.iconStyle==='classic'} onClick={()=>update('iconStyle','classic')}><span className="icon-style-samples" aria-hidden="true"><NormalIconPreview size={23}/><NormalFolderPreview size={23}/></span><span><strong>Normal</strong><small>Ícones em contorno</small></span><span className="icon-style-radio" aria-hidden="true"/></button></div></fieldset><FileIconPicker value={draft.fileIconStyle ?? "auto"} onChange={value=>update("fileIconStyle",value)}/>
+              <WindowControlsPicker value={draft.windowControlsStyle} onChange={value=>update('windowControlsStyle',value)}/></PersonalizationPanel>}
+            {personalizationPanel==='motion'&&<PersonalizationPanel tabs={["Animações","Inércia","Barra de rolagem"]} dirty={JSON.stringify(draft)!==JSON.stringify(savedPersonalization.current)} title="Movimento e rolagem" description="Animações, força da inércia e aparência da barra de rolagem." onClose={cancelPersonalization} onApply={applyPersonalization}>            {/* Card 3: Animações e Efeitos da Interface */}
             <div className="cfg-card">
               <div className="cfg-card-header" style={{ justifyContent: "space-between" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>

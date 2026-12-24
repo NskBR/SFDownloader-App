@@ -1,5 +1,5 @@
 import {ExtensionInstancesNotice} from "../ExtensionInstancesNotice";
-import {readBrowserConnections,browserConnectionWarning} from "../../services/extensionVersionCheck";
+import {readBrowserConnections,browserConnectionWarning,connectionTooltip} from "../../services/extensionVersionCheck";
 import {WindowControlSymbols} from "../ui/WindowControlSymbols";
 import {UpdateDownloadPanel} from "../UpdateDownloadPanel";
 import {UpdateReleaseNotes} from "../UpdateReleaseNotes";
@@ -51,7 +51,7 @@ export function TitleBar({
   onNavigate,
   onOpenHelp,
 }: TitleBarProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const appleControls=useSyncExternalStore(subscribeControls,()=>document.documentElement.dataset.windowControls==='apple');
   const [showReleaseNotes,setShowReleaseNotes]=useState(false);
   const [previewUpdate,setPreviewUpdate]=useState(import.meta.env.DEV);
@@ -79,6 +79,7 @@ export function TitleBar({
       delete document.documentElement.dataset.windowMaximized;
     };
   }, []);
+  const [connectionDetails,setConnectionDetails]=useState("");
   const [extensionWarning,setExtensionWarning]=useState("");
   const [extensionConnected, setExtensionConnected] = useState<boolean | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdateDownloadProgress>(idleUpdateProgress);
@@ -91,13 +92,14 @@ export function TitleBar({
         const connected=snapshot.connected;
         if(!active||current!==revision)return;
         setExtensionConnected(connected);
+        setConnectionDetails(connectionTooltip(snapshot.instances ?? [],language==="pt-BR"));
         setExtensionWarning(browserConnectionWarning(snapshot.instances));
       }catch{/* A failed IPC request must not replace a successful version check. */}
     };
     void updateStatus();
     const timer = setInterval(()=>void updateStatus(), 3000);
     return () => {active=false;clearInterval(timer);};
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     if (!updateInfo?.available) return;
@@ -277,7 +279,7 @@ export function TitleBar({
           <button
             className={`titlebar-theme-btn titlebar-extension-button ${extensionWarning?"extension-needs-update":""}`}
             onClick={() => window.dispatchEvent(new Event("sf-open-integration"))}
-            title={extensionWarning || `${t.titlebar.browserIntegration} — ${extensionConnected ? t.titlebar.extensionConnected : t.titlebar.extensionDisconnected}`}
+            data-tooltip={connectionDetails || `${t.titlebar.browserIntegration} — ${extensionConnected ? t.titlebar.extensionConnected : t.titlebar.extensionDisconnected}`}
             aria-label={`${t.titlebar.browserIntegration} — ${extensionWarning || (extensionConnected ? t.titlebar.extensionConnected : t.titlebar.extensionDisconnected)}`}
           >
             <Puzzle size={16} />

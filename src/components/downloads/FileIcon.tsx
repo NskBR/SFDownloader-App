@@ -126,6 +126,7 @@ export function getLabelFontSize(label: string | null | undefined, mode: "archiv
 }
 
 export interface FileIconProps {
+  variant?: import("../../domain/settings").AppSettings["fileIconStyle"];
   label?: string;
   color1?: string;
   color2?: string;

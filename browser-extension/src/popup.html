@@ -7,54 +7,59 @@
   <title>SF Downloader</title>
 </head>
 <body>
-  <header class="popup-header">
-    <div class="header-left">
-      <img src="icons/sf-small.png" alt="SF Downloader" class="app-logo">
-      <div class="header-titles">
-        <div class="title-row">
-          <strong>SF Downloader</strong>
-          <span id="version-badge" class="version-badge">v0.3.9</span>
-        </div>
-      </div>
-    </div>
-    <div class="header-right">
-      <i id="connection" class="connection-dot" title="Verificando conexão..."></i>
-    </div>
+  <header>
+    <img class="app-logo" width="38" height="38" src="icons/sf-small.png" alt="">
+    <div><strong>SF Downloader</strong><div class="status"><i id="connection"></i><span id="status" role="status">Verificando conexão…</span></div></div>
+    <span id="version-badge"></span>
   </header>
-
-  <main class="popup-main">
-    <section class="page-download-card">
-      <button type="button" id="download-page" disabled>Baixar desta página</button>
-      <span id="download-page-hint" class="exclusion-hint" role="status" aria-live="polite">Verificando a página atual…</span>
-    </section>
-    <!-- Card Principal: Ativar/Desativar Captura -->
-    <div class="setting-card">
-      <div class="setting-info">
-        <strong id="auto-capture-title">Captura automática</strong>
-        <span id="auto-capture-desc">Intercepta downloads do navegador</span>
-      </div>
-      <button id="capture" role="switch" aria-checked="false" aria-label="Ativar captura automática">
-        <i class="switch-thumb"></i>
-      </button>
+  <nav>
+    <button aria-pressed="true" aria-controls="page" data-en="Current page">Página atual</button>
+    <button aria-pressed="false" aria-controls="prefs" data-en="Preferences">Preferências</button>
+    <button aria-pressed="false" aria-controls="activity" data-en="Activity">Atividade</button>
+  </nav>
+  <main id="page">
+    <div class="media">
+      <div id="art"><svg viewBox="0 0 24 24"><path d="M9 6l9 6-9 6Z"/></svg><img id="thumbnail" alt="" hidden referrerpolicy="no-referrer"></div>
+      <div><strong id="page-title"></strong><small id="download-page-hint" role="status"></small></div>
     </div>
-
-    <!-- Extensões Ignoradas -->
-    <section class="exclusion-section">
-      <div class="exclusion-header">
-        <strong id="ignored-exts-title">Extensões ignoradas</strong>
-        <button type="button" id="btn-reset-default" class="reset-link">Restaurar padrão</button>
+    <button id="download-page" disabled>Baixar desta página</button>
+    <section>
+      <div class="setting">
+        <svg viewBox="0 0 24 24"><path d="M3 4h5v9a4 4 0 008 0V4h5v9a9 9 0 01-18 0ZM3 9h5m8 0h5"/></svg>
+        <div><b id="auto-capture-title">Captura automática</b><small id="auto-capture-desc"></small></div>
+        <button id="capture" role="switch" aria-checked="false" aria-labelledby="auto-capture-title"><i></i></button>
       </div>
-      <textarea id="disabled-extensions-input" class="exclusion-input" rows="2" spellcheck="false" placeholder="Ex: JPG PNG GIF TXT"></textarea>
-      <span id="exclusion-hint" class="exclusion-hint">Separar por espaço. Esses formatos serão baixados pelo navegador.</span>
+      <button class="setting" id="filters">
+        <svg viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5v5h5M9 14h6"/></svg>
+        <span><b id="ignored-exts-title">Formatos ignorados</b><small id="filter-count"></small></span>
+        <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
     </section>
-
-    <!-- Footer de Status de Conexão -->
-    <button type="button" id="update-extension" class="extension-update">Atualizar extensão</button>
-    <span id="update-result" class="exclusion-hint" role="status" aria-live="polite"></span>
-    <footer class="status-footer">
-      <span id="status" class="status-text">Verificando conexão...</span>
-    </footer>
   </main>
+  <main id="activity" hidden>
+    <div class="heading"><b data-en="Active downloads">Downloads ativos</b><span id="active-count"></span>
+      <button id="retry"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
+    </div>
+    <small id="diagnosis" role="status" hidden></small>
+    <div id="active-list"></div>
+    <div class="heading"><b data-en="Recent activity">Envios recentes</b><button id="clear" data-en="Clear">Limpar</button></div>
+    <div id="recent-list"></div>
+  </main>
+  <main id="prefs" hidden>
+    <label class="rule"><span id="site-name"></span><input id="site-capture" type="checkbox" disabled></label>
+    <details><summary data-en="Download buttons on sites">Botões de download nos sites</summary>
+      <div id="platforms"></div>
+      <small data-en="Right-click the button for quality. Alt+Shift+D opens the current media.">Botão direito para escolher qualidade. Alt+Shift+D abre a mídia atual.</small>
+    </details>
+    <div class="heading"><b data-en="Ignored formats">Formatos ignorados</b><button id="btn-reset-default">Restaurar padrão</button></div>
+    <textarea id="disabled-extensions-input" rows="3" spellcheck="false" aria-describedby="exclusion-hint" aria-label="Formatos ignorados"></textarea>
+    <small id="exclusion-hint"></small>
+    <section class="setting">
+      <img class="app-logo" width="32" height="32" src="icons/sf-small.png" alt="">
+      <div><b data-en="App logo and theme">Logo e tema do aplicativo</b><small data-en="Change them in SF Downloader → Personalization.">Altere em SF Downloader → Personalização.</small></div>
+    </section>
+  </main>
+  <footer><button id="update-extension">Atualizar extensão</button><small id="update-result" role="status"></small></footer>
   <script src="youtube-url.js"></script>
   <script src="popup.js"></script>
 </body>

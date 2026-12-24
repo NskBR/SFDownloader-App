@@ -20,6 +20,7 @@ pub mod torrent_metadata;
 pub mod torrent_runner;
 pub mod torrent_io;
 pub mod torrent_sparse;
+mod torrent_checkpoint;
 pub mod torrent_session;
 
 pub mod schedule;

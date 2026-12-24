@@ -27,14 +27,24 @@
 @container(max-width:620px){.metrics-dashboard-scroll .metrics-body {grid-template-columns:minmax(0,1fr);}.metrics-derived,.insight-breakdowns {grid-template-columns:minmax(0,1fr);}.metrics-dashboard-scroll .metrics-chart-card {display:flex;}.insight-activity-summary > strong {font-size:23px;}.insight-activity-summary .insight-switch {margin-left:0;}}
 
 /* Compact overview; charts carry the hierarchy, rather than a wall of empty counters. */
-.metrics-header {align-items:flex-end;}.metrics-header h1 {font-size:27px;letter-spacing:-.035em;}.metrics-header p {font:11px/1.5 "Segoe UI",sans-serif;max-width:62ch;}.metrics-actions .reset-btn {height:30px;padding:0 9px;font:500 10px "Segoe UI",sans-serif;}
+.metrics-page .metrics-header {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) fit-content(60%);
+  align-items:start;
+}
+.metrics-page .metrics-actions {
+  justify-content:flex-end;
+  padding-top:8px;
+}
+.metrics-header h1 {font-size:27px;letter-spacing:-.035em;}.metrics-header p {font:11px/1.5 "Segoe UI",sans-serif;max-width:62ch;}.metrics-actions .reset-btn {height:30px;padding:0 9px;font:500 10px "Segoe UI",sans-serif;}
 .metrics-dashboard-scroll {gap:12px;}
 .metrics-dashboard-scroll .metrics-body {min-height:0;grid-template-columns:220px minmax(0,1fr);gap:12px;}
 .metrics-dashboard-scroll .metrics-chart-card {padding:14px;gap:8px;display:grid;grid-template-columns:82px minmax(0,1fr);align-content:center;}
 .metrics-dashboard-scroll .metrics-panel-title {grid-column:1 / -1;margin:0 0 4px;font:600 11px "Segoe UI",sans-serif;}
 .metrics-dashboard-scroll .donut-wrap {width:82px;height:82px;grid-column:1;grid-row:auto;}.metrics-dashboard-scroll .donut-wrap svg {width:82px;height:82px;}.metrics-dashboard-scroll .donut-center strong {font-size:14px;}.metrics-dashboard-scroll .donut-center span {font-size:8px;}
 .metrics-dashboard-scroll .donut-legend {grid-column:2;margin:0;gap:7px;}.metrics-dashboard-scroll .donut-legend li {font:9px/1.5 "Segoe UI",sans-serif;flex-wrap:wrap;gap:3px;}.metrics-dashboard-scroll .legend-pct {display:none;}.metrics-dashboard-scroll .legend-dot {width:5px;height:5px;}
-.metrics-dashboard-scroll .metrics-stats {gap:8px;}.metrics-dashboard-scroll .metric-card--hero {padding:12px 15px;display:flex;flex-direction:row;align-items:baseline;gap:12px;flex-wrap:wrap;border-left-width:2px;}.metrics-dashboard-scroll .metric-value--hero {font-size:27px;letter-spacing:-.035em;}.metrics-dashboard-scroll .metric-sub {margin-left:auto;font:10px "Segoe UI",sans-serif;}
+.metrics-dashboard-scroll .metrics-stats {gap:8px;}.metrics-dashboard-scroll .metric-card--hero {padding:12px 15px;display:flex;flex-direction:row;align-items:center;justify-content:center;text-align:center;gap:4px 14px;flex-wrap:wrap;border-left-width:2px;}.metrics-dashboard-scroll .metric-value--hero {font-size:27px;letter-spacing:-.035em;}.metrics-dashboard-scroll .metric-total {display:flex;align-items:center;gap:6px;}
+.metrics-dashboard-scroll .metric-sub {margin-left:0;font:11px "Segoe UI",sans-serif;}
 .metrics-dashboard-scroll .metrics-grid {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;gap:7px;}.metrics-dashboard-scroll .metric-card {min-height:0;padding:10px 12px;gap:5px;border-left-width:2px;}.metrics-dashboard-scroll .metric-value {font-size:17px;letter-spacing:-.02em;}.metrics-dashboard-scroll .metric-label {font:10px/1.3 "Segoe UI",sans-serif;}
 .metrics-derived {gap:0;border-bottom:1px solid var(--line);padding:2px 0 14px;}.metrics-derived article {background:transparent;border:0;border-radius:0;padding:8px 16px;gap:5px;}.metrics-derived article+article {border-left:1px solid var(--line);}.metrics-derived strong {font-size:20px;}.metrics-derived span {font:10px/1.4 "Segoe UI",sans-serif;}.metrics-derived small {font:9px/1.4 "Segoe UI",sans-serif;}
 .insights-source {margin-top:2px;}.insights-source h2 {font-size:20px;letter-spacing:-.025em;}.metrics-history-insights {gap:12px;}.metrics-history-insights article {padding:16px 18px;}
@@ -69,3 +79,110 @@
 
 /* Match the status card to the compact counter block. */
 .metrics-dashboard-scroll .donut-wrap {width:128px;height:128px;}.metrics-dashboard-scroll .donut-wrap svg {width:128px;height:128px;}
+
+.metrics-views {
+  display:flex;gap:6px;border-bottom:1px solid var(--line);flex:none;
+}
+.metrics-views button {
+  padding:9px 16px;background:transparent;color:var(--text-2);font:600 14px var(--font);
+  border:0;border-bottom:2px solid transparent;cursor:pointer;
+}
+.metrics-views button:is(:hover,[aria-pressed=true]) {color:var(--text);border-color:var(--ember-solid)}
+.metrics-page .metrics-header p,.metrics-page .insight-axis,.metrics-page .insight-switch button,
+.metrics-page .insight-speed header p,.metrics-page .speed-chart-note,.metrics-page .speed-series-details,
+.metrics-page .speed-month-caption > span,.metrics-page .speed-month-controls select {font-size:12px}
+.metrics-page .insight-switch button {padding:6px 12px;cursor:pointer}
+.metrics-page .insight-switch button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--ember-solid)}
+.metrics-page .insight-activity-summary strong {font-size:30px;font-variant-numeric:tabular-nums}
+.metrics-page .insight-activity-summary {margin:8px 0 18px}
+.activity-plot {display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
+.activity-scale {display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--text-2);text-align:right}
+.activity-plot .insight-bars {
+  height:clamp(108px,18vh,220px);gap:clamp(2px,.55vw,10px);
+  background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 25%;
+}
+.activity-plot .insight-bars button {justify-content:center;cursor:pointer;padding:0}
+.activity-plot .insight-bars i {
+  max-width:42px;border-radius:5px 5px 0 0;opacity:.83;
+  background:linear-gradient(var(--ember-solid),color-mix(in srgb,var(--ember-solid) 38%,var(--surface)));
+}
+.activity-plot .insight-bars button:is(:hover,[aria-pressed=true],:focus-visible) i {opacity:1;background:var(--ember-solid)}
+.metrics-page .insight-rank b {white-space:nowrap;font-variant-numeric:tabular-nums}
+.metrics-page .insight-rank > div {font-size:13px;padding-bottom:10px}
+.metrics-page .insight-rank i,.metrics-page .insight-rank > div::after {height:5px}
+.metrics-page .insight-speed > svg {max-height:310px}
+.metrics-page .insight-speed svg text {font:12px var(--font)}
+.metrics-page .speed-month-controls {flex-wrap:wrap}
+.metrics-page .insight-speed svg circle:hover {stroke-width:3;cursor:crosshair}
+.metrics-page .speed-average-label {color:var(--text)}
+.metrics-page .insight-breakdowns small {color:var(--text-2);font-size:12px}
+
+.metrics-dashboard-scroll,.metrics-history-insights,.insight-breakdowns,.insight-rank {min-width:0;max-width:100%}
+.metrics-page .insight-rank > div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-width:0}
+.metrics-page .insight-rank span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.metrics-page .metrics-dashboard-scroll {scrollbar-gutter:stable}
+@container(max-width:740px) {
+  .metrics-page .insight-breakdowns {grid-template-columns:minmax(0,1fr)}
+  .metrics-page .insight-queue > div {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+.metrics-history-insights .speed-report {background:var(--surface);padding:20px 22px}
+.speed-report .speed-month-controls {background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px}
+.speed-report .speed-month-controls :is(select,button) {border:0;background:transparent;height:28px;text-transform:capitalize;color:var(--text)}
+.speed-report .speed-month-controls option {background:var(--panel)}
+.speed-tools,.speed-key,.speed-picker :is(header,footer,.speed-bulk),.speed-files label,.speed-filter {
+ display:flex;gap:10px;align-items:center;
+}
+.speed-tools {justify-content:space-between;margin:16px 0;padding:12px 0;border-block:1px solid var(--line);flex-wrap:wrap}
+.speed-filter,.speed-picker footer button {font:600 13px var(--font);border:1px solid var(--line);background:var(--panel);padding:9px 13px;border-radius:9px;color:var(--text)}
+.speed-key {font-size:12px;gap:16px;flex-wrap:wrap}
+.speed-key span {max-width:136px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--text-2)}
+.speed-key i {display:inline-block;vertical-align:middle;width:14px;height:4px;border-radius:4px;margin-right:6px}
+.speed-report button {cursor:pointer}
+.speed-picker {width:min(530px,94vw);padding:0;margin:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 22px 70px #0006}
+.speed-picker::backdrop {background:#03060c88;backdrop-filter:blur(5px)}
+.speed-picker > div {max-height:85vh;display:flex;flex-direction:column;padding:22px;gap:13px}
+.speed-picker header {justify-content:space-between}
+.speed-picker h3 {font-size:21px;margin:0}
+.speed-picker header button {background:none;font-size:22px;color:var(--text-2)}
+.speed-picker p {font-size:13px;margin:0;color:var(--text-2)}
+.speed-picker input[type=search] {padding:11px 12px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px}
+.speed-bulk {font-size:12px;color:var(--text-2);flex-wrap:wrap}
+.speed-bulk span {margin-right:auto}
+.speed-bulk button {font-size:12px;color:var(--ember-solid);background:transparent}
+.speed-files {overflow:auto;min-height:0;max-height:42vh;overscroll-behavior:contain}
+.speed-files label {padding:12px 9px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)}
+.speed-files label:hover {background:var(--surface)}
+.speed-files input {width:16px;height:16px;accent-color:var(--ember-solid);flex:none}
+.speed-files span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.speed-files small {white-space:nowrap;color:var(--text-2);margin-left:auto}
+.speed-picker footer {justify-content:flex-end;padding-top:4px}
+.speed-picker footer button:last-child,.speed-filter:hover {border-color:var(--ember-solid);background:var(--ember-soft)}
+.speed-picker button:disabled {opacity:.45;cursor:default}
+
+.metrics-dashboard-scroll[data-more-below="true"] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 9px), transparent);
+}
+
+.metrics-dashboard-scroll:has(.speed-report) {
+  container: speed-panel / size;
+  padding-bottom: 0;
+}
+
+@container speed-panel (max-height: 510px) {
+  .metrics-history-insights .speed-report { padding: 10px 16px; }
+  .speed-report .speed-tools { margin: 7px 0; padding: 6px 0; }
+  .speed-report .speed-filter { padding: 6px 10px; }
+  .speed-report .speed-key { row-gap: 4px; }
+  .metrics-page .speed-report > svg {
+    margin-top: 0;
+    max-height: clamp(170px, 100cqh - 178px, 310px);
+  }
+  .metrics-page .speed-report .speed-chart-note { margin-top: 4px; max-width: none; }
+}
+
+.speed-report .speed-key {gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:2px 0}
+.speed-key button {flex:none;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:7px;background:transparent;color:var(--text-2);padding:6px 8px;font:500 12px var(--font)}
+.speed-key button:hover,.speed-key button[aria-pressed=true] {color:var(--text);background:var(--panel)}
+.speed-key button[aria-pressed=true] {font-weight:700}
+.speed-report .speed-key button:focus-visible {outline-offset:-2px}

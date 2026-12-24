@@ -1,7 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="752" height="806" viewBox="282 228 752 806" fill="none">
-<title>Logo SF — vetor com degradê e fundo transparente</title>
-<defs><linearGradient id="brand-gradient" gradientUnits="userSpaceOnUse" x1="450" y1="250" x2="558.4739" y2="1024.8137"><stop offset="0.00000" stop-color="#02adfd"/><stop offset="0.10127" stop-color="#03aefd"/><stop offset="0.20253" stop-color="#0f9afc"/><stop offset="0.30380" stop-color="#2483fb"/><stop offset="0.40506" stop-color="#3b6cfb"/><stop offset="0.50633" stop-color="#5551fb"/><stop offset="0.60759" stop-color="#693efc"/><stop offset="0.70886" stop-color="#7d33fd"/><stop offset="0.81013" stop-color="#8d27fd"/><stop offset="0.91139" stop-color="#9720fd"/><stop offset="1.00000" stop-color="#9a1efc"/></linearGradient></defs>
-<g fill="url(#brand-gradient)">
-<path id="upper-mark" d="M 476 245 C 379 245 299 320 299 415 C 299 510 378 586 476 586 L 516 586 L 567 477 L 488 477 C 447 477 414 450 414 413 C 414 377 441 348 477 348 L 735 348 L 788 246 Z"/>
-<path id="lightning-mark" d="M 639 400 L 1017 401 L 962 504 L 735 504 L 684 608 L 907 608 L 685 872 L 770 872 L 618 1018 L 493 872 L 585 872 L 655 714 L 493 714 Z"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" fill="none"><defs>
+<linearGradient id="glaze" x1="0.2" y1="0" x2=".62" y2="1"><stop stop-color="#00ddf7"/><stop offset=".46" stop-color="#068aff"/><stop offset="1" stop-color="#7834ff"/></linearGradient>
+<linearGradient id="handle" x2=".9" y2=".5"><stop stop-color="#2630bd"/><stop offset=".65" stop-color="#5261ff"/><stop offset="1" stop-color="#158dff"/></linearGradient>
+<linearGradient id="plate" x2="0" y2="1"><stop stop-color="#5132c7"/><stop offset="1" stop-color="#9d65ff"/></linearGradient>
+</defs>
+<path data-layer="plate" d="M1 105H105C102 116 80 122 53 122S4 116 1 105Z" fill="#6329df"/>
+<ellipse cx="53" cy="105" data-layer="plate" rx="52" ry="13" fill="url(#plate)"/>
+<ellipse cx="53" cy="105" data-layer="plate" rx="28" ry="5.8" fill="#5725c9"/>
+<path data-layer="handle" d="M91 48H105C131 48 123 88 81 88" stroke="url(#handle)" stroke-width="12" stroke-linecap="round"/>
+<path data-layer="cup" d="M4 42C4 30 102 30 102 42Q101 109 53 109T4 42" fill="url(#glaze)"/>
+<ellipse cx="53" cy="41" data-layer="cup" rx="49" ry="12" fill="#65edff"/>
+<ellipse cx="53" cy="41" data-layer="coffee" rx="41" ry="7" fill="#163a88"/>
+<path data-layer="bolt" d="M53 4H73L54 43H78L62 72H76L53 96L30 72H44L52 57H27Z" fill="#fff"/><path data-layer="cup" d="M13 56Q14 69 20 77" stroke="white" stroke-opacity=".42" stroke-linecap="round" stroke-width="4"/></svg>

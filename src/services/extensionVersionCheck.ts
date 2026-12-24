@@ -29,3 +29,17 @@ export function browserConnectionWarning(instances:BrowserInstance[]=[]){
  const active=instances.filter(p=>p.connected);const outdated=active.filter(p=>p.outdated).length;const unknown=active.filter(p=>!p.version).length;
  return [outdated?`${outdated} ${outdated===1?"extensão desatualizada":"extensões desatualizadas"}`:null,unknown?`${unknown} ${unknown===1?"conexão com versão não verificada":"conexões com versão não verificada"}`:null].filter(Boolean).join('. ');
 }
+
+export function connectionTooltip(instances: BrowserInstance[], pt: boolean) {
+  return instances.map(peer => {
+    const name = peer.browserName === 'Chrome' ? 'Google Chrome' : peer.browserName;
+    const profile = instances.some(other => other !== peer && other.browserName === peer.browserName)
+      ? ' · ' + peer.id.slice(0,8) : '';
+    const status = peer.disabled ? (pt ? '🔴 Desativada' : '🔴 Disabled')
+      : !peer.connected ? (pt ? '🔴 Desconectada' : '🔴 Disconnected')
+      : peer.outdated ? (pt ? '🟠 Desatualizada' : '🟠 Outdated')
+      : !validVersion(peer.version) ? (pt ? '🟠 Versão não verificada' : '🟠 Unverified version')
+      : (pt ? '🟢 Conectada' : '🟢 Connected');
+    return name + profile + '   ' + status;
+  }).join('\n');
+}

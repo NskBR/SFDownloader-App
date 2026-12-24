@@ -315,8 +315,8 @@ input, textarea, [contenteditable="true"], .path-display, .path-row {
 .navigation__group {
   display: flex; align-items: center; width: 100%;
   margin-top: 12px; padding: 5px 8px;
-  color: var(--muted); font-size: 11px; font-weight: 700;
-  letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+  color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600;
+  letter-spacing: normal; text-transform: none; cursor: pointer;
   transition: 0.15s;
 }
 .navigation__group:hover { color: var(--text-2); }
@@ -936,12 +936,6 @@ input, textarea, [contenteditable="true"], .path-display, .path-row {
 .accent-swatch.active { border-color: var(--white); box-shadow: 0 0 0 2px var(--ember-solid, var(--cyan)), 0 4px 12px rgba(0, 0, 0, 0.4); transform: scale(1.12); }
 
 /* Animação e Estilização do Tema Gradiente Animado (Cosmic Flow) */
-@keyframes sf-cosmic-gradient-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
 @keyframes sf-cosmic-icon-shift {
   0% {
     color: var(--cyan-bright) !important;
@@ -969,25 +963,10 @@ input, textarea, [contenteditable="true"], .path-display, .path-row {
   }
 }
 
-.accent-swatch[title*="Cosmic Flow"] .accent-swatch-fill {
-  background: linear-gradient(135deg, var(--cyan-bright), #7928ca, #ff007a, var(--cyan-bright)) !important;
-  background-size: 300% 300% !important;
-  animation: sf-cosmic-gradient-shift 4s ease infinite !important;
-}
+
 
 /* 1. Indicador das abas das configurações */
 /* RGB uses the same animated tokens everywhere; SVG geometry stays untouched. */
-[data-accent="gradient_flow"] .sidebar-indicator,
-[data-accent="gradient_flow"] .cfg-tabs-indicator {
-  background:var(--ember-soft);
-  border-color:var(--ember-solid);
-}
-[data-accent="gradient_flow"] .sidebar-footer-btn.active svg,
-[data-accent="gradient_flow"] .navigation__item--active svg,
-[data-accent="gradient_flow"] .cfg-card-icon-box svg {
-  color:var(--ember-solid);
-}
-
 .appcolor-swatch {
   width: 30px; height: 30px; border-radius: 9px;
   border: 1px solid var(--line); cursor: pointer; transition: 0.15s;
@@ -2109,333 +2088,6 @@ input, textarea, [contenteditable="true"], .path-display, .path-row {
 }
 .torrent-file-selection-error { color: var(--st-failed) !important; }
 
-.torrent-file-editor-window {
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  color: var(--text);
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
-}
-
-.torrent-file-editor-title {
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 7px 8px 7px 14px;
-  border-bottom: 1px solid var(--line);
-  flex-shrink: 0;
-}
-
-.torrent-file-editor-heading {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 10px;
-}
-
-.torrent-file-editor-icon {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  border: 1px solid color-mix(in srgb, var(--ember-solid) 45%, var(--line));
-  border-radius: 8px;
-  color: var(--ember-solid);
-  background: color-mix(in srgb, var(--ember-soft) 36%, transparent);
-}
-
-.torrent-file-editor-heading > span:last-child {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.torrent-file-editor-heading strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.torrent-file-editor-heading small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-2);
-  font-size: 11px;
-}
-
-.torrent-file-editor-content {
-  min-height: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-}
-
-.torrent-file-editor-intro h1 {
-  margin: 0;
-  font-size: 14px;
-  letter-spacing: -0.01em;
-}
-
-.torrent-file-editor-intro p {
-  margin: 3px 0 0;
-  color: var(--text-2);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.torrent-file-editor-loading {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  color: var(--text-2);
-  font-size: 12px;
-}
-
-.torrent-file-editor-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-2);
-  font-size: 12px;
-}
-
-.torrent-file-editor-actions .dw-btn-ghost { height: 30px; padding: 0 9px; font-size: 11px; }
-.torrent-file-editor-list { min-height: 160px; }
-
-.torrent-file-editor-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: auto 0;
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--st-failed) 55%, var(--line));
-  border-radius: 10px;
-  color: var(--st-failed);
-  font-size: 12px;
-}
-
-.torrent-file-editor-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--line);
-  flex-shrink: 0;
-}
-
-/* Editor de arquivos do torrent: diálogo amplo, inspirado em listas de seleção do sistema. */
-.torrent-file-editor-window {
-  border-radius: 18px;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--bg) 90%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 78%, transparent), var(--shadow);
-}
-
-.torrent-file-editor-title {
-  min-height: 96px;
-  padding: 16px 18px 16px 28px;
-  border-color: var(--line);
-}
-
-.torrent-file-editor-heading { gap: 16px; }
-.torrent-file-editor-icon {
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
-  border-color: color-mix(in srgb, var(--ember-solid) 66%, var(--line));
-  background: color-mix(in srgb, var(--ember-soft) 28%, transparent);
-  box-shadow: 0 0 20px color-mix(in srgb, var(--ember-soft) 35%, transparent);
-}
-.torrent-file-editor-heading > span:last-child { gap: 5px; }
-.torrent-file-editor-heading strong { font-size: 23px; letter-spacing: -0.025em; }
-.torrent-file-editor-heading small { font-size: 14px; color: var(--text-2); }
-.torrent-file-editor-title .dw-controls { align-self: center; gap: 6px; }
-.torrent-file-editor-title .dw-controls button { width: 42px; height: 42px; }
-
-.torrent-file-editor-content { gap: 20px; padding: 28px 28px 24px; }
-.torrent-file-editor-intro h1 { font-size: 22px; letter-spacing: -0.025em; }
-.torrent-file-editor-intro p { margin-top: 7px; font-size: 14px; line-height: 1.45; }
-
-.torrent-file-editor-actions {
-  align-items: center;
-  min-height: 45px;
-}
-.torrent-file-editor-actions > strong {
-  color: var(--text-2);
-  font-size: 15px;
-  font-weight: 600;
-}
-.torrent-file-editor-actions > strong b { color: var(--ember-solid); font-size: 24px; }
-.torrent-file-editor-actions > div { display: flex; gap: 10px; }
-
-.torrent-file-editor-secondary,
-.torrent-file-editor-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 11px;
-  font-size: 14px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-.torrent-file-editor-secondary {
-  color: var(--text);
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-}
-.torrent-file-editor-secondary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--ember-solid) 52%, var(--line));
-  background: color-mix(in srgb, var(--ember-soft) 22%, var(--surface));
-}
-.torrent-file-editor-secondary:disabled { opacity: 0.48; cursor: default; }
-.torrent-file-editor-primary {
-  color: var(--on-ember, #071015);
-  border: 1px solid transparent;
-  background: var(--ember);
-  box-shadow: 0 7px 18px color-mix(in srgb, var(--ember-soft) 64%, transparent);
-}
-.torrent-file-editor-primary:hover:not(:disabled) { background: var(--ember-strong); }
-.torrent-file-editor-primary:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
-.torrent-file-editor-empty-mark {
-  width: 19px;
-  height: 19px;
-  box-sizing: border-box;
-  border: 2px solid var(--text-2);
-  border-radius: 4px;
-}
-
-.torrent-file-editor-table {
-  min-height: 0;
-  flex: 1;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: color-mix(in srgb, var(--bg-fill, var(--bg)) 58%, transparent);
-}
-.torrent-file-editor-table-head,
-.torrent-file-editor-row {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 124px;
-  align-items: center;
-}
-.torrent-file-editor-table-head {
-  min-height: 66px;
-  border-bottom: 1px solid var(--line);
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 700;
-}
-.torrent-file-editor-table-head > span:last-child { text-align: right; padding-right: 28px; }
-.torrent-file-editor-table-body { max-height: 100%; overflow-y: auto; }
-.torrent-file-editor-row {
-  min-height: 66px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
-  cursor: pointer;
-  outline: 0;
-}
-.torrent-file-editor-row:last-child { border-bottom: 0; }
-.torrent-file-editor-row:hover:not(.locked),
-.torrent-file-editor-row:focus-visible:not(.locked) { background: color-mix(in srgb, var(--ember-soft) 18%, transparent); }
-.torrent-file-editor-row.selected { background: color-mix(in srgb, var(--ember-soft) 25%, transparent); }
-.torrent-file-editor-row.locked { cursor: default; opacity: 0.72; }
-
-.torrent-file-editor-check {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-left: 16px;
-  padding: 0;
-  border: 2px solid var(--text-2);
-  border-radius: 6px;
-  color: var(--on-ember, #071015);
-  background: transparent;
-  cursor: pointer;
-}
-.torrent-file-editor-check.checked { border-color: var(--ember-solid); background: var(--ember-solid); }
-.torrent-file-editor-check:disabled { cursor: default; opacity: 0.68; }
-.torrent-file-editor-name {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 14px;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 550;
-}
-.torrent-file-editor-name > svg:first-child { flex: 0 0 auto; color: var(--ember-solid); }
-.torrent-file-editor-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.torrent-file-editor-name > svg:last-child { flex: 0 0 auto; color: var(--text-2); }
-.torrent-file-editor-row > b {
-  padding-right: 28px;
-  color: var(--text-2);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.torrent-file-editor-footer {
-  gap: 14px;
-  padding: 20px 28px;
-  border-color: var(--line);
-}
-.torrent-file-editor-footer .torrent-file-editor-secondary,
-.torrent-file-editor-footer .torrent-file-editor-primary { height: 54px; padding: 0 27px; font-size: 17px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .torrent-file-editor-secondary,
-  .torrent-file-editor-primary { transition: none; }
-}
-
-/* Variante compacta: preserva a tabela como área dominante da janela. */
-.torrent-file-editor-title { min-height: 72px; padding: 10px 14px 10px 20px; }
-.torrent-file-editor-heading { gap: 11px; }
-.torrent-file-editor-icon { width: 42px; height: 42px; border-radius: 12px; }
-.torrent-file-editor-icon svg { width: 22px; height: 22px; }
-.torrent-file-editor-heading strong { font-size: 18px; }
-.torrent-file-editor-heading small { font-size: 12px; }
-.torrent-file-editor-title .dw-controls button { width: 34px; height: 34px; }
-.torrent-file-editor-content { gap: 12px; padding: 16px 20px; }
-.torrent-file-editor-intro h1 { font-size: 17px; }
-.torrent-file-editor-intro p { margin-top: 4px; font-size: 12px; }
-.torrent-file-editor-actions { min-height: 36px; }
-.torrent-file-editor-actions > strong { font-size: 13px; }
-.torrent-file-editor-actions > strong b { font-size: 19px; }
-.torrent-file-editor-actions > div { gap: 7px; }
-.torrent-file-editor-secondary { height: 34px; padding: 0 11px; gap: 6px; border-radius: 9px; font-size: 12px; }
-.torrent-file-editor-empty-mark { width: 15px; height: 15px; border-width: 1px; border-radius: 3px; }
-.torrent-file-editor-table { border-radius: 11px; }
-.torrent-file-editor-table-head,
-.torrent-file-editor-row { grid-template-columns: 42px minmax(0, 1fr) 92px; }
-.torrent-file-editor-table-head { min-height: 48px; font-size: 12px; }
-.torrent-file-editor-table-head > span:last-child { padding-right: 16px; }
-.torrent-file-editor-row { min-height: 52px; }
-.torrent-file-editor-check { width: 23px; height: 23px; margin-left: 10px; border-width: 1px; border-radius: 5px; }
-.torrent-file-editor-name { gap: 9px; font-size: 13px; }
-.torrent-file-editor-name > svg:first-child { width: 20px; height: 20px; }
-.torrent-file-editor-row > b { padding-right: 16px; font-size: 12px; }
-.torrent-file-editor-footer { gap: 9px; padding: 12px 20px; }
-.torrent-file-editor-footer .torrent-file-editor-secondary,
-.torrent-file-editor-footer .torrent-file-editor-primary { height: 42px; padding: 0 17px; font-size: 14px; }
-
 .dw-btn-back-main {
   height: 32px;
   padding: 0 20px;
@@ -2783,10 +2435,14 @@ html, body, #root, .window-frame {
 }
 
 :root[data-gradient="true"] .download-card {
-  background: rgba(20, 24, 33, 0.65) !important;
+  background: color-mix(in srgb, var(--surface) 65%, transparent) !important;
   backdrop-filter: blur(12px) saturate(160%) !important;
   border: 1px solid var(--white-08);
   border-left-width: 4px !important;
+}
+
+:root[data-gradient="true"] .download-card:where(:hover) {
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent) !important;
 }
 
 :root[data-gradient="true"] .download-card.status-downloading { border-left-color: var(--st-downloading, var(--ember-solid)) !important; }
@@ -3568,7 +3224,7 @@ html, body, #root, .window-frame {
    CONFIGURAÇÕES — REDESIGN COMPLETO BASEADO NA FOTO DE REFERÊNCIA
    ========================================================================== */
 .cfg-container {
-  padding: 10px 20px 6px;
+  padding: 10px 20px 0;
   width: 100%;
   max-width: 1000px;
   margin: 0 auto;
@@ -3828,145 +3484,24 @@ html, body, #root, .window-frame {
 /* Card Selection Styling (1 arquivo selecionado = cinza; >1 arquivos = cor destaque) */
 .download-card.selected.selected-single,
 .download-card.selected:not(.selected-multi) {
-  border-bottom: 2.5px solid rgba(148, 163, 184, 0.5) !important;
-  background: var(--white-04) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(148, 163, 184, 0.15) !important;
+  border-bottom: 2.5px solid color-mix(in srgb, var(--text-2) 50%, transparent) !important;
+  background: var(--surface-2) !important;
+  box-shadow: var(--shadow) !important;
 }
 
 .download-card.selected.selected-multi {
   border-bottom: 2.5px solid var(--ember, var(--accent-primary)) !important;
-  background: var(--ember-soft, rgba(0, 184, 132, 0.09)) !important;
+  background: linear-gradient(var(--ember-soft), var(--ember-soft)), var(--surface) !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 2px 8px var(--ember-soft, rgba(0, 184, 132, 0.2)) !important;
 }
 
 /* ==========================================================================
    SPLASH SCREEN & BOOT LOADER (COFFEE CUP WITH DOWNLOAD ICON)
    ========================================================================== */
-.sf-splash-screen,
-.boot-loader {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 99999;
-  background: radial-gradient(circle at 50% 40%, #1a1e29 0%, #0b0d12 70%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  user-select: none;
-  -webkit-user-select: none;
-  transition: opacity 0.4s ease, visibility 0.4s ease;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.sf-splash-fade {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-.sf-splash-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-
-.sf-splash-cup-wrap {
-  position: relative;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.5));
-}
-
-.sf-splash-steam .sf-steam-1 {
-  animation: sf-steam-drift 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  transform-origin: bottom center;
-}
-
-.sf-splash-steam .sf-steam-2 {
-  animation: sf-steam-drift 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.6s;
-  transform-origin: bottom center;
-}
-
-@keyframes sf-steam-drift {
-  0% {
-    opacity: 0;
-    transform: translateY(6px) scaleX(0.9);
-  }
-  40% {
-    opacity: 0.55;
-  }
-  80% {
-    opacity: 0.2;
-    transform: translateY(-8px) scaleX(1.15);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-14px) scaleX(1.3);
-  }
-}
-
-.sf-splash-arrow {
-  filter: drop-shadow(0 2px 5px rgba(245, 158, 11, 0.45));
-  animation: sf-arrow-subtle-bounce 2s ease-in-out infinite;
-}
-
-@keyframes sf-arrow-subtle-bounce {
-  0%, 100% { transform: translate(76px, 85px); }
-  50% { transform: translate(76px, 87px); }
-}
-
-.sf-splash-text {
-  font-family: var(--window-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: 0.6px;
-  color: #94a3b8;
-  margin: 0;
-}
-
-.sf-splash-dots {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sf-splash-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #334155;
-  transition: all 0.3s ease;
-}
-
-.sf-dot-1 {
-  animation: sf-dot-glow 1.2s ease-in-out infinite 0s;
-}
-
-.sf-dot-2 {
-  animation: sf-dot-glow 1.2s ease-in-out infinite 0.25s;
-}
-
-.sf-dot-3 {
-  animation: sf-dot-glow 1.2s ease-in-out infinite 0.5s;
-}
-
-@keyframes sf-dot-glow {
-  0%, 100% {
-    background: #334155;
-    transform: scale(1);
-    box-shadow: none;
-  }
-  40% {
-    background: var(--accent-warning);
-    transform: scale(1.25);
-    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
-  }
-}
+.boot-loader { z-index: 99999; transition: opacity .4s ease; }
+.boot-loader.sf-splash-fade { opacity: 0; pointer-events: none; }
+html[data-boot-motion="false"] .boot-loader { transition: none; }
+@media (prefers-reduced-motion: reduce) { .boot-loader { transition: none; } }
 
 /* ==========================================================================
    Janela de Debug / Logs do Sistema (.dbg-window)
@@ -4568,9 +4103,9 @@ html, body, #root, .window-frame {
 .navigation__item--active .counter-badge { color: var(--ember-solid); background: color-mix(in srgb, var(--ember-soft) 94%, transparent); }
 .navigation__group {
   align-self: stretch; min-height: 25px; margin: 0; padding: 3px 9px; color: var(--muted);
-  font-size: 10px; font-weight: 720; letter-spacing: .1em;
+  font-size: 12px;
 }
-.navigation__group-label { gap: 7px; }
+.navigation__group-label { gap: 7px; font-size: 12px; }
 .navigation__group-label::after { margin-left: 10px; background: linear-gradient(90deg, var(--line-soft), transparent); }
 .navigation__item--child { min-height: 38px; padding-left: 14px; font-size: 12.5px; }
 .navigation__item--child .navigation__icon { width: 29px; height: 29px; flex-basis: 29px; border: 0; border-radius: 0; background: transparent; }
@@ -4586,7 +4121,8 @@ html, body, #root, .window-frame {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--text) 7%, transparent),
     0 10px 24px color-mix(in srgb, var(--bg) 22%, transparent);
-  backdrop-filter: blur(16px) saturate(125%);
+  /* Keep the buttons above the moving indicator in the sidebar stacking context. */
+  backdrop-filter: none;
 }
 .sidebar-indicator { z-index: 2; }
 .navigation__item,
@@ -4667,6 +4203,8 @@ html, body, #root, .window-frame {
 .dw-controls { flex: 0 0 auto; gap: 2px; align-self: flex-start; }
 .dw-body { flex: 1; gap: 16px; padding: 12px 16px; align-items: flex-start; }
 .dw-left { width: 74px; align-self: flex-start; padding-top: 0; }
+.dw-complete .dw-body { align-items: center; padding-block: 2px 14px; }
+.dw-complete .dw-left { align-self: center; }
 .dw-donut { width: 74px; height: 74px; }
 .dw-donut-center { gap: 4px; text-align: center; line-height: 1; padding: 0; }
 .dw-donut > svg { display: block; width: 74px; height: 74px; overflow: visible; }
@@ -4935,7 +4473,7 @@ html[data-test-theme="true"][data-test-preset] .cfg-history-dialog > footer butt
 .dw-details-header-title { pointer-events:none; }
 
 /* Search is a flexible command field, with one quiet inset focus edge. */
-.downloads-toolbar { width:100%; max-width:1320px; margin-inline:auto; height:auto; min-height:46px; gap:clamp(12px,2vw,28px); }
+.downloads-toolbar { width:100%; max-width:1320px; margin-inline:auto; height:auto; min-height:46px; gap:8px; }
 .downloads-toolbar .search-container { flex:1; min-width:180px; width:auto; max-width:none; height:42px; border:1px solid var(--line); border-radius:9px; background:color-mix(in srgb,var(--surface) 65%,transparent); transition:border-color .16s,background .16s; }
 .downloads-toolbar .search-container:focus-within { border-color:color-mix(in srgb,var(--ember-solid) 65%,var(--line)); box-shadow:inset 0 -2px 0 var(--ember-solid); background:var(--surface); }
 .downloads-toolbar .search-leading { display:grid;place-items:center;width:38px;flex-shrink:0;align-self:stretch;border-right:1px solid var(--line-soft);margin-right:10px; }
@@ -4973,6 +4511,10 @@ html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .w
 html:is([data-navigation-position="top"],[data-navigation-position="bottom"]) .window-frame .main-content .cfg-container {
   padding-block: 0;
 }
+
+/* All settings tabs share one bottom inset, independent of navigation position. */
+html .window-frame > .app-shell > .main-content:has(.cfg-container) {padding-bottom:10px}
+html:not([data-navigation-position="top"],[data-navigation-position="bottom"]) .window-frame > .app-shell > .main-content:has(.downloads-footer) {padding-bottom:8px}
 
 /* Keep the content centered inside themed navigation cards in every orientation. */
 html.window-type-main[data-test-theme="true"] .window-frame .sidebar .navigation__item {
@@ -5078,10 +4620,37 @@ html:is([data-navigation-position="left"],[data-navigation-position="right"]) .s
 
 
 /* Tighten the toolbar/list seam; fade only after scrolling, preserving the first card. */
-.flux-header.downloads-toolbar {margin-bottom:4px;}
-.cards-scroll-container.virtual-downloads[data-scrolled="true"] {
- -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.55) 3px,#000 8px,#000 100%);
- mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.55) 3px,#000 8px,#000 100%);
+.flux-header.downloads-toolbar {margin-bottom:4px;padding-right:0;gap:8px}
+.downloads-toolbar .header-right-group {gap:inherit}
+.flux-header.downloads-toolbar {--toolbar-height:42px}
+.downloads-toolbar :is(.search-container,.btn-layout-switcher,.sort-dropdown) {
+  box-sizing:border-box;height:var(--toolbar-height);min-height:var(--toolbar-height);
+  border-radius:10px;margin-block:0;
+}
+.downloads-toolbar .btn-layout-switcher {width:var(--toolbar-height)}
+.downloads-toolbar .sort-dropdown {padding:0;gap:0}
+.downloads-toolbar .sort-dropdown .custom-select-wrap {height:100%}
+.downloads-toolbar .sort-dropdown .custom-select-trigger {
+  height:100%;border:0;border-radius:9px 0 0 9px;background:transparent!important;
+}
+.downloads-toolbar .sort-direction {width:34px;border-left:1px solid var(--line);border-radius:0}
+.cards-scroll-container.virtual-downloads[data-scrolled="true"] { --fade-top:8px; }
+.cards-scroll-container.virtual-downloads[data-more-below="true"] { --fade-bottom:9px; }
+.cards-scroll-container.virtual-downloads:is([data-scrolled="true"],[data-more-below="true"]) {
+  mask-image:linear-gradient(to bottom,transparent,#000 var(--fade-top,0px),#000 calc(100% - var(--fade-bottom,0px)),transparent);
+}
+html.sf-switching-theme::view-transition-group(root),
+html.sf-switching-theme::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.sf-switching-theme::view-transition-new(root) {
+  animation: sf-theme-wipe 560ms cubic-bezier(.35, 0, .25, 1) both;
+  mix-blend-mode: normal;
+}
+@keyframes sf-theme-wipe {
+  from { clip-path: polygon(0 0, 0 0, 0 0); }
+  to { clip-path: polygon(0 0, 200% 0, 0 200%); }
 }
 
 /* Torrent telemetry: readable compact indicators and a non-clipping peer tooltip. */
@@ -5116,7 +4685,7 @@ html:is([data-navigation-position="left"],[data-navigation-position="right"]) .s
 .torrent-peer-tooltip > span {align-items:baseline;}.torrent-peer-tooltip b {text-align:right;}
 
 /* Stable footer anchors and reserved number slots prevent live-value layout shifts. */
-.flux-footer.downloads-footer {display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);column-gap:12px;}
+.flux-footer.downloads-footer {height:36px;margin-top:4px;padding-block:0;display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);column-gap:12px;}
 .downloads-footer .footer-center {justify-self:center;}
 .downloads-footer .footer-right {justify-self:end;max-width:100%;}
 .downloads-footer .footer-right > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -5218,3 +4787,145 @@ html:is([data-navigation-position="left"],[data-navigation-position="right"]) .s
   box-shadow:none;
   border-color:color-mix(in srgb,var(--ember-solid) 40%,var(--line));
 }
+
+html[data-brand] img[data-app-logo="true"] {
+  content: var(--app-logo);
+  object-fit: contain;
+  border-radius: 0;
+}
+html:is([data-navigation-position="left"], [data-navigation-position="right"]) .sidebar .brand__logo {
+  width: clamp(44px, 7.5vh, 60px);
+  height: clamp(44px, 7.5vh, 60px);
+}
+html:is([data-navigation-position="left"], [data-navigation-position="right"]) .sidebar--compact .brand__logo {
+  width: 42px;
+  height: 42px;
+}
+
+/* Crema: cup and saucer share x=53 in a 128-unit viewBox. Leave room for the handle. */
+html:is([data-brand="crema"], [data-brand="light"]):is([data-navigation-position="left"], [data-navigation-position="right"]) .sidebar .brand__logo {
+  translate: 8.59375% 0;
+}
+
+/* Rose: the cup axis is x=54 + 6 after the SVG group translation. */
+html[data-brand="rose"]:is([data-navigation-position="left"], [data-navigation-position="right"]) .sidebar .brand__logo {
+  translate: 3.125% 0;
+}
+
+/* Inline release history */
+.cfg-updates-view {height:100%;min-height:230px}
+.cfg-updates-view .cfg-update-actions {margin:0 0 0 auto}
+.cfg-updates-view .cfg-update-result {flex-basis:100%;margin:0;text-align:right}
+.history-pane {
+  flex:1;min-height:0;overflow:hidden;display:grid;
+  grid-template-columns:clamp(144px,18%,192px) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  border:0;border-radius:14px;background:var(--panel);color:var(--text);
+}
+.history-pane .history-versions {
+  grid-row:1 / -1;display:flex;flex-direction:column;min-height:0;
+  padding:0 10px 12px;
+  background:color-mix(in srgb,var(--ember-solid) 6%,var(--panel));
+  border-right:0;
+}
+.history-versions > strong {display:flex;align-items:center;gap:9px;min-height:56px;padding:0 10px;font-size:14px}
+.history-versions > strong svg {color:var(--ember-solid)}
+.history-versions > div {display:flex;flex-direction:column;min-height:0;overscroll-behavior:contain;overflow:auto;gap:4px;padding:4px}
+.history-pane .history-versions button {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px;cursor:pointer;border-radius:8px;flex:none;font:600 13px var(--font);font-variant-numeric:tabular-nums;
+  background:transparent;color:var(--text-2);border:1px solid transparent;
+}
+.history-pane .history-versions button:hover {background:var(--surface-2);color:var(--text)}
+.history-pane .history-versions button[aria-current] {
+  background:var(--ember-soft);color:var(--text);
+  box-shadow:inset 3px 0 var(--ember-solid);
+}
+.history-versions small {font-size:10px;color:var(--text)}
+.history-pane > header {padding:8px 16px 8px 20px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-height:56px;border-bottom:0}
+.history-heading {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.history-pane .history-heading h2 {font-size:18px;line-height:1.2;margin:0}
+.history-heading span {background:var(--ember-soft);font-size:12px;font-weight:600;padding:4px 9px;border-radius:7px}
+.history-reader {
+  min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding:16px 20px;user-select:text;scrollbar-gutter:stable;
+}
+.history-reader .release-copy {font-size:14px;line-height:1.6;overflow-wrap:anywhere;max-width:90ch}
+@container (max-width:520px) {
+  .history-pane {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  .history-pane .history-versions {grid-row:2;padding:4px;border:0}
+  .history-versions > strong {display:none}
+  .history-versions > div {flex-direction:row}
+  .history-pane > header {grid-row:1;min-height:42px}
+}
+
+/* Quiet outlines on the download list, without changing hit areas or status stripes. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  /* Preserve dimensions, keyboard focus and the status stripe. */
+  html.window-type-main[data-flat-surfaces="true"] .window-frame {
+    --tile-fill: color-mix(in srgb, var(--surface) 95%, var(--text));
+    --tile-hover: color-mix(in srgb, var(--surface) 89%, var(--text));
+    --tile-selected: color-mix(in srgb, var(--surface) 76%, var(--ember-solid));
+    --tile-caption: color-mix(in srgb, var(--text-2) 72%, var(--text));
+
+    & .download-card {
+      border-block-color: transparent !important;
+      border-right-color: transparent !important;
+      background-color: var(--tile-fill) !important;
+      box-shadow: none !important;
+    }
+    & .download-card:hover { background-color: var(--tile-hover) !important; }
+    & :is(.cfg-card,.cfg-card-icon-box,.cfg-item-row,.cfg-path-display,.cfg-nav-tabs,
+      .cfg-tab-btn,.cfg-theme-tile,.theme-filters button,.personalization-categories > button,
+      .cfg-btn-alterar,.cfg-btn-secondary,.cfg-btn-import-font,.cfg-reset-appearance,.game-theme-tile,.metrics-chart-card,
+      .metrics-history-insights article,.titlebar-update-badge,.titlebar-extension-button,
+      .navigation__item,.navigation__icon,.sidebar-footer-row,.sidebar-footer-btn,
+      .search-container,.search-leading,.sort-dropdown,.sort-direction,.btn-layout-switcher,
+      .downloads-toolbar .custom-select-trigger,.card-source,.footer-action-btn,
+      .downloads-footer .custom-select-trigger) {
+      border-color: transparent !important;
+    }
+    & :is(.cfg-tabs-indicator,.sidebar-indicator,.cfg-theme-tile,.cfg-card,.btn-layout-switcher) {
+      box-shadow: none !important;
+    }
+    & :is(.cfg-tabs-indicator,.sidebar-indicator)::before { display:none; }
+    & :is(.cfg-card,.personalization-categories > button,.search-container,.sort-dropdown,
+      .btn-layout-switcher,.footer-action-btn,.downloads-footer .custom-select-trigger) {
+      background-color: var(--tile-fill) !important;
+    }
+    & :is(.personalization-categories > button,.btn-layout-switcher,.footer-action-btn,
+      .downloads-footer .custom-select-trigger,.cfg-theme-tile):hover {
+      background-color: var(--tile-hover) !important;
+    }
+    & :is(.cfg-tabs-indicator,.sidebar-indicator,.cfg-theme-tile.is-selected,
+      .theme-filters button[aria-pressed=true],.btn-layout-switcher.active,.download-card.selected) {
+      background-color: var(--tile-selected) !important;
+      color: var(--text) !important;
+    }
+    & :is(.cfg-card-subtitle,.card-source,.footer-action-btn) {
+      color: var(--tile-caption);
+    }
+    & .search-input::placeholder { color:var(--tile-caption);opacity:1; }
+    & :is(button,a):focus-visible {
+      outline:2px solid var(--text) !important;
+      outline-offset:-2px;
+    }
+  }
+}
+
+/* The window outline is drawn inside the frame, up to 6px wide. */
+html.window-type-main:not([data-interface-style="classic98"]) {
+  --shell-gutter: 7px;
+  &[data-window-border]:not([data-window-border="off"]) {
+    --shell-gutter: calc(7px + var(--custom-border-width, 0px));
+  }
+  & .window-frame > .app-shell > .main-content {
+    padding-inline: var(--shell-gutter);
+  }
+  &:is([data-navigation-position="left"],[data-navigation-position="right"]) .window-frame > .app-shell {
+    & > .sidebar { padding-inline: var(--shell-gutter); }
+    & > .main-content:has(.cfg-container) { padding-inline: var(--shell-gutter); }
+    & > .main-content .cfg-container { padding-inline: 0; }
+  }
+}
+body { font-weight:400 }

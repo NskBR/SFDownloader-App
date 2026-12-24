@@ -22,6 +22,7 @@ pub struct UpdateCheckResult {
     pub release_url: String,
     pub release_name: Option<String>,
     pub release_notes: Option<String>,
+    pub release_notes_en: Option<String>,
     pub installer_url: Option<String>,
     pub installer_name: Option<String>,
     pub installer_size: Option<u64>,
@@ -106,6 +107,7 @@ struct FilebaseManifest {
     size: u64,
     sha256: String,
     notes: Option<String>,
+    notes_en: Option<String>,
 }
 
 fn version_parts(version: &str) -> Option<[u64; 3]> {
@@ -206,6 +208,7 @@ pub async fn check_for_updates(
         release_url: format!("{UPDATE_BASE}/latest.json"),
         release_name: None,
         release_notes: None,
+        release_notes_en: None,
         installer_url: None,
         installer_name: None,
         installer_size: None,
@@ -229,6 +232,7 @@ pub async fn check_for_updates(
     result.latest_version = manifest.version;
     result.release_name = Some(format!("SFDownloader {}", result.latest_version));
     result.release_notes = manifest.notes;
+    result.release_notes_en = manifest.notes_en;
     {
         let mut state = runtime().lock().map_err(|_| "O estado do atualizador está indisponível.")?;
         state.approved_installer = result.available.then(|| {
@@ -497,6 +501,7 @@ mod tests {
             size: 100,
             sha256: "a".repeat(64),
             notes: None,
+            notes_en: None,
         };
         assert!(manifest.is_valid());
         manifest.url = installer_url("1.2.4");

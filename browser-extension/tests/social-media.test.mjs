@@ -14,7 +14,7 @@ function fixture(url,html,prefs={}) {
   const original = window.Element.prototype.attachShadow;
   window.Element.prototype.attachShadow = function(options) { const shadow=original.call(this,options); shadows.push(shadow); return shadow; };
   window.requestAnimationFrame = callback => frames.push(callback);
-  window.chrome = {runtime:{sendMessage:async message => { messages.push(message); return {ok:true,delivery:'bridge'}; }},storage:{local:{get(_keys,callback){callback(prefs);}},onChanged:{addListener(callback){change=callback;}}}};
+  window.chrome = {runtime:{getURL:path=>'moz-extension://test/'+path,sendMessage:async message => { messages.push(message); return {ok:true,delivery:'bridge'}; }},storage:{local:{get(_keys,callback){callback(prefs);}},onChanged:{addListener(callback){change=callback;}}}};
   window.eval(helper); window.eval(script);
   const flush = async () => {
     for (let i=0;i<8;i++) { await new Promise(resolve => setImmediate(resolve)); const pending=frames.splice(0); pending.forEach(callback => callback()); }
@@ -80,6 +80,7 @@ test('Reddit uses the public video manifest beside share in the action shadow ro
     const host=root.querySelector('[data-sf-social-action]');
     assert.equal(host.parentElement.id,'actions');
     const action=f.shadows.find(shadow=>shadow.host===host);
+    assert.equal(action.querySelector('button.quality').title,'Escolher qualidade no navegador');
     action.querySelector('button').click(); await f.flush();
     assert.equal(f.messages[0].url,'https://v.redd.it/97tokfai1f3i1/DASHPlaylist.mpd');
     assert.equal(f.window.sfSocialMediaSource('https://v.redd.it.evil.test/97tokfai1f3i1'),null);
@@ -148,7 +149,7 @@ test('Reel download is a separate icon action and never widens the share row',as
     assert.equal(host.style.paddingTop,'4px');
     assert.equal(host.nextElementSibling.id,'save');
     assert.equal(f.window.document.querySelector('#share').children.length,1);
-    assert.equal(f.shadows[0].querySelector('button').title,'SFDownloader · Escolher MP4 ou MP3');
+    assert.equal(f.shadows[0].querySelector('button').title,'Escolher formato no SFDownloader');
     assert.match(f.shadows[0].querySelector('style').textContent,/\.label\s*\{\s*display:none/);
   } finally {f.close();}
 });
@@ -181,4 +182,36 @@ test('Twitter video buttons use each post permalink and skip image-only posts',a
     for(const url of ['https://x.com.evil.test/test/status/123456789012345','https://x.com/test','https://user@x.com/test/status/123456789012345'])assert.equal(parse(url),null);
     f.change({captureEnabled:{newValue:false}});await f.flush();assert.equal(f.window.document.querySelector('[data-sf-social-action]'),null);
   }finally{f.close();}
+});
+
+test('X standalone post uses the page permalink and survives action bar redraws',async()=>{
+ const f=fixture('https://x.com/test/status/123456789012345/video/1',
+  '<article><div data-testid="videoPlayer"><div role="group"></div></div><div id="actions" role="group"><button data-testid="like"></button></div></article>');
+ try{
+  await f.flush();
+  const row=f.window.document.querySelector('[data-testid=videoPlayer]');
+  const selector='[data-sf-social-action="twitter"]';
+  const host=row.querySelector(selector);
+  assert.ok(host);
+  assert.equal(f.shadows[0].querySelector("button.quality"),null);
+  assert.equal(f.shadows[0].querySelector("button img").src,"moz-extension://test/icons/sf-logo.svg");
+  row.innerHTML='<button data-testid="unlike"></button>';
+  await f.flush();
+  assert.equal(row.querySelector(selector),host);
+  assert.equal(f.window.document.querySelectorAll(selector).length,1);
+  f.shadows[0].querySelector('button').click();await f.flush();
+  assert.equal(f.messages[0].url,'https://x.com/i/web/status/123456789012345');
+ }finally{f.close();}
+});
+test('X resolves a lazy player and an unlabelled action row without borrowing another post URL',async()=>{
+ const f=fixture('https://x.com/test/status/123456789012345',
+  '<div data-testid="tweet"><a href="/example/status/123456789012346/analytics"></a><div id="player"></div><div id="row"><div><button data-testid="reply"></button></div><div><button data-testid="like"></button></div></div></div><article><video></video><div role="group"></div></article>');
+ try{
+  await f.flush();assert.equal(f.shadows.length,0);
+  f.window.document.querySelector('#player').dataset.testid='videoPlayerContainer';
+  await f.flush();
+  assert.ok(f.window.document.querySelector('#player > [data-sf-social-action="twitter"]'));
+  f.shadows[0].querySelector('button').click();await f.flush();
+  assert.equal(f.messages[0].url,'https://x.com/i/web/status/123456789012346');
+ }finally{f.close();}
 });

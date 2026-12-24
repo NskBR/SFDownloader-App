@@ -118,6 +118,11 @@ impl<U: StorageFactory + ?Sized> StorageFactory for Box<U> {
 }
 
 pub trait TorrentStorage: Send + Sync {
+    // Optional checkpoints contain verified pieces only, in torrent bitfield order.
+    fn paused_payload_changed(&self) -> bool { false }
+    fn resume_bits(&self, _bytes: usize) -> Option<Vec<u8>> { None }
+    fn checkpoint(&self, _bits: &[u8]) {}
+
     /// True only for a range proven by storage to contain sparse zeros.
     /// Unknown filesystems and modified storage must conservatively return false.
     fn is_known_zero_range(&self, _file_id: usize, _offset: u64, _length: u64) -> bool { false }
@@ -178,6 +183,14 @@ pub trait TorrentStorage: Send + Sync {
 }
 
 impl<U: TorrentStorage + ?Sized> TorrentStorage for Box<U> {
+    fn paused_payload_changed(&self) -> bool { (**self).paused_payload_changed() }
+    fn resume_bits(&self, bytes: usize) -> Option<Vec<u8>> { (**self).resume_bits(bytes) }
+    fn checkpoint(&self, bits: &[u8]) { (**self).checkpoint(bits) }
+
+    fn pwrite_all_vectored(&self, file_id: usize, offset: u64, bufs: [IoSlice<'_>; 2]) -> anyhow::Result<usize> {
+        (**self).pwrite_all_vectored(file_id, offset, bufs)
+    }
+
     fn flush_file(&self, file_id: usize) -> anyhow::Result<()> {
         (**self).flush_file(file_id)
     }

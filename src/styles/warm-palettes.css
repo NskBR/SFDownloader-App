@@ -1,0 +1,63 @@
+/* Two warm palettes with readable text and shared type hierarchy. */
+html[data-warm-palette="coal"] {
+  --warm-bg: #302e2c;
+  --warm-panel: #282624;
+  --warm-surface: #393231;
+  --warm-raised: #49403e;
+  --warm-text: #f0d8b1;
+  --warm-muted: #d7bd96;
+  --warm-accent: #d7899f;
+  --warm-green: #bdd27b;
+  --warm-red: #fa8278;
+  --warm-amber: #eab362;
+  --warm-info: #8fbba8;
+  --warm-line: #776151;
+}
+
+html[data-warm-palette="parchment"] {
+  --warm-bg: #f2e9c8;
+  --warm-panel: #faf2d8;
+  --warm-surface: #ede1c4;
+  --warm-raised: #e7d8b9;
+  --warm-text: #41372f;
+  --warm-muted: #604b36;
+  --warm-accent: #905473;
+  --warm-green: #50642b;
+  --warm-red: #90554e;
+  --warm-amber: #785117;
+  --warm-info: #39665e;
+  --warm-line: #c7a77f;
+}
+
+html:is([data-warm-palette="coal"], [data-warm-palette="parchment"]) {
+  --bg: var(--warm-bg) !important;
+  --bg-fill: var(--warm-bg) !important;
+  --gradient-overlay: transparent !important;
+  --panel: var(--warm-panel) !important;
+  --surface: var(--warm-surface) !important;
+  --surface-2: var(--warm-raised) !important;
+  --text: var(--warm-text) !important;
+  --text-strong: var(--warm-text) !important;
+  --white: var(--warm-text);
+  --text-2: var(--warm-muted) !important;
+  --muted: var(--warm-muted) !important;
+  --line: var(--warm-line) !important;
+  --line-soft: color-mix(in srgb, var(--warm-line) 50%, transparent) !important;
+  --st-downloading: var(--warm-info) !important;
+  --st-completed: var(--warm-green) !important;
+  --st-failed: var(--warm-red) !important;
+  --st-cancelled: var(--warm-red) !important;
+  --st-paused: var(--warm-amber) !important;
+  --accent-danger: var(--warm-red);
+  --accent-warning: var(--warm-amber);
+  --accent-info: var(--warm-info);
+}
+
+html[data-standard-typography="true"] :is(.simple-settings > header h1, .metrics-header h1) {
+  font-size: 28px;
+  font-weight: 650;
+}
+
+html[data-standard-typography="true"] :is(.navigation__item, .search-input, .simple-settings > header p, .metrics-header p) {
+  font-size: 14px;
+}

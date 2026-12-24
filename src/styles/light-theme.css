@@ -88,3 +88,41 @@ html[data-theme="light"] :is(.cfg-btn-add-cat,.dw-btn-primary,.download-window-a
 }
 html[data-theme="light"] .cfg-btn-add-cat:disabled {opacity:1;background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--disabled)!important;}
 html[data-theme="light"] .dw-window.dw-complete .dw-donut > svg circle:nth-of-type(2) {filter:none;}
+
+html[data-theme="light"]:not([data-interface-style="classic98"]) .window-frame .download-card {
+  --text-2:color-mix(in srgb,var(--text) 35%,#536174);
+  --muted:var(--text-2);
+  border-block-color:color-mix(in srgb,var(--text) 8%,transparent)!important;
+  border-right-color:color-mix(in srgb,var(--text) 8%,transparent)!important;
+  box-shadow:none;
+}
+html[data-theme="light"]:not([data-interface-style="classic98"]) .window-frame .download-card:not(.selected,:hover,:focus-within) {
+  background:color-mix(in srgb,var(--surface) 38%,white)!important;
+}
+html[data-theme="light"]:not([data-interface-style="classic98"]) .window-frame .download-card:is(:hover,:focus-within,.selected) {
+  border-block-color:color-mix(in srgb,var(--text) 16%,transparent)!important;
+  border-right-color:color-mix(in srgb,var(--text) 16%,transparent)!important;
+}
+
+/* Keep status stripes, keyboard focus and the Classic 98 bevels intact. */
+html[data-theme="light"]:not([data-interface-style="classic98"]) .window-frame
+:is(.cfg-card,.cfg-item-row,.metric-card,.metrics-chart-card,.metrics-history-insights article,.game-theme-tile,.cfg-theme-tile) {
+  border-block-color:transparent!important;
+  border-right-color:transparent!important;
+  box-shadow:none;
+}
+html[data-theme="light"]:not([data-interface-style="classic98"]) .window-frame
+:is(.cfg-card,.cfg-item-row,.metrics-chart-card,.metrics-history-insights article,.game-theme-tile,.cfg-theme-tile) {
+  border-left-color:transparent!important;
+}
+html[data-theme="light"]:not([data-interface-style="classic98"]) .window-frame .cfg-theme-tile {
+  background:var(--panel)!important;
+}
+html[data-theme="light"]:not([data-interface-style="classic98"]) .window-frame .cfg-theme-tile:is(.is-selected,:hover) {
+  background:var(--ember-soft)!important;
+}
+.theme-library [data-light="true"] :is(.cfg-theme-preview,.cfg-mini-card) {
+  border:none!important;
+  box-shadow:none!important;
+}
+.theme-library [data-light="true"] .cfg-mini-bottom-glow {display:none}

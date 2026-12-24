@@ -1,0 +1,48 @@
+## Improvements
+- Personalization — A gear on the Default theme replaces the header’s Customize button. Save, load, replace or delete up to 12 background profiles. Settings backups include them.
+- Accents — Accent colors now sit between app themes and custom themes. New options include Lime Green, Turquoise, Indigo, Lavender, Soft Pink and Silver.
+- Accents — Each row of colors is centered, including the last row when colors wrap.
+- Gallery — The collapsed gallery uses the full width without leaving an empty column. Expand it to see Valorant.
+- RGB — RGB Spectrum has a dark animated background for readability and an independent accent color.
+- Editor — The RGB editor previews changes live on the right. Apply and save confirms changes. Cancel, close or press Esc to restore the previous theme.
+- Gradient — Edit RGB colors directly on a continuous gradient strip and add or remove stops.
+- Preview — A miniature interface shows the same color transitions as the RGB theme.
+- Personalization — The redesigned theme editor includes a color strip, validated hex input, a screen color picker where available, linear and radial backgrounds, direction, intensity, Surprise me and Reset.
+- Preview — The theme editor stays on the right as you preview changes. Apply to save or cancel or close to restore the previous theme.
+- Panels — The theme editor, RGB panel and About dialog use frosted glass tinted to match the theme.
+- Startup — The startup splash and media lookup animation remain available.
+- History — Update history lists releases and opens notes in a dedicated dialog with improved spacing, scrolling and theme colors.
+- Details — Download details now have a left-aligned title, a close button and a revised title bar drag area.
+- Sharing — Facebook detection recognizes more share controls. If a Reel has no recognizable action bar, a download button appears over the video.
+- Reddit — Added Reddit video integration and updated the package for Chrome and Chromium browsers.
+- Firefox — The app includes the Mozilla-signed Firefox 0.3.9 XPI, checked against the current extension files.
+
+## Additions
+- Facebook — Extension 0.3.9 adds Download next to Share on public Facebook Reels. Choose video or audio in the app. Content requiring sign-in may be unavailable.
+- Downloads — Right-click a failed HTTP download and choose Provide new link. The app checks resume support, file size and available initial bytes before attempting to resume with the new direct URL. Incompatible links show an error.
+- Passwords — The app checks ZIP and RAR headers without downloading the whole file. A red lock and tooltip indicate confirmed password protection. Inconclusive checks show no icon.
+- Updates — The new Updates tab brings together update checks, installed release notes and version history.
+- Reddit — Extension 0.3.9 adds a Download button for native videos in feeds and individual posts.
+- Themes — Arctic, Rose Quartz, Midnight Amber, Volcanic, Deep Ocean, Northern Lights, Solar Horizon and RGB Spectrum bring the total to 14. Expand or collapse the gallery without hiding the active theme.
+- RGB — The accent gear opens independent controls for direction, speed, colors and profiles. Both RGB editors preview changes live on the right. Apply to save or cancel, close or press Esc to undo.
+- RGB — Use the theme gear to change direction, reverse the sequence, pick 2–8 colors and choose Slow, Medium or Fast.
+- Profiles — Save, load, replace or delete up to 12 RGB profiles. Settings backups include them.
+- Loading — The download list, torrent progress and torrent file selection now show themed loading placeholders.
+- Icons — Main controls now use animated filled icons from Kineticons.
+- Extension 0.3.9 — Download from this page detects supported sites in the active tab and opens video or audio selection in the app, even when automatic capture is off.
+- Facebook — The Reels download button identifies each post’s video as you move between Reels.
+
+## Fixes
+- Preview — Fixed rounded preview clipping and the square edge around the RGB accent. The gradient now has its own circular layer with the gear outside the swatch.
+- Confirmation — Close the window directly from download details with X, or use Back to return to confirmation.
+- Passwords — Only the outer password field shows focus, removing the inner square outline.
+- Personalization — Changing the RGB theme now affects only the background and preserves your accent. RGB accents also work with other backgrounds.
+- Sound — Completion sounds can play together without waiting in a queue.
+- Themes — Improved theme colors on surfaces, indicators, buttons, counters and controls, including translucent sidebar counters.
+- RGB — Fixed unwanted accent animation on icons and kept keyboard focus visible.
+- Settings — Fixed flickering lines caused by background blur on settings cards during RGB animation.
+- Controls — Custom direction and intensity tracks remove the white native strip during RGB transitions.
+- Media — Media lookup errors no longer cause unnecessary scrolling.
+- Reddit — The button matches Reddit’s action bar and targets the selected video in feeds with multiple posts.
+- Reddit — Native videos use the public manifest when available, avoiding post lookups that can require sign-in even for public content. Platform restrictions still apply.
+- Accessibility — RGB animations respect the system’s reduced motion preference. Theme animation also follows the app’s animation setting.

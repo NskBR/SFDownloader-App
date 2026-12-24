@@ -1,3 +1,5 @@
-O SFDownloader passa a distribuir atualizações pelo Filebase.
+## Melhorias
+- Distribuição — O SFDownloader passa a distribuir atualizações pelo Filebase.
 
-O aplicativo verifica o tamanho e o SHA-256 do instalador antes de iniciar a instalação.
+## Adições
+- Integridade — O aplicativo verifica o tamanho e o SHA-256 do instalador antes de iniciar a instalação.

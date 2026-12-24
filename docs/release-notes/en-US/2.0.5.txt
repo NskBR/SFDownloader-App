@@ -1,0 +1,27 @@
+## Improvements
+- Details — Download and Peers tabs now sit in the torrent title bar to save space.
+- Verification — Integrity checks skip reads of confirmed sparse holes while still comparing hashes. Older fully preallocated files may need a complete first read.
+- Storage — New torrents no longer reserve the full logical file size upfront. Piece selection prioritizes one selected file at a time.
+- Status — Verification uses violet to distinguish it from yellow paused downloads. When resuming, the app briefly shows 100% and Verification complete before returning to download progress.
+- Downloads — Active downloads stay at the top in list and grid views. Each group keeps your chosen sort order.
+- Popovers — Only icons trigger popovers. They stay open while the pointer is inside and remain accessible by keyboard.
+- Readability — Torrent details use larger text, tighter spacing, less sensitive scrolling and a subtle focus indicator on the sort menu.
+- Extension — Instance controls are more compact and bulk actions sit beside the section title.
+
+## Additions
+- Upload — Set a preset or custom upload limit per torrent from the context menu. Limits persist across pauses, resumes and restarts.
+- Peers — See each connected peer’s IP and port, client, reported progress, seeder or leecher status, download and upload rates, bytes received and sent, ratio, transport and errors.
+- Sorting — Sort peers by download or upload speed, progress, bytes received or sent, or address. Unavailable values remain unknown. Transport alone does not establish encryption.
+- Transfers — General torrent details now include the ratio and total uploaded.
+- Torrents — Peer and tracker counts have dedicated icons. They appear after the remaining time in list view and on a separate line in grid view.
+- Popovers — View connections, speeds, time remaining and disk writes. The connections popover also shows total uploaded.
+- Extension — Enable or disable individual extension connections or all detected instances together. Disabled connections stay disabled across restarts without interrupting existing downloads.
+- Metrics — Monthly speed charts compare downloads by progress from 0 to 100% and highlight the overall average. Older samples without progress data do not generate artificial curves.
+- Disk reads — Verification shows read speed and volume. Disk writes are measured separately from network speed. Both measurements can include operating system cache activity.
+
+## Fixes
+- Torrents — Selecting nested folders no longer causes premature completion. Only valid pieces count toward completion, keeping verification reads separate from downloaded data.
+- Resume — After verification, the engine follows the latest pause or resume request without requiring another click to start downloading.
+- Status — Active torrents stay marked Downloading at zero speed instead of switching to Queued.
+- Controls — Pause and resume show immediate feedback and block repeated clicks. Already active downloads no longer trigger a resume error.
+- Interface — Stable widths for speed, time and progress prevent icons and controls from shifting. Improved alignment and readability in the footer, circular indicators and cards.

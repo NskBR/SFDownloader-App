@@ -1,0 +1,96 @@
+/* The fill and rim use the same moving strip. Keep labels readable even at a black stop. */
+html[data-accent="gradient_flow"]:not([data-interface-style="classic98"]) {
+  & :is(.cfg-tabs-indicator, .sidebar-indicator) {
+    background: var(--rgb-wash) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  & :is(.cfg-tabs-indicator, .sidebar-indicator)::before {
+    background: var(--rgb-strip) !important;
+    padding: 2px;
+    border-radius: inherit;
+    mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    mask-composite: exclude;
+  }
+  & .sidebar-indicator::after { display:none; }
+  & .sidebar .navigation__item--active :is(.navigation__icon,.counter-badge) {
+    background:var(--rgb-wash) !important;
+  }
+  & .cfg-nav-tabs .cfg-tab-btn.is-active {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  & :is(.cfg-tab-btn.is-active .cfg-tab-icon, .navigation__item--active .navigation__icon,
+        .navigation__item--active .counter-badge, .sidebar-footer-btn.active, .cfg-card-icon-box) {
+    color: var(--text) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  & :is(.navigation__item--active .navigation__icon, .navigation__item--active .counter-badge, .cfg-card-icon-box) {
+    background: var(--ember-soft) !important;
+  }
+  & :is(.toggle.toggle--on, .navigation-label-switch:checked) {
+    background: var(--rgb-strip) !important;
+    border-color: transparent !important;
+  }
+  & .tx-shell.status-downloading .tx-dashboard .tx-track i {
+    background: var(--rgb-strip);
+  }
+  & .tx-shell.status-downloading .tx-status,
+  & .tx-shell .tx-tree .tc-file-row[aria-checked="true"],
+  & .tx-shell .tx-tree .folder-root {
+    background: var(--rgb-wash), var(--surface);
+    color: var(--text);
+  }
+  & .download-card.status-downloading .card-progress-bar-fill { background: var(--rgb-strip); }
+  & :is(.btn-layout-switcher.active, .personalization-tabs button[aria-selected="true"],
+        .inertia-strength button[aria-pressed="true"], .logo-other button[aria-pressed="true"]) {
+    color:var(--text) !important;
+    background:var(--rgb-wash) padding-box,linear-gradient(var(--panel),var(--panel)) padding-box,var(--rgb-strip) border-box !important;
+    border-color:transparent !important;
+  }
+  & :is(.logo-choices button[aria-pressed="true"],
+        .window-controls-options button[aria-pressed="true"],
+        .icon-style-option[aria-pressed="true"], .layout-preset[aria-pressed="true"],
+        .scrollbar-options button[aria-pressed="true"], .border-effects button[aria-pressed="true"],
+        .border-shape-grid button[aria-pressed="true"]) {
+    color: var(--text) !important;
+    border-color: transparent !important;
+    background: var(--rgb-wash) padding-box, linear-gradient(var(--panel),var(--panel)) padding-box,
+                var(--rgb-strip) border-box !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Keep modal text and small symbols independent of the moving RGB stops. */
+html[data-accent="gradient_flow"]:not([data-interface-style="classic98"]) {
+  & :is(dialog, [role="dialog"], .sf-dialog-split, .integration-wizard) {
+    --ember-solid: var(--rgb-control-tint);
+    --ember-soft: color-mix(in srgb, var(--rgb-control-tint) 13%, transparent);
+  }
+  & :is(.sf-editor-mark, .sf-dialog-rail-symbol, .help-contact-btn) {
+    background: var(--ember-soft);
+    color: var(--text);
+    border-color: var(--line);
+  }
+  & .help-dialog :is(.help-features li svg, .help-contact-btn svg) {
+    color: var(--ember-solid) !important;
+  }
+  & .help-dialog > footer .help-link {
+    background: transparent !important;
+    color: var(--text-2) !important;
+  }
+  & .help-dialog > footer .help-link:hover { color: var(--text) !important; }
+  & :is(.integration-wizard-next, .integration-wizard-browsers button[aria-pressed="true"], .help-dialog .help-close-action, .primary-button, .new-download-button,
+        .dw-btn-primary, .tx-shell .tx-primary, .btn-primary, .media-button.media-primary,
+        .download-window-actions button.primary, .progress-actions button.resume,
+        .torrent-confirm-window .tc-btn-cyan-solid, .gradient-segmented button.active,
+        .cfg-patch-versions button[aria-pressed="true"], .personalization-panel-actions button:last-child,
+        .rgb-dialog .rgb-apply, .border-custom-dialog > footer button:last-child) {
+    color: var(--text) !important;
+    border: 1px solid transparent !important;
+    background: var(--rgb-wash) padding-box,linear-gradient(var(--panel),var(--panel)) padding-box,var(--rgb-strip) border-box !important;
+    box-shadow: none !important;
+  }
+}

@@ -66,8 +66,8 @@ export const inspectDownload = (url: string, requestId?: string) =>
     url,
     requestId: requestId || null,
   });
-export const openDownloadConfirmation = (token: string, url = "") =>
-  invoke<void>("open_download_confirmation", { token, url });
+export const openDownloadConfirmation = (token: string, url = "", quality?: number, mediaSettings?: {fps?:number;bitrate?:number;cover?:boolean}) =>
+  invoke<void>("open_download_confirmation", { token, url, ...(quality != null ? {quality,mediaSettings} : {}) });
 
 // Dedupe global (nível de módulo, sobrevive a remount/StrictMode) para impedir
 // janelas de confirmação duplicadas da MESMA URL disparadas em sequência por
@@ -281,6 +281,7 @@ export interface UpdateCheckResult {
   release_url: string;
   release_name?: string | null;
   release_notes?: string | null;
+  release_notes_en?: string | null;
   installer_url?: string | null;
   installer_name?: string | null;
   installer_size?: number | null;

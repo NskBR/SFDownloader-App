@@ -1,0 +1,15 @@
+html .sf-tooltip,html .torrent-peer-tooltip {
+  background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 17%,transparent);
+  border-radius:10px;box-shadow:0 5px 18px #0003,0 1px 4px #0002;
+  font:500 12px/1.45 var(--font,"Segoe UI",sans-serif);text-align:left;
+}
+html .sf-tooltip {
+  position:fixed;inset:auto;margin:0;padding:7px 11px;box-sizing:border-box;
+  width:max-content;max-width:min(320px,calc(100vw - 12px));max-height:calc(100vh - 12px);
+  pointer-events:none;overflow-wrap:anywhere;white-space:pre-line;z-index:100000;
+}
+html[data-interface-style="classic98"] .sf-tooltip {background:#ffffdf;color:#111;border:1px solid #111;border-radius:0;box-shadow:none}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-interface-motion="false"]) .sf-tooltip {animation:sf-tip-in .13s ease-out}
+}
+@keyframes sf-tip-in {from{opacity:.85;transform:translateY(2px)}to{opacity:1;transform:none}}

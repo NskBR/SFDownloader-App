@@ -31,13 +31,13 @@ const i18n = {
     updateOldApp: "Atualize o SFDownloader para usar este botão.",
     autoCaptureTitle: "Captura automática",
     autoCaptureDesc: "Intercepta downloads do navegador",
-    ignoredExtsTitle: "Extensões ignoradas",
+    ignoredExtsTitle: "Formatos ignorados",
     restoreDefault: "Restaurar padrão",
     ignoredPlaceholder: "Ex: JPG PNG GIF TXT",
     ignoredHint: "Separar por espaço. Esses formatos serão baixados pelo navegador.",
     statusChecking: "Verificando conexão...",
     statusDisabled: "Ative a captura automática para conectar",
-    statusConnected: "SF Downloader conectado e ativo",
+    statusConnected: "Conectado ao aplicativo",
     statusDisconnected: "Abra o SF Downloader para conectar",
     titleDisabled: "Integração desativada pelo usuário",
     titleConnected: "SF Downloader conectado e ativo",
@@ -62,7 +62,7 @@ const i18n = {
     ignoredHint: "Separate with space. These formats will be downloaded by the browser.",
     statusChecking: "Checking connection...",
     statusDisabled: "Enable automatic capture to connect",
-    statusConnected: "SF Downloader connected and active",
+    statusConnected: "Connected to the app",
     statusDisconnected: "Open SF Downloader to connect",
     titleDisabled: "Integration disabled by user",
     titleConnected: "SF Downloader connected and active",
@@ -88,7 +88,15 @@ function applyLanguage(lang) {
 
   if (btnResetDefault) btnResetDefault.textContent = dict.restoreDefault;
 
-  if (disabledInput) disabledInput.placeholder = dict.ignoredPlaceholder;
+  if (disabledInput) {
+    disabledInput.placeholder = dict.ignoredPlaceholder;
+    disabledInput.setAttribute("aria-label", dict.ignoredExtsTitle);
+  }
+  document.querySelectorAll("[data-en]").forEach(el => {
+    el.dataset.pt ||= el.textContent;
+    el.textContent = currentLanguage === "en-US" ? el.dataset.en : el.dataset.pt;
+  });
+  refreshCount();
 
   const elIgnoredHint = document.querySelector("#exclusion-hint");
   if (elIgnoredHint) elIgnoredHint.textContent = dict.ignoredHint;
@@ -107,6 +115,41 @@ function storageGet(keys) {
 
 function storageSet(values) {
   return new Promise(resolve => chrome.storage.local.set(values, resolve));
+}
+
+function refreshCount() {
+  const count = new Set(parseExclusionInput(disabledInput.value)).size;
+  document.querySelector("#filter-count").textContent = currentLanguage === "en-US"
+    ? count + (count === 1 ? " format" : " formats") + " in browser"
+    : count + (count === 1 ? " formato" : " formatos") + " no navegador";
+}
+function openPanel(id) {
+  if (id === "activity") { void showRecent(); refreshActivity(); }
+  document.querySelectorAll("nav button").forEach(button => {
+    const panel = button.getAttribute("aria-controls");
+    button.setAttribute("aria-pressed",String(panel === id));
+    document.getElementById(panel).hidden = panel !== id;
+  });
+}
+document.querySelectorAll("nav button").forEach(button =>
+  button.addEventListener("click",() => openPanel(button.getAttribute("aria-controls"))));
+document.querySelector("#filters").addEventListener("click",() => {
+  openPanel("prefs");
+  disabledInput.focus();
+});
+
+let renderedLogo;
+function applyLogo(encoded) {
+  if (!encoded || encoded === renderedLogo || encoded.length !== 5464) return;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    const rgba = Uint8ClampedArray.from(atob(encoded), c => c.charCodeAt(0));
+    canvas.getContext("2d").putImageData(new ImageData(rgba,32,32),0,0);
+    const url = canvas.toDataURL();
+    document.querySelectorAll(".app-logo").forEach(img => { img.src = url; });
+    renderedLogo = encoded;
+  } catch { /* Keep the bundled fallback. */ }
 }
 
 function renderCapture(enabled) {
@@ -131,6 +174,7 @@ function formatExclusions(arr) {
 
 async function updateDisabledExtensions(disabledArray) {
   const value = [...new Set(disabledArray)].sort();
+  refreshCount();
   await storageSet({ disabledExtensions: value });
   chrome.runtime.sendMessage({
     type: "extension-filters-updated",
@@ -174,19 +218,22 @@ function applyTheme(themeAccent, themeBg) {
   const light = colors.length > 0 && colors.reduce((sum,c)=>sum+luminance(c),0)/colors.length > .4;
   root.dataset.theme = light ? 'light' : 'dark';
   root.style.colorScheme = light ? 'light' : 'dark';
-  if (themeAccent) {
-    const ink = light ? `color-mix(in srgb, ${themeAccent} 65%, #132334)` : themeAccent;
+  if (themeAccent && /^#[0-9a-f]{6}$/i.test(themeAccent)) {
+    const bright = luminance(themeAccent) > .179;
+    root.style.setProperty("--ink", bright ? "#070b10" : "#fff");
+    const ink = light ? `color-mix(in srgb, ${themeAccent} 65%, #132334)` : bright ? themeAccent : `color-mix(in srgb, ${themeAccent} 55%, white)`;
     root.style.setProperty('--ember', ink);
     root.style.setProperty('--ember-solid', themeAccent);
     root.style.setProperty('--accent-cyan', ink);
     root.style.setProperty('--st-connected', light ? '#087649' : themeAccent);
     root.style.setProperty('--ember-soft', `color-mix(in srgb, ${themeAccent} 16%, transparent)`);
   }
-  if (themeBg) root.style.setProperty('--bg-fill', themeBg);
+  if (themeBg && !/url\s*\(/i.test(themeBg)) root.style.setProperty('--bg-fill', themeBg);
 }
 
 function updateThemeAndLangFromStorage() {
-  chrome.storage.local.get(["themeAccent", "themeBg", "language"], ({ themeAccent, themeBg, language }) => {
+  chrome.storage.local.get(["themeAccent", "themeBg", "language", "themeLogo"], ({ themeAccent, themeBg, language, themeLogo }) => {
+    applyLogo(themeLogo);
     applyTheme(themeAccent, themeBg);
     if (language) applyLanguage(language);
   });
@@ -232,6 +279,7 @@ storageGet({ captureEnabled: false, disabledExtensions: null, themeAccent: null,
     renderCapture(captureEnabled);
     if (disabledInput) {
       disabledInput.value = formatExclusions(disabled);
+      refreshCount();
     }
   },
 );
@@ -288,16 +336,26 @@ const activeMediaTab=()=>new Promise(resolve=>{
     if(chrome.runtime.lastError){resolve(null);return;}
     const tab=tabs?.[0];
     const url=tab?.url && (globalThis.sfYouTubeSource(tab.url) || globalThis.sfSocialMediaSource(tab.url));
-    resolve(url?{url,platform:globalThis.sfMediaPlatform(url)}:null);
+    resolve(url?{url,privateTab:tab.incognito,title:tab.title,platform:globalThis.sfMediaPlatform(url)}:null);
   });
 });
 async function refreshDownloadPage(){
   const media=await activeMediaTab();
   downloadPageButton.textContent=pageText('Baixar desta página','Download from this page');
   downloadPageButton.disabled=!media;
+  const title=document.querySelector("#page-title");
+  title.textContent=media?.title || (media ? pageText("Mídia disponível","Media available") : pageText("Nenhuma mídia detectada","No media detected"));
+  title.title=title.textContent;
+  const thumb=document.querySelector("#thumbnail");
+  const id=media?.platform==="youtube" && new URL(media.url).searchParams.get("v");
+  thumb.hidden=true;
+  if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) {
+    thumb.onload=()=>{thumb.hidden=false;};
+    thumb.src="https://i.ytimg.com/vi/"+id+"/mqdefault.jpg";
+  }
   downloadPageHint.textContent=media
     ?pageText('Vídeo detectado em ','Video detected on ')+({youtube:'YouTube',instagram:'Instagram',tiktok:'TikTok',reddit:'Reddit',facebook:'Facebook',twitter:'Twitter / X'}[media.platform] || '')
-    :pageText('Abra um vídeo ou Reel do YouTube, Instagram, TikTok, Reddit ou Facebook.','Open a video or Reel on YouTube, Instagram, TikTok, Reddit or Facebook.');
+    :pageText('Abra um vídeo ou Reel do YouTube, Instagram, TikTok, Reddit, X ou Facebook.','Open a video or Reel on YouTube, Instagram, TikTok, Reddit, X or Facebook.');
 }
 downloadPageButton?.addEventListener('click',async()=>{
   if(pageDownloadBusy)return;
@@ -307,7 +365,7 @@ downloadPageButton?.addEventListener('click',async()=>{
     // Query again on click: never reuse a URL cached before tab navigation.
     const media=await activeMediaTab();
     if(!media){await refreshDownloadPage();return;}
-    const result=await new Promise(resolve=>chrome.runtime.sendMessage({type:'popup-download-media',url:media.url},response=>resolve(chrome.runtime.lastError?null:response)));
+    const result=await new Promise(resolve=>chrome.runtime.sendMessage({type:'popup-download-media',url:media.url,...(media.privateTab ? {privateTab:true} : {})},response=>resolve(chrome.runtime.lastError?null:response)));
     downloadPageHint.textContent=result?.ok
       ?result.delivery==='protocol'?pageText('Confirme a abertura do SFDownloader no navegador.','Confirm opening SFDownloader in your browser.'):pageText('Escolha vídeo ou áudio no SFDownloader.','Choose video or audio in SFDownloader.')
       :pageText('Não foi possível abrir. Inicie o SFDownloader e tente novamente.','Could not open. Start SFDownloader and try again.');
@@ -315,3 +373,119 @@ downloadPageButton?.addEventListener('click',async()=>{
   finally{pageDownloadBusy=false;downloadPageButton.disabled=!(await activeMediaTab());downloadPageButton.textContent=pageText('Baixar desta página','Download from this page');}
 });
 if(downloadPageButton)void storageGet(['language']).then(({language})=>{applyLanguage(language);return refreshDownloadPage();});
+const field = id => document.getElementById(id);
+async function configureSites() {
+  const {hiddenButtons = [], excludedHosts = [], language} = await storageGet(["hiddenButtons","excludedHosts","language"]);
+  applyLanguage(language);
+  function bind(input, key, list, value) {
+    input.checked = !list.includes(value);
+    input.onchange = async () => {
+      const saved = await storageGet([key]);
+      const entries = new Set(saved[key] || []);
+      if (input.checked) entries.delete(value);
+      else entries.add(value);
+      chrome.storage.local.set({[key]:Array.from(entries)});
+    };
+  }
+  chrome.tabs.query({active:true,currentWindow:true}, tabs => {
+    let host;
+    try {
+      const url = new URL(tabs[0].url);
+      if (["http:","https:"].includes(url.protocol)) host = url.hostname;
+    } catch {}
+    field("site-name").textContent = host ? pageText("Capturar em ","Capture on ") + host : pageText("Site indisponível","Site unavailable");
+    if (!host) return;
+    field("site-name").title = host;
+    field("site-capture").disabled = false;
+    bind(field("site-capture"),"excludedHosts",excludedHosts,host);
+  });
+  for (const [id,name] of Object.entries({youtube:"YouTube",twitter:"X / Twitter",instagram:"Instagram",tiktok:"TikTok",reddit:"Reddit",facebook:"Facebook"})) {
+    const row = document.createElement("label");
+    row.className = "rule";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    bind(input,"hiddenButtons",hiddenButtons,id);
+    row.append(name,input);
+    field("platforms").append(row);
+  }
+}
+void configureSites();
+
+async function showRecent() {
+  const {recentLinks = []} = await storageGet(["recentLinks"]);
+  const list = field("recent-list");
+  list.replaceChildren();
+  for (const link of recentLinks) {
+    if (!/^https?:\/\//i.test(link)) continue;
+    const anchor = document.createElement("a");
+    let url;
+    try {url = new URL(link);} catch {continue;}
+    anchor.href = anchor.title = link;
+    const host = url.hostname.replace(/^www\./,"");
+    const platform = globalThis.sfMediaPlatform(link);
+    const brand = ({youtube:"YouTube",twitter:"X",instagram:"Instagram",reddit:"Reddit",facebook:"Facebook",tiktok:"TikTok"})[platform] || host;
+    const id = url.searchParams.get("list") || url.searchParams.get("v") || url.pathname.split("/").filter(Boolean).pop();
+    const kind = url.searchParams.has("list") ? (/^(RD|UL)/.test(id) ? "Mix" : "Playlist") :
+      platform === "twitter" ? "Post" : pageText("Vídeo","Video");
+    anchor.dataset.symbol = platform === "youtube" ? "▶" : brand.charAt(0).toUpperCase();
+    const name = document.createElement("strong");
+    name.textContent = brand;
+    anchor.append(name);
+    if(id) {
+      const detail = document.createElement("small");
+      detail.textContent = kind + " · " + id;
+      anchor.append(detail);
+    }
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    list.append(anchor);
+  }
+  field("clear").hidden = !list.childElementCount;
+  if (!list.childElementCount) list.textContent = pageText("Nenhum envio recente","No recent transfers");
+}
+let checkingActivity = false;
+function refreshActivity() {
+  if (checkingActivity) return;
+  checkingActivity = true;
+  field("retry").title = field("retry").ariaLabel = pageText("Verificar conexão e downloads","Check connection and downloads");
+  chrome.runtime.sendMessage({type:"activity"}, response => {
+    checkingActivity = false;
+    const state = chrome.runtime.lastError ? "error" : response?.state;
+    field("diagnosis").textContent = ({
+      ok:pageText("Aplicativo conectado","App connected"),
+      paused:pageText("Ative a captura automática para conectar.","Enable automatic capture to connect."),
+      blocked:pageText("Confira se esta extensão está ativada no app.","Check if this extension is enabled in the app."),
+      old:pageText("Atualize o app para ver a atividade.","Update the app to see activity."),
+      offline:pageText("Abra o SFDownloader e tente novamente.","Open SFDownloader and retry.")
+    })[state] || pageText("Falha ao consultar o app.","Could not reach the app.");
+    field("diagnosis").hidden = state === "ok";
+    field("active-count").textContent = state === "ok" ? response.rows.length : "";
+    const list = field("active-list");
+    list.hidden = state !== "ok";
+    list.replaceChildren();
+    if (state !== "ok") { list.textContent = "—"; return; }
+    for (const item of response.rows) {
+      const row = document.createElement("div");
+      const name = document.createElement("span");
+      const bar = document.createElement("progress");
+      name.title = name.textContent = item.name;
+      const info = document.createElement("small");
+      if (item.size > 0) {
+        bar.max = item.size;
+        bar.value = item.bytes;
+        info.textContent = Math.floor(bar.position*100)+"%";
+      } else info.textContent = (item.bytes/1048576).toFixed(1)+" MB";
+      row.append(name,bar,info);
+      list.append(row);
+    }
+    if (!list.childElementCount) {
+      const empty = document.createElement("small");
+      empty.className = "empty";
+      empty.textContent = pageText("Nenhum download em andamento","No downloads in progress");
+      list.append(empty);
+    }
+  });
+}
+field("retry").onclick = refreshActivity;
+field("clear").onclick = () => chrome.storage.local.set({recentLinks:[]},showRecent);
+setInterval(() => { if (!field("activity").hidden) refreshActivity(); },3000);

@@ -179,7 +179,7 @@ export const defaultSettings: AppSettings = {
   logoColorSource: "accent",
   logoColors: {},
   fileIconStyle: "auto",
-  appLogo: "auto",
+  appLogo: "original",
   windowControlsStyle:"default",
   scrollbarStyle:"default",
   scrollInertia:false,

@@ -5,7 +5,8 @@ Todas as alterações relevantes do SFDownloader são registradas neste arquivo.
 ## 2.0.8
 
 - Configurações mais compactas, dicas por aba e histórico com categorias recolhíveis e contadores.
-- Sincronização do ícone da barra de tarefas e indicação de desconexão nas extensões 0.4.5.
+- SF original como logo padrão e correção da atualização do ícone da barra de tarefas no aplicativo instalado.
+- Indicação de desconexão nas extensões 0.4.5.
 - [Notas completas](docs/release-notes/2.0.8.txt) · [English release notes](docs/release-notes/en-US/2.0.8.txt).
 
 ## 2.0.7

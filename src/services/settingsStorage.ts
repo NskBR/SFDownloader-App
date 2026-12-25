@@ -196,7 +196,7 @@ export function normalizeSettings(value: unknown, fallbackLanguage: AppSettings[
     logoColorSource: value.logoColorSource==="theme"?"theme":"accent",
     logoColors: normalizeLogoColors(value.logoColors),
     fileIconStyle: valueFrom(value.fileIconStyle, ["auto","selo","objetos","pixel","linha","cristal","dobra","bloco","classic"], "auto"),
-    appLogo: valueFrom(value.appLogo, ["auto","crema","rose","original","classic98"], "auto"),
+    appLogo: valueFrom(value.appLogo, ["auto","crema","rose","original","classic98"], defaultSettings.appLogo),
     windowControlsStyle:valueFrom(value.windowControlsStyle,["default","rounded","outlined","traffic","compact","minimal","xbox","playstation","nintendo","apple"],"default"),
     iconStyle:valueFrom(value.iconStyle,["filled","classic"],"filled"),
     customCategories: categories,

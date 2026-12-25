@@ -70,7 +70,7 @@ it('previews a selected logo, restores automatic mode and adapts Crema to light 
   applyThemeSettings({...defaultSettings, interfaceStyle:'classic98', appLogo:'crema'});
   expect(root.dataset.brand).toBe('light');
   applyThemeSettings(defaultSettings);
-  expect(root.dataset.brand).toBe('crema');
+  expect(root.dataset.brand).toBe('original');
 });
 it("uses the accent only for editable logos and restores the chosen layer",()=>{
   const settings = {...defaultSettings,appLogo:"crema" as const,logoColors:{cup:"#abcdef"},logoAdaptive:true};

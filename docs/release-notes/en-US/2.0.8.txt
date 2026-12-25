@@ -8,5 +8,5 @@
 - Settings tips — When space allows, the active tab shows a relevant tip without adding extra scrolling.
 
 ## Fixes
-- Windows taskbar — Changing the logo or its colors now also updates the large window icon used by the taskbar.
+- Windows taskbar — The running window button follows the logo chosen in Personalization in the installed app. Switching from the original SF logo to Rosé was verified with the app unpinned.
 - Extension 0.4.5 — The custom logo turns gray when the app is disconnected or capture is disabled. Its colors return on reconnection.

@@ -31,8 +31,8 @@ for (const target of candidate ? ["firefox"] : ["chromium", "firefox"]) {
   const version = manifest.version;
   
   await writeFile(join(out, "manifest.json"), manifestContent);
-  await cp(join(project, "src-tauri", "icons", "32x32.png"), join(out, "icons", "sf-small.png"));
-  await cp(join(project, "src-tauri", "icons", "128x128.png"), join(out, "icons", "sf-large.png"));
+  await cp(join(root, "src", "icons", "sf-small.png"), join(out, "icons", "sf-small.png"));
+  await cp(join(root, "src", "icons", "sf-large.png"), join(out, "icons", "sf-large.png"));
   await cp(join(project, "src-tauri", "icons", "32x32_off.png"), join(out, "icons", "sf-small-off.png"));
   await cp(join(project, "src-tauri", "icons", "128x128_off.png"), join(out, "icons", "sf-large-off.png"));
   await cp(join(project, "src", "assets", "sf-logo.svg"), join(out, "icons", "sf-logo.svg"));

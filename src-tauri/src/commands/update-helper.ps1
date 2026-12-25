@@ -42,22 +42,37 @@ public static class SFUpdateIdentity {
     $window.Add_MouseLeftButtonDown({ if ($_.ChangedButton -eq [Windows.Input.MouseButton]::Left) { $window.DragMove() } })
     $window.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($config.foreground)
     $progress.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($config.accent)
-    [xml]$svg = Get-Content -LiteralPath $config.logo -Raw -Encoding UTF8
-    $brandBrush = New-Object Windows.Media.LinearGradientBrush
-    $brandBrush.MappingMode = [Windows.Media.BrushMappingMode]::Absolute
-    $brandBrush.StartPoint = [Windows.Point]::new(450,250)
-    $brandBrush.EndPoint = [Windows.Point]::new(558.4739,1024.8137)
-    foreach ($stop in $svg.SelectNodes('//*[local-name()="stop"]')) {
-        $color = [Windows.Media.ColorConverter]::ConvertFromString($stop.GetAttribute('stop-color'))
-        $offset = [double]::Parse($stop.GetAttribute('offset'), [Globalization.CultureInfo]::InvariantCulture)
-        $brandBrush.GradientStops.Add([Windows.Media.GradientStop]::new($color,$offset))
-    }
-    foreach ($node in $svg.SelectNodes('//*[local-name()="path"]')) {
-        $shape = New-Object Windows.Shapes.Path
-        $shape.Data = [Windows.Media.Geometry]::Parse($node.GetAttribute('d'))
-        $shape.Fill = $brandBrush
-        $shape.RenderTransform = New-Object Windows.Media.TranslateTransform(-282,-228)
-        $null = $logo.Children.Add($shape)
+    try {
+        [xml]$svg = Get-Content -LiteralPath $config.logo -Raw -Encoding UTF8
+        $brandBrush = New-Object Windows.Media.LinearGradientBrush
+        $brandBrush.MappingMode = [Windows.Media.BrushMappingMode]::Absolute
+        $brandBrush.StartPoint = [Windows.Point]::new(450,250)
+        $brandBrush.EndPoint = [Windows.Point]::new(558.4739,1024.8137)
+        foreach ($stop in $svg.SelectNodes('//*[local-name()="stop"]')) {
+            $color = [Windows.Media.ColorConverter]::ConvertFromString($stop.GetAttribute('stop-color'))
+            $offsetText = $stop.GetAttribute('offset')
+            $offset = if ($offsetText -eq '') { 0.0 } else {
+                [double]::Parse($offsetText, [Globalization.CultureInfo]::InvariantCulture)
+            }
+            $brandBrush.GradientStops.Add([Windows.Media.GradientStop]::new($color,$offset))
+        }
+        foreach ($node in $svg.SelectNodes('//*[local-name()="path"]')) {
+            $shape = New-Object Windows.Shapes.Path
+            $shape.Data = [Windows.Media.Geometry]::Parse($node.GetAttribute('d'))
+            $shape.Fill = $brandBrush
+            $shape.RenderTransform = New-Object Windows.Media.TranslateTransform(-282,-228)
+            $null = $logo.Children.Add($shape)
+        }
+    } catch {
+        # A decorative asset must not prevent verification or installation.
+        $logo.Children.Clear()
+        $logo.Width = 48
+        $logo.Height = 48
+        $fallback = New-Object Windows.Controls.Image
+        $fallback.Source = $icon
+        $fallback.Width = 48
+        $fallback.Height = 48
+        $null = $logo.Children.Add($fallback)
     }
     $animation = New-Object Windows.Media.Animation.DoubleAnimation(0,360,[Windows.Duration]::new([TimeSpan]::FromSeconds(4)))
     $animation.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever

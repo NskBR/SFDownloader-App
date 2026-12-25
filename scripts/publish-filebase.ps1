@@ -1,4 +1,4 @@
-param([switch]$DryRun)
+param([switch]$DryRun, [switch]$ReplaceExisting)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $config = Get-Content -Raw (Join-Path $PSScriptRoot 'filebase-distribution.json') | ConvertFrom-Json
@@ -67,12 +67,19 @@ try {
     $env:AWS_SESSION_TOKEN = $null
     Write-Host '[1/5] Consultando a versao no Filebase...'
     $existing = Invoke-S3 s3api list-objects-v2 --bucket $bucket --prefix "$key/" --max-items 1 --output json | ConvertFrom-Json
-    if ($existing.Contents) { throw "A versao $version ja existe no Filebase. Use uma nova versao." }
+    if ($ReplaceExisting) {
+        $current = Invoke-RestMethod "$($config.publicBaseUrl)/$($config.publicPrefix)/latest.json"
+        if ($current.version -cne $version -or !$existing.Contents) {
+            throw "A substituicao exige que $version seja a versao publicada atualmente."
+        }
+    } elseif ($existing.Contents) {
+        throw "A versao $version ja existe no Filebase. Use uma nova versao."
+    }
     $jsonPath = Join-Path $temp 'latest.json'
     [IO.File]::WriteAllText($jsonPath, $manifestJson, $utf8)
-    $immutable = 'public,max-age=31536000,immutable'
+    $assetCache = if ($ReplaceExisting) { 'no-store' } else { 'public,max-age=31536000,immutable' }
     Write-Host '[2/5] Enviando o instalador...'
-    Upload $installer.FullName "$key/$name" $immutable 'application/octet-stream'
+    Upload $installer.FullName "$key/$name" $assetCache 'application/octet-stream'
     Write-Host '[3/5] Baixando o instalador pelo Worker para verificar a integridade...'
     Assert-PublicHash $url $hash $installer.Length
     $jsonHash = Get-Sha256 $jsonPath
@@ -81,7 +88,7 @@ try {
     if ($notes) {
         $patchNotesPath = Join-Path $temp 'patch-notes.txt'
         [IO.File]::WriteAllText($patchNotesPath, $notes, $utf8)
-        Upload $patchNotesPath "$key/patch-notes.txt" $immutable 'text/plain; charset=utf-8'
+        Upload $patchNotesPath "$key/patch-notes.txt" $assetCache 'text/plain; charset=utf-8'
         Assert-PublicHash "$($config.publicBaseUrl)/$($config.publicPrefix)/releases/$version/patch-notes.txt" (Get-Sha256 $patchNotesPath) (Get-Item -LiteralPath $patchNotesPath).Length
     }
     Upload $jsonPath "$($config.prefix)/latest.json" 'no-store' 'application/json'

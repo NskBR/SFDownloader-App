@@ -39,7 +39,7 @@ export function SettingsAdvancedTab({
         <section className="cfg-card">
           <h3 className="cfg-card-title"><Settings2 size={17}/>{a.appGroup}</h3>
           <div className="cfg-item-row">
-            <div><strong>{a.launchOnStartupLabel}</strong><p>{a.launchOnStartupDesc}</p></div>
+            <div><strong>{a.launchOnStartupLabel}</strong></div>
             <Toggle label={a.launchOnStartupLabel} checked={launchOnStartup} onChange={onLaunchOnStartupChange}/>
           </div>
           <div className="cfg-item-row">
@@ -50,7 +50,7 @@ export function SettingsAdvancedTab({
         <section className="cfg-card">
           <h3 className="cfg-card-title"><Download size={17}/>{a.downloadsGroup}</h3>
           <button type="button" className="cfg-item-row" onClick={onOpenBrowserIntegration} aria-label={a.configureIntegrationBtn}>
-            <Globe size={18}/><span><strong>{a.browserIntegrationCardTitle}</strong><small>{a.extensionBadge}</small></span><ChevronRight size={15}/>
+            <Globe size={18}/><span><strong>{a.browserIntegrationCardTitle}</strong></span><ChevronRight size={15}/>
           </button>
           <button type="button" className="cfg-item-row" onClick={onConfigureGlobalSchedule} aria-label={a.configureGlobalScheduleBtn}>
             <Clock size={18}/><span><strong>{a.globalScheduleTitle}</strong><small>{a.globalScheduleSubtitle}</small></span><ChevronRight size={15}/>

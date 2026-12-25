@@ -12,14 +12,15 @@ it("opens installed notes inline and resets the reading pane on version changes"
   const t={settings:{advancedTab:{updatesDescription:"Atualizações",checkUpdates:"Consultar"}}} as Translations;
   const {container,rerender}=render(<SettingsUpdatesTab t={t}/>);
   await waitFor(()=>expect(container.querySelector("[aria-current]")?.textContent).toContain("2.0.6"));
-  expect(screen.getByRole("button",{name:"Consultar"}).closest("header")).toBe(container.querySelector(".history-pane > header"));
+  expect(screen.getByRole("button",{name:"Consultar"}).closest("footer")).toBeTruthy();
+  expect(container.querySelector(".history-pane > header")).toBeNull();
   expect(container.querySelector(".cfg-card")).toBeNull();
   const reader=container.querySelector(".history-reader")!;
   reader.scrollTop=100;
   fireEvent.click(screen.getByRole("button",{name:"v2.0.4"}));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(container.querySelector(".history-reader")?.scrollTop).toBe(0);
-  expect(container.querySelector(".history-heading")?.textContent).toContain("2.0.4");
+  expect(container.querySelector(".history-reader")?.getAttribute("aria-label")).toContain("2.0.4");
   expect(container.querySelector(".history-reader")?.textContent).not.toBe(reader.textContent);
   locale.language="en-US";
   rerender(<SettingsUpdatesTab t={t}/>);

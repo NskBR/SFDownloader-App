@@ -360,7 +360,7 @@ export const ptBR = {
       debugMenuDesc: "Abre uma janela independente com o histórico completo de logs, erros de rede, falhas de download e diagnóstico técnico do aplicativo.",
       openDebugMenuBtn: "Abrir Menu Debug",
       preferencesBackupTitle: "Backup de Preferências",
-      preferencesBackupSubtitle: "Exporte suas configurações ou restaure um backup compatível.",
+      preferencesBackupSubtitle: "Leve suas preferências para outro PC com um arquivo JSON.",
       exportPreferencesBtn: "Exportar preferências",
       importPreferencesBtn: "Importar preferências",
       globalScheduleTitle: "Agenda global de downloads",

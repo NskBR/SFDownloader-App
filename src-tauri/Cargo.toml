@@ -1,6 +1,6 @@
 [package]
 name = "SFDownloader"
-version = "2.0.7"
+version = "2.0.8"
 description = "A modern desktop download manager"
 authors = ["SFDownloader Contributors"]
 edition = "2021"
@@ -42,7 +42,7 @@ drag = "2.1.1"
 librqbit = "9.0.1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_JobObjects", "Win32_Storage_FileSystem", "Win32_Security", "Win32_UI_Shell", "Win32_Media_Audio"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_JobObjects", "Win32_Storage_FileSystem", "Win32_Security", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Media_Audio"] }
 
 [dev-dependencies]
 sevenz-rust2 = { version = "0.21.2", features = ["aes256", "compress"] }

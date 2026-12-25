@@ -1,4 +1,4 @@
-import {RotateCcw} from "lucide-react";
+import {Lightbulb, RotateCcw} from "lucide-react";
 import {flushSync} from "react-dom";
 import { FileIconPicker } from "../components/settings/FileIconPicker";
 import { normalizeRgbConfig } from "../domain/rgbTheme";
@@ -35,7 +35,6 @@ import {
   Package,
   FileText,
   Info,
-  CheckCircle,
   Pencil,
   Check,
   Sparkles,
@@ -50,7 +49,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SettingsTabNavigation, type SettingsTab, type TabIndicator, type TabItem } from "../components/settings/SettingsTabNavigation";
 import { GameThemesCard } from "../components/settings/GameThemesCard";
 import { TestThemesCard } from "../components/settings/TestThemesCard";
-import { SettingsHeader } from "../components/settings/SettingsHeader";
 import { SettingsAdvancedTab } from "../components/settings/SettingsAdvancedTab";
 import { SettingsUpdatesTab } from "../components/settings/SettingsUpdatesTab";
 import { invoke } from "@tauri-apps/api/core";
@@ -408,29 +406,10 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
     { id: "atualizacao", label: settings.language === "pt-BR" ? "Atualização" : "Updates", icon: <Download size={16} /> },
   ];
 
+  const tip = settingsTips[activeTab];
   return (
-    <section className="cfg-container">
-      <SettingsHeader
-        title={t.settings.title}
-        subtitle={t.settings.subtitle}
-        autoSavedLabel={t.settings.autoSaved}
-        saved={saved}
-        action={activeTab==="personalizacao" && (
-          <button type="button" className="cfg-reset-appearance" onClick={()=>{
-            const next=resetPersonalization(draft);
-            localStorage.removeItem("sf_sidebar_width");
-            window.dispatchEvent(new Event("sf-reset-sidebar-width"));
-            clearWindowBorderPreview(next.windowBorder);
-            setDraft(next);
-            onSave(next);
-            applyThemeSettings(next);
-          }}>
-            <RotateCcw size={14}/>
-            {draft.language==="en-US"?"Reset appearance":"Restaurar personalização"}
-          </button>
-        )}
-      />
-
+    <section className="cfg-container" aria-label={t.settings.title}>
+      {saved && <span role="status" className="cfg-autosave">{t.settings.autoSaved}</span>}
       {error && <div className="error-banner">{error}</div>}
 
       {/* Navegação por Abas Horizontais */}
@@ -459,7 +438,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                     </div>
                     <div>
                       <h3 className="cfg-card-title">{t.settings.downloadsTab.downloadLocationTitle}</h3>
-                      <p className="cfg-card-subtitle">{t.settings.downloadsTab.downloadLocationSubtitle}</p>
                     </div>
                   </div>
 
@@ -500,7 +478,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                     </div>
                     <div>
                       <h3 className="cfg-card-title">{t.settings.downloadsTab.speedLimitTitle}</h3>
-                      <p className="cfg-card-subtitle">{t.settings.downloadsTab.speedLimitSubtitle}</p>
                     </div>
                   </div>
 
@@ -510,7 +487,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                         <Gauge size={18} className="cfg-item-icon" />
                         <div>
                           <strong className="cfg-item-label">{t.settings.downloadsTab.presetLimitLabel}</strong>
-                          <span className="cfg-item-desc">{t.settings.downloadsTab.presetLimitDesc}</span>
                         </div>
                       </div>
                       <div className="cfg-item-right">
@@ -562,7 +538,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                     </div>
                     <div>
                       <h3 className="cfg-card-title">{t.settings.downloadsTab.downloadBehaviorTitle}</h3>
-                      <p className="cfg-card-subtitle">{t.settings.downloadsTab.downloadBehaviorSubtitle}</p>
                     </div>
                   </div>
 
@@ -572,7 +547,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                         <Play size={18} className="cfg-item-icon" />
                         <div>
                           <strong className="cfg-item-label">{t.settings.downloadsTab.autoStartLabel}</strong>
-                          <span className="cfg-item-desc">{t.settings.downloadsTab.autoStartDesc}</span>
                         </div>
                       </div>
                       <div className="cfg-item-right">
@@ -588,7 +562,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                         <Package size={18} className="cfg-item-icon" />
                         <div>
                           <strong className="cfg-item-label">{t.settings.downloadsTab.autoExtractLabel}</strong>
-                          <span className="cfg-item-desc">{t.settings.downloadsTab.autoExtractDesc}</span>
                         </div>
                       </div>
                       <div className="cfg-item-right">
@@ -604,7 +577,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                         <Folder size={18} className="cfg-item-icon" />
                         <div>
                           <strong className="cfg-item-label">{t.settings.downloadsTab.openOnCompleteLabel}</strong>
-                          <span className="cfg-item-desc">{t.settings.downloadsTab.openOnCompleteDesc}</span>
                         </div>
                       </div>
                       <div className="cfg-item-right">
@@ -619,7 +591,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                         <Volume2 size={18} className="cfg-item-icon" />
                         <div>
                           <strong className="cfg-item-label">{t.settings.downloadsTab.soundOnCompleteLabel}</strong>
-                          <span className="cfg-item-desc">{t.settings.downloadsTab.soundOnCompleteDesc}</span>
                         </div>
                       </div>
                       <div className="cfg-item-right cfg-sound-controls">
@@ -648,7 +619,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                         <Folder size={18} className="cfg-item-icon" />
                         <span>
                           <strong className="cfg-item-label">{draft.language==="en-US"?"Folder setup":"Assistente de pastas"}</strong>
-                          <span className="cfg-item-desc">{draft.language==="en-US"?"Choose where and how to organize files.":"Escolha onde salvar e como organizar os arquivos."}</span>
                         </span>
                       </span>
                       <ChevronDown size={16} style={{transform:"rotate(-90deg)"}} aria-hidden="true" />
@@ -657,25 +627,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                   {setupOpen && <FolderSetup settings={draft} onClose={()=>setSetupOpen(false)} onSave={next=>{onSave(next);setDraft(next);}} />}
                 </div>
 
-                {/* Banner Dica */}
-                <div className="cfg-tip-banner">
-                  <div className="cfg-tip-left">
-                    <div className="cfg-tip-info-icon">
-                      <Info size={24} />
-                    </div>
-                    <div>
-                      <strong className="cfg-tip-title">{t.settings.downloadsTab.tipTitle}</strong>
-                      <p className="cfg-tip-desc">
-                        {t.settings.downloadsTab.tipDesc}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="cfg-tip-badge">
-                    <div className="cfg-tip-graphic">
-                      <CheckCircle size={28} className="cfg-tip-check" />
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -688,13 +639,27 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
             <div className="cfg-card theme-library">
               <div className="cfg-card-header cfg-theme-header">
                 <h3 className="cfg-card-title">{t.settings.personalization.appThemeTitle}</h3>
-                <div className="theme-filters" role="group" aria-label={t.settings.personalization.appThemeTitle}>
-                  {(["featured","dark","light","all"] as const).map((filter,i)=>(
-                    <button key={filter} type="button" aria-pressed={themeFilter===filter}
-                      aria-controls="app-theme-gallery" onClick={()=>setThemeFilter(filter)}>
-                      {(draft.language==="en-US"?["Featured","Dark","Light","All"]:["Destaques","Escuros","Claros","Todos"])[i]}
-                    </button>
-                  ))}
+                <div className="cfg-theme-tools">
+                  <button type="button" className="cfg-reset-appearance" onClick={()=>{
+                    const next=resetPersonalization(draft);
+                    localStorage.removeItem("sf_sidebar_width");
+                    window.dispatchEvent(new Event("sf-reset-sidebar-width"));
+                    clearWindowBorderPreview(next.windowBorder);
+                    setDraft(next);
+                    onSave(next);
+                    applyThemeSettings(next);
+                  }}>
+                    <RotateCcw size={14}/>
+                    {draft.language==="en-US"?"Reset appearance":"Restaurar personalização"}
+                  </button>
+                  <div className="theme-filters" role="group" aria-label={t.settings.personalization.appThemeTitle}>
+                    {(["featured","dark","light","all"] as const).map((filter,i)=>(
+                      <button key={filter} type="button" aria-pressed={themeFilter===filter}
+                        aria-controls="app-theme-gallery" onClick={()=>setThemeFilter(filter)}>
+                        {(draft.language==="en-US"?["Featured","Dark","Light","All"]:["Destaques","Escuros","Claros","Todos"])[i]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
               <div className="cfg-card-content">
@@ -808,9 +773,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                 </div>
                 <div>
                   <h3 className="cfg-card-title">{t.settings.personalization.accentColorTitle}</h3>
-                  <p className="cfg-card-subtitle">{draft.automaticAccent
-                    ? (draft.language==="en-US"?"Follows the active theme.":"A cor acompanha o tema selecionado.")
-                    : t.settings.personalization.accentColorSubtitle}</p>
                 </div>
                 <div className="accent-mode">
                   <span data-active={!draft.automaticAccent}>Manual</span>
@@ -969,7 +931,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                   </div>
                   <div>
                     <h3 className="cfg-card-title">{t.settings.personalization.interfaceAnimTitle}</h3>
-                    <p className="cfg-card-subtitle">{t.settings.personalization.interfaceAnimSubtitle}</p>
                   </div>
                 </div>
                 <div className="cfg-item-right">
@@ -1015,7 +976,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                     </div>
                     <div>
                       <h3 className="cfg-card-title">{t.settings.filesTab.customCategoriesTitle}</h3>
-                      <p className="cfg-card-subtitle">{t.settings.filesTab.customCategoriesSubtitle}</p>
                     </div>
                   </div>
 
@@ -1167,7 +1127,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                     </div>
                     <div>
                       <h3 className="cfg-card-title">{t.settings.filesTab.fileOrgTitle}</h3>
-                      <p className="cfg-card-subtitle">{t.settings.filesTab.fileOrgSubtitle}</p>
                     </div>
                   </div>
 
@@ -1176,7 +1135,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                       <div className="cfg-item-left">
                         <div>
                           <strong className="cfg-item-label">{t.settings.filesTab.createSubfoldersLabel}</strong>
-                          <span className="cfg-item-desc">{t.settings.filesTab.createSubfoldersDesc}</span>
                         </div>
                       </div>
                       <div className="cfg-item-right">
@@ -1249,7 +1207,6 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                   </div>
                   <div>
                     <h3 className="cfg-card-title">{t.settings.languageTab.title}</h3>
-                    <p className="cfg-card-subtitle">{t.settings.languageTab.subtitle}</p>
                   </div>
                 </div>
                 <div className="cfg-item-right">
@@ -1294,7 +1251,15 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
             onConfigureGlobalSchedule={() => void configureGlobalSchedule()}
             onResetApplication={()=>setResetDialogOpen(true)}
           />
-        )}      </div>
+        )}
+        {tip && <div className="cfg-tip-space">
+          <aside className="cfg-context-tip">
+            <Lightbulb size={17} aria-hidden="true"/>
+            <strong>{draft.language === "en-US" ? "Tip" : "Dica"}</strong>
+            <span>{tip[draft.language]}</span>
+          </aside>
+        </div>}
+      </div>
       {soundDialogOpen&&<CompletionSoundDialog value={draft.completionSound??'default'} name={draft.completionSoundName??''} onClose={()=>setSoundDialogOpen(false)} onApply={(completionSound,completionSoundName)=>{const next={...draft,completionSound,completionSoundName};setDraft(next);onSave(next);setSoundDialogOpen(false);}}/>}
       {resetDialogOpen && <ResetApplicationDialog onClose={()=>setResetDialogOpen(false)} onConfirm={async()=>{const next=await resetApplication();setDraft(next);setLanguage(next.language);onSave(next);setResetDialogOpen(false);window.location.reload();}}/>}
       {rgbDialogOpen && <RgbThemeDialog config={draft.rgbConfig} profiles={draft.rgbProfiles??[]} onClose={()=>setRgbDialogOpen(false)}
@@ -1311,3 +1276,26 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
     </section>
   );
 }
+
+const settingsTips: Partial<Record<SettingsTab, Record<"pt-BR" | "en-US", string>>> = {
+  downloads: {
+    "pt-BR": "Use o Assistente de pastas para criar cada pasta só quando chegar o primeiro arquivo daquele tipo.",
+    "en-US": "Use Folder setup to create each folder only when you download the first file of that type.",
+  },
+  personalizacao: {
+    "pt-BR": "Em Ícones e controles, a logo pode seguir a cor de destaque ou a paleta do tema.",
+    "en-US": "In Icons and controls, the logo can follow your accent color or theme palette.",
+  },
+  arquivos: {
+    "pt-BR": "Agrupe extensões como JPG, PNG e WEBP em uma categoria para salvar suas imagens na mesma pasta.",
+    "en-US": "Group JPG, PNG and WEBP in one category to save your images in the same folder.",
+  },
+  idioma: {
+    "pt-BR": "O histórico em Atualização também acompanha o idioma escolhido.",
+    "en-US": "The release history in Updates also follows your language selection.",
+  },
+  avancado: {
+    "pt-BR": "Em Integração de Navegadores, você pode desativar a captura em um perfil e mantê-la nos outros.",
+    "en-US": "In Browser integration, you can disable capture for one profile and keep it active in the others.",
+  },
+};

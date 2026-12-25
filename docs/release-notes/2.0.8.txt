@@ -1,0 +1,12 @@
+## Melhorias
+- Configurações — As abas começam no topo da tela. Removemos explicações repetidas e movemos o botão de restaurar a personalização para junto dos filtros de temas.
+- Histórico de versões — As notas ocupam toda a altura do painel. A versão instalada aparece na lista à esquerda, com o botão de consulta na base da coluna.
+- Arquivos — A tabela de categorias aproveita a altura disponível e mantém as duas colunas alinhadas mesmo quando a lista está vazia.
+
+## Adições
+- Categorias recolhíveis — Clique em Melhorias, Adições ou Correções para ocultar ou mostrar os itens. O contador ao lado do título permanece visível em todo o histórico.
+- Dicas por aba — Quando há espaço livre, as configurações mostram uma dica sobre a aba aberta sem criar rolagem extra.
+
+## Correções
+- Barra de tarefas do Windows — Ao trocar a logo ou personalizar suas cores, o aplicativo também atualiza o ícone grande da janela usado pela barra de tarefas.
+- Extensão 0.4.5 — A logo personalizada fica cinza quando o aplicativo está desconectado ou a captura está desativada. As cores voltam ao reconectar.

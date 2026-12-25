@@ -37,5 +37,6 @@ browser-extension/release/*.xpi
 !browser-extension/release/7c2944a3066543438b23-0.4.2.xpi
 !browser-extension/release/7c2944a3066543438b23-0.4.3.xpi
 !browser-extension/release/7c2944a3066543438b23-0.4.4.xpi
+!browser-extension/release/7c2944a3066543438b23-0.4.5.xpi
 
 /browser-extension/dist-candidate/

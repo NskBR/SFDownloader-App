@@ -470,14 +470,28 @@ test("Opera branding wins over a shared Chrome brand and generic Chromium is not
  assert.equal(unknown.syncRequests[0].headers['x-sf-browser-name'],'Chromium');
 });
 
-test("syncs the desktop icon for both action APIs and restores it offline", async () => {
-  const themeLogo = Buffer.alloc(4096, 128).toString("base64");
-  for (const firefox of [false,true]) {
-    const {iconCalls, storageState} = await loadBackground(undefined, {firefox, themeLogo});
+test("custom icons turn gray offline and recover color on reconnect in both browsers", async () => {
+  const pixels = Buffer.alloc(4096);
+  pixels.set([230, 120, 160, 187]);
+  const themeLogo = pixels.toString("base64");
+  for (const firefox of [false, true]) {
+    const options = {firefox, themeLogo};
+    const {listeners, iconCalls, storageState} = await loadBackground(undefined, options);
+    const first = calls => [...calls.at(-1).imageData.data.slice(0, 4)];
+    const sync = () => sendMessage(listeners.message.first(), {type:"bridge-status"});
+    assert.deepEqual(first(iconCalls), [230, 120, 160, 187]);
+    options.failSync = true;
+    await sync();
+    assert.deepEqual(first(iconCalls), [157, 157, 157, 187]);
+    const offline = await loadBackground(storageState, options);
+    assert.deepEqual(first(offline.iconCalls), first(iconCalls));
+    options.failSync = false;
+    await sync();
+    assert.deepEqual(first(iconCalls), [230, 120, 160, 187]);
     assert.equal(storageState.themeLogo, themeLogo);
-    assert.equal(iconCalls.at(-1).imageData.data.length, 4096);
-    const offline = await loadBackground(storageState,{firefox,failSync:true});
-    assert.equal(offline.iconCalls.at(-1).imageData.data[0],128);
+    storageState.captureEnabled = false;
+    await sendMessage(listeners.message.first(), {type:"capture-toggled", enabled:false});
+    assert.deepEqual(first(iconCalls), [157, 157, 157, 187]);
   }
 });
 

@@ -1,0 +1,12 @@
+## Improvements
+- Settings — Tabs now start at the top of the page. Repeated descriptions have been removed and the appearance reset button is next to the theme filters.
+- Version history — Release notes use the full panel height. The list on the left marks the installed version and has a button at the bottom to check for updates.
+- Files — The category table uses the available height to keep both columns aligned even when the list is empty.
+
+## Additions
+- Collapsible sections — Click Improvements, Additions or Fixes to hide or show the entries. The count next to each heading stays visible throughout the release history.
+- Settings tips — When space allows, the active tab shows a relevant tip without adding extra scrolling.
+
+## Fixes
+- Windows taskbar — Changing the logo or its colors now also updates the large window icon used by the taskbar.
+- Extension 0.4.5 — The custom logo turns gray when the app is disconnected or capture is disabled. Its colors return on reconnection.

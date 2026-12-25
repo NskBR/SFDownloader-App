@@ -362,7 +362,7 @@ export const enUS: Translations = {
       debugMenuDesc: "Opens an independent window with the full history of logs, network errors, download failures, and technical system diagnostics.",
       openDebugMenuBtn: "Open Debug Menu",
       preferencesBackupTitle: "Preferences Backup",
-      preferencesBackupSubtitle: "Export your settings or restore a compatible backup.",
+      preferencesBackupSubtitle: "Move your preferences to another PC with a JSON file.",
       exportPreferencesBtn: "Export preferences",
       importPreferencesBtn: "Import preferences",
       globalScheduleTitle: "Global download schedule",

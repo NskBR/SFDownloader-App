@@ -7,4 +7,17 @@
 .release-copy li {padding-left:4px;margin-bottom:10px}
 .release-copy li::marker {color:var(--ember-solid)}
 .release-copy strong {font-weight:700}
-.release-copy section:last-child ul {margin-bottom:0}
+.release-copy details:last-child ul {margin-bottom:0}
+
+.release-copy summary {cursor:pointer;list-style:none;border-radius:10px}
+.release-copy summary::-webkit-details-marker {display:none}
+.release-copy summary:focus-visible {outline:2px solid var(--ember-solid);outline-offset:2px}
+.release-copy summary h3 {display:flex;align-items:center;justify-content:space-between}
+.release-copy summary:hover h3 {background:color-mix(in srgb,var(--band) 22%,transparent)}
+.release-copy details:not([open]) summary svg {transform:rotate(-90deg)}
+
+.release-copy .release-count {
+  margin:0 auto 0 8px;min-width:22px;padding:2px 7px;border-radius:999px;
+  background:color-mix(in srgb,var(--band) 19%,transparent);color:var(--text);
+  font-size:12px;font-weight:700;line-height:1.35;text-align:center;font-variant-numeric:tabular-nums;
+}

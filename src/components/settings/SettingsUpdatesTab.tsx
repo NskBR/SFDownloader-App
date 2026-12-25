@@ -4,7 +4,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { checkForUpdates } from "../../services/downloadService";
 import type { Translations } from "../../i18n";
 import { useTranslation } from "../../i18n";
-import { FileText, RefreshCw } from "../icons";
+import { RefreshCw } from "../icons";
 
 import { releaseNotes, releaseVersions } from "../../services/releaseNotes";
 import type { UpdateCheckResult } from "../../services/downloadService";
@@ -47,9 +47,8 @@ export function SettingsUpdatesTab({ t }: { t: Translations }) {
     }
   };
   return <div className="cfg-tab-view cfg-updates-view">
-    {selected && <section className="history-pane" aria-labelledby="cfg-history-title">
+    {selected && <section className="history-pane" aria-label={pt ? "Notas da atualização" : "Release notes"}>
       <nav className="history-versions" aria-label={pt ? "Versões" : "Versions"}>
-        <strong><FileText size={18} aria-hidden="true"/>{pt ? "Versões" : "Versions"}</strong>
         <div>
           {versions.map(version => <button type="button" key={version}
             ref={version === selected ? activeVersion : undefined}
@@ -59,18 +58,15 @@ export function SettingsUpdatesTab({ t }: { t: Translations }) {
             {version === currentVersion && <small>{pt ? "Atual" : "Current"}</small>}
           </button>)}
         </div>
+        <footer className="history-check">
+          {message && <p className="cfg-update-result" role={failed ? "alert" : "status"}>{message}</p>}
+          <button type="button" className="cfg-btn-alterar" aria-label={checking ? t.settings.advancedTab.checkingUpdates : t.settings.advancedTab.checkUpdates} disabled={checking} onClick={() => void check()}>
+            <RefreshCw size={15} aria-hidden="true" />
+            {checking ? t.settings.advancedTab.checkingUpdates : (pt ? "Verificar agora" : "Check now")}
+          </button>
+        </footer>
       </nav>
-      <header><div className="history-heading"><h2 id="cfg-history-title">{pt ? "Notas da atualização" : "Release notes"}</h2>
-        <span aria-live="polite">v{selected}</span></div>
-      <div className="cfg-update-actions">
-        <button type="button" className="cfg-btn-alterar" disabled={checking} onClick={() => void check()}>
-          <RefreshCw size={15} aria-hidden="true" />
-          {checking ? t.settings.advancedTab.checkingUpdates : t.settings.advancedTab.checkUpdates}
-        </button>
-      </div>
-      {message && <p className="cfg-update-result" role={failed ? "alert" : "status"}>{message}</p>}
-      </header>
-      <section key={selected+language} className="history-reader" aria-labelledby="cfg-history-title" tabIndex={0}>
+      <section key={selected+language} className="history-reader" aria-label={`${pt ? "Notas da atualização" : "Release notes"} v${selected}`} tabIndex={0}>
         <ReleaseNotesBody text={releaseNotes(selected, language, result)}/>
       </section>
     </section>}

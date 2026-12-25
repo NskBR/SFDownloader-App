@@ -206,12 +206,19 @@ function updateExtensionIcon(connected, language = bridge.language) {
 
   try {
     if (typeof actionAPI.setIcon === "function") {
-      const key = bridge.themeLogo || (connected ? "default" : "offline");
+      const key = `${connected ? "online" : "offline"}:${bridge.themeLogo || "default"}`;
       if (key !== lastIconKey) {
         let icon = {path: iconPath};
         if (bridge.themeLogo?.length === 5464) {
           try {
             const rgba = Uint8ClampedArray.from(atob(bridge.themeLogo), c => c.charCodeAt(0));
+            if (!connected) {
+              // Desaturate only the display copy, retaining antialiased edges.
+              for (let i = 0; i < rgba.length; i += 4) {
+                const gray = Math.round((299 * rgba[i] + 587 * rgba[i + 1] + 114 * rgba[i + 2]) / 1000);
+                rgba[i] = rgba[i + 1] = rgba[i + 2] = gray;
+              }
+            }
             icon = {imageData: new ImageData(rgba,32,32)};
           } catch { /* Keep the packaged icon if decoding fails. */ }
         }

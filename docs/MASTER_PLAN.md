@@ -6,6 +6,12 @@
 > Versão da extensão analisada: **0.3.5**
 > Atualizado em: **07/09/2026**
 
+## Planejado para a 2.0.8
+
+- [ ] Usar **SF original** como logo padrão na interface, na barra de tarefas e na bandeja. Manter todas as opções de logo e preservar a escolha de quem já personalizou a marca.
+- [ ] Corrigir a atualização da logo na barra de tarefas do Windows. A interface e a bandeja exibem a nova cor, mas a barra mantém o ícone anterior mesmo após reabrir o app. Validar a troca de logo e de cores ao aplicar e após encerrar completamente e reabrir o aplicativo instalado, com e sem atalho fixado.
+- [ ] Redesenhar a janela externa “Instalando atualização…” em `src-tauri/src/commands/update-helper.ps1`. Alinhar a logo, as cores, a tipografia e a animação de progresso à identidade visual do aplicativo. Validar a janela durante uma atualização real, incluindo a reabertura automática ao concluir.
+
 ## 1. Objetivo
 
 Evoluir o SFDownloader de uma versão Beta funcional para uma aplicação estável, testável e de manutenção previsível, preservando compatibilidade com downloads em andamento, banco de dados existente, configurações locais e extensões já instaladas.

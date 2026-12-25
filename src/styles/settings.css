@@ -573,69 +573,6 @@ html[data-rgb-motion="true"] .cfg-card {
   flex-shrink: 0;
 }
 
-/* Banner Dica no Rodapé */
-.cfg-tip-banner {
-  width: 100%;
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.06) 0%, rgba(59, 130, 246, 0.06) 100%);
-  border: 1px solid rgba(6, 182, 212, 0.2);
-  border-radius: 12px;
-  padding: 10px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  box-sizing: border-box;
-}
-
-.cfg-tip-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.cfg-tip-info-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--ember-soft, rgba(6, 182, 212, 0.15));
-  border: 1px solid var(--ember-soft, rgba(6, 182, 212, 0.3));
-  color: var(--ember-solid, var(--cyan));
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.cfg-tip-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--white);
-  margin-bottom: 1px;
-  display: block;
-}
-
-.cfg-tip-desc {
-  font-size: 11px;
-  color: var(--text-2, #9ca3af);
-  margin: 0;
-  line-height: 1.3;
-}
-
-.cfg-tip-badge {
-  flex-shrink: 0;
-}
-
-.cfg-tip-graphic {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent-info) 0%, #8b5cf6 100%);
-  display: grid;
-  place-items: center;
-  color: var(--white);
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
-  border: 1px solid var(--white-20);
-}
-
 /* ==========================================================================
    TEMA DO APLICATIVO — GRADE DE 6 TEMAS NA PERSONALIZAÇÃO
    ========================================================================== */
@@ -1104,7 +1041,14 @@ html .rgb-dialog .rgb-reverse input:checked {background:var(--ember-solid)}
 }
 
 
-.cfg-files-grid { grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); align-items:start; }
+.cfg-files-grid { grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); align-items:stretch; }
+.cfg-files-grid > .cfg-col > .cfg-card:first-child,
+.cfg-files-grid .cfg-card-content,
+.cfg-files-grid .cfg-cat-table-wrap,
+.cfg-files-grid .cfg-item-row { flex-grow:1; }
+.cfg-files-grid .cfg-card-content { display:flex; flex-direction:column; }
+.cfg-files-grid .cfg-cat-table-wrap { display:flex; align-items:stretch; }
+.cfg-files-grid .cfg-cat-table thead { height:1px; }
 .cfg-font-controls { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
 .cfg-font-controls > .custom-select-wrap { min-width:180px; max-width:100%; }
 .cfg-btn-import-font { display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface); color:var(--text); font-size:12px; }
@@ -1156,13 +1100,13 @@ html .rgb-dialog .rgb-reverse input:checked {background:var(--ember-solid)}
 /* Keep the first settings card below the fade rather than under its edge. */
 .cfg-tab-content { padding-top:6px; }
 
-.cfg-header-actions {display:flex;align-items:center;gap:10px}
-.cfg-header .cfg-reset-appearance {
+.cfg-theme-tools {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-left:auto;justify-content:flex-end}
+.cfg-theme-tools .cfg-reset-appearance {
   display:inline-flex;align-items:center;gap:6px;padding:6px 9px;
   font:600 12px var(--font);color:var(--text-2);background:transparent;
   border:0;border-radius:8px;cursor:pointer;
 }
-.cfg-header .cfg-reset-appearance:hover {color:var(--text);background:var(--ember-soft)}
+.cfg-theme-tools .cfg-reset-appearance:hover {color:var(--text);background:var(--ember-soft)}
 .cfg-tab-view > .personalization-categories {margin-bottom:0}
 
 /* Center the final row instead of leaving unused cells at the right. */
@@ -1176,23 +1120,6 @@ html .rgb-dialog .rgb-reverse input:checked {background:var(--ember-solid)}
 }
 
 .rgb-speed-scale {display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-top:8px}
-
-.cfg-update-actions {
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-top:6px;
-}
-.cfg-update-actions .cfg-btn-alterar {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:7px;
-  min-height:38px;
-  width:auto;
-}
-.cfg-update-actions .cfg-btn-alterar + .cfg-btn-alterar { color:var(--text-2); }
-.cfg-update-actions .cfg-btn-alterar + .cfg-btn-alterar:hover { color:var(--text); }
 
 .cfg-item-row.cfg-folder-assistant {
   width:100%;
@@ -1255,3 +1182,22 @@ html .rgb-dialog .rgb-reverse input:checked {background:var(--ember-solid)}
 .accent-mode {margin-left:auto;display:flex;align-items:center;gap:9px;font:500 12px var(--font);color:var(--text-2)}
 .accent-mode span[data-active=true] {color:var(--text);font-weight:650}
 .cfg-card-header:has(.accent-mode) {flex-wrap:wrap}
+
+.cfg-downloads-grid > .cfg-col:last-child > .cfg-card,
+.cfg-downloads-grid > .cfg-col:last-child .cfg-card-content,
+.cfg-downloads-grid > .cfg-col:last-child .cfg-item-row {flex:1}
+
+/* Only show the hint when the tab leaves enough room for it. */
+.cfg-tab-content:has(> .cfg-tip-space) {display:flex;flex-direction:column}
+.cfg-tab-content:has(> .cfg-tip-space) > .cfg-tab-view {flex:none}
+.cfg-tip-space {container-type:size;flex:1;min-height:0}
+.cfg-context-tip {display:none}
+@container (min-height:78px) and (min-width:550px) {
+  .cfg-context-tip {
+    display:flex;align-items:center;gap:9px;margin-top:12px;padding:12px 16px;
+    background:color-mix(in srgb,var(--ember-solid) 7%,var(--panel));
+    border-radius:12px;color:var(--text-2);font:500 13px/1.45 var(--font);
+  }
+  .cfg-context-tip svg {flex:none;color:var(--ember-solid)}
+  .cfg-context-tip strong {color:var(--text)}
+}

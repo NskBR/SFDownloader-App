@@ -6,6 +6,22 @@
 > Versão da extensão analisada: **0.3.5**
 > Atualizado em: **07/09/2026**
 
+## Próxima versão · 2.1.0 — Reconexão automática das extensões
+
+- [ ] Restabelecer a conexão sem recarregar a extensão ou a página quando o aplicativo voltar a responder, o navegador retomar a atividade ou o serviço da extensão despertar.
+- [ ] Limitar o tempo de espera da sincronização e repetir tentativas com intervalos progressivos, respeitando a captura desativada e as instâncias bloqueadas.
+- [ ] Confirmar a conexão por uma resposta recente do aplicativo. Manter o ícone, o painel da extensão e a lista de instâncias do aplicativo coerentes.
+- [ ] Reproduzir e investigar o caso do Brave em que o ícone indicava conexão, mas o painel pedia para abrir o aplicativo. Validar a recuperação no Chromium e Firefox após reiniciar o app e suspender o navegador, sem duplicar instâncias ou envios.
+
+## Próxima versão · 2.1.0 — Envios das extensões
+
+- [ ] Adicionar **Envios** ao modal de integração com navegadores do SFDownloader.
+- [ ] Exibir somente instâncias que já se conectaram e têm histórico de envios. Identificar navegador e perfil, inclusive após desconectar. Ocultar instâncias sem registros.
+- [ ] Mostrar total geral, quantidade por instância e data do último envio. Ao selecionar uma instância, listar os envios mais recentes primeiro, com título ou arquivo, origem e horário.
+- [ ] Registrar localmente cada envio recebido pelo app. Contar envios intencionais do mesmo link separadamente e evitar duplicar retransmissões automáticas. Diferenciar envio de download concluído.
+- [ ] Avaliar a importação dos links recentes da extensão como histórico parcial. A lista atual guarda até 12 links únicos e não permite reconstruir a contagem anterior. Indicar desde quando os totais são medidos.
+- [ ] Validar com Brave, Opera, Firefox, dois perfis do mesmo navegador, histórico vazio e reinício do aplicativo.
+
 ## Planejado para a 2.0.8
 
 - [ ] Usar **SF original** como logo padrão na interface, na barra de tarefas e na bandeja. Manter todas as opções de logo e preservar a escolha de quem já personalizou a marca.

@@ -299,6 +299,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             retro_brand::set_interface_brand,
+            retro_brand::sync_saved_brand,
             commands::local_themes::import_local_theme,
             commands::local_themes::list_local_themes,
             commands::local_themes::delete_local_theme,

@@ -1,0 +1,3 @@
+## Correções
+- Logo no Windows — Ao salvar a logo, o SFDownloader atualiza os atalhos pessoais da área de trabalho, do menu Iniciar e da barra de tarefas. A prévia mantém os atalhos intactos.
+- Atalhos fixados na 2.0.8 — Ao abrir a 2.0.9 pela primeira vez, o SFDownloader aplica a logo salva ao ícone já fixado. A logo permanece ao fechar e o atalho reabre o aplicativo sem duplicar o ícone. Não é preciso desafixar e fixar novamente.

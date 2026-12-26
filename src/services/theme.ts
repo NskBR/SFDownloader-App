@@ -184,7 +184,37 @@ function saveSplashPalette(): void {
   try { localStorage.setItem("sfd-startup-palette", JSON.stringify(palette)); } catch { /* Storage can be unavailable. */ }
 }
 
-export function applyThemeSettings(settings: AppSettings): void {
+// Only App's committed settings effect persists shortcuts. Preview calls stay local.
+let savedIcon = "";
+let iconQueue = Promise.resolve();
+function syncSavedIcon(url: string) {
+  if (savedIcon === url || import.meta.env.DEV) return;
+  savedIcon = url;
+  iconQueue = iconQueue.then(async () => {
+    if (savedIcon !== url) return;
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unavailable");
+    const sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+    const frames = new Uint8Array(sizes.reduce((total, n) => total + n * n * 4, 0));
+    let offset = 0;
+    for (const n of sizes) {
+      canvas.width = canvas.height = n;
+      ctx.drawImage(image, 0, 0, n, n);
+      frames.set(ctx.getImageData(0, 0, n, n).data, offset);
+      offset += n * n * 4;
+    }
+    if (savedIcon === url) await invoke("sync_saved_brand", frames);
+  }).catch(error => {
+    if (savedIcon === url) savedIcon = "";
+    console.warn("Shortcut icon sync failed", error);
+  });
+}
+
+export function applyThemeSettings(settings: AppSettings, persistIcon = false): void {
   const classic=settings.interfaceStyle==="classic98";
   document.documentElement.dataset.interfaceStyle=classic?"classic98":"default";
   applySavedWindowBorder(settings.windowBorder);
@@ -334,6 +364,7 @@ export function applyThemeSettings(settings: AppSettings): void {
       ? rgbLogoUrl(brand, fromTheme?settings.rgbConfig:accentRgb, root.dataset.rgbMotion==="true", compact)
       : logoUrl(brand, colors, compact);
     const url = renderLogo();
+    if (persistIcon) syncSavedIcon(renderLogo(true));
     root.dataset.brandUrl = url;
     root.style.setProperty("--app-logo", `url("${url}")`);
     if (nativeBrand !== url) {

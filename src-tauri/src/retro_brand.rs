@@ -12,17 +12,63 @@ fn brand_icon(brand: &str) -> Result<tauri::image::Image<'static>, String> {
     Ok(tauri::image::Image::new_owned(pixels.to_vec(), 32, 32))
 }
 
-// The installer's Start Menu shortcut carries the bundle identifier as its
-// AppUserModelID. Explorer links windows of the installed executable to that
-// shortcut and shows the shortcut's static icon, ignoring WM_SETICON. A window
-// ID that no shortcut uses makes the taskbar follow the window icon again.
-// Do not reuse the bundle identifier here.
 #[cfg(windows)]
-const TASKBAR_WINDOW_ID: windows::core::PCWSTR = windows::core::w!("com.sfdownloader.app.window");
+#[path = "shortcut_icons.rs"]
+mod shortcut_icons;
+
+#[tauri::command]
+pub async fn sync_saved_brand(
+    window: tauri::WebviewWindow,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        if window.label() != "main" || cfg!(debug_assertions) {
+            return Ok(());
+        }
+        let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
+            return Err("Expected icon frames".into());
+        };
+        let data = data.clone();
+        let root = window
+            .path()
+            .app_local_data_dir()
+            .map_err(|e| e.to_string())?
+            .join("shortcut-icons");
+        tauri::async_runtime::spawn_blocking(move || {
+            shortcut_icons::sync(root, &data).map_err(|e| e.to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+    }
+    Ok(())
+}
 
 #[cfg(windows)]
-fn detach_taskbar_from_shortcut(
-    hwnd: windows::Win32::Foundation::HWND,
+const TASKBAR_WINDOW_ID: windows::core::PCWSTR = windows::core::w!("com.sfdownloader.app");
+
+#[cfg(windows)]
+fn align_taskbar_identity(hwnd: windows::Win32::Foundation::HWND) -> windows::core::Result<()> {
+    use windows::Win32::{
+        Storage::EnhancedStorage::PKEY_AppUserModel_ID,
+        UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow},
+    };
+    unsafe {
+        let store: IPropertyStore = SHGetPropertyStoreForWindow(hwnd)?;
+        // Skip the write when already set, so logo changes do not make
+        // Explorer regroup the taskbar button.
+        if store.GetValue(&PKEY_AppUserModel_ID)?.to_string() == TASKBAR_WINDOW_ID.to_string()? {
+            return Ok(());
+        }
+        write_identity(&store, TASKBAR_WINDOW_ID)?;
+        store.Commit()
+    }
+}
+
+#[cfg(windows)]
+fn write_identity(
+    store: &windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore,
+    id: windows::core::PCWSTR,
 ) -> windows::core::Result<()> {
     use std::mem::ManuallyDrop;
     use windows::Win32::{
@@ -33,32 +79,22 @@ fn detach_taskbar_from_shortcut(
             },
             Variant::VT_LPWSTR,
         },
-        UI::Shell::{
-            PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow},
-            SHStrDupW,
-        },
+        UI::Shell::SHStrDupW,
     };
     unsafe {
-        let store: IPropertyStore = SHGetPropertyStoreForWindow(hwnd)?;
-        // Skip the write when already set, so logo changes do not make
-        // Explorer regroup the taskbar button.
-        if store.GetValue(&PKEY_AppUserModel_ID)?.to_string() == TASKBAR_WINDOW_ID.to_string()? {
-            return Ok(());
-        }
         // PROPVARIANT's Drop releases the duplicated string.
         let value = PROPVARIANT {
             Anonymous: PROPVARIANT_0 {
                 Anonymous: ManuallyDrop::new(PROPVARIANT_0_0 {
                     vt: VT_LPWSTR,
                     Anonymous: PROPVARIANT_0_0_0 {
-                        pwszVal: SHStrDupW(TASKBAR_WINDOW_ID)?,
+                        pwszVal: SHStrDupW(id)?,
                     },
                     ..Default::default()
                 }),
             },
         };
-        store.SetValue(&PKEY_AppUserModel_ID, &value)?;
-        store.Commit()
+        store.SetValue(&PKEY_AppUserModel_ID, &value)
     }
 }
 
@@ -97,8 +133,12 @@ pub fn set_interface_brand(
         window
             .run_on_main_thread(move || {
                 if let Ok(hwnd) = target.hwnd() {
-                    if let Err(error) = detach_taskbar_from_shortcut(hwnd) {
-                        eprintln!("Falha ao definir a identidade da janela na taskbar: {error}");
+                    if target.label() == "main" {
+                        if let Err(error) = align_taskbar_identity(hwnd) {
+                            eprintln!(
+                                "Falha ao definir a identidade da janela na taskbar: {error}"
+                            );
+                        }
                     }
                     sync_taskbar_icon(hwnd.0);
                 }
@@ -158,7 +198,7 @@ mod tests {
             assert!(!hwnd.is_null());
             let native = windows::Win32::Foundation::HWND(hwnd);
             for _ in 0..2 {
-                super::detach_taskbar_from_shortcut(native).unwrap();
+                super::align_taskbar_identity(native).unwrap();
             }
             {
                 use windows::Win32::{
@@ -167,11 +207,11 @@ mod tests {
                 };
                 let store: IPropertyStore = SHGetPropertyStoreForWindow(native).unwrap();
                 let id = store.GetValue(&PKEY_AppUserModel_ID).unwrap().to_string();
-                assert_eq!(id, "com.sfdownloader.app.window");
-                // Matching the shortcut's ID would bring the static icon back.
+                assert_eq!(id, "com.sfdownloader.app");
+                // The installer and running window must share one identity.
                 let config: serde_json::Value =
                     serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-                assert_ne!(config["identifier"], id);
+                assert_eq!(config["identifier"], id);
             }
             for resource in [IDI_INFORMATION, IDI_WARNING] {
                 let icon = LoadIconW(null_mut(), resource);

@@ -71,7 +71,7 @@ export function App() {
 
   useEffect(()=>{document.documentElement.lang=settings.language},[settings.language]);
   useEffect(()=>{
-    applyThemeSettings(settings);
+    applyThemeSettings(settings, true);
   },[settings.fontFamily,settings.fontScale,settings.fontWeightOffset,settings.logoAdaptive,settings.logoColorSource,settings.logoColors,settings.appLogo,settings.fileIconStyle,settings.interfaceStyle,settings.scrollbarStyle,settings.windowControlsStyle,settings.windowBorder,settings.automaticAccent,settings.localThemeId,settings.accentColor, settings.appColor, settings.interfaceGradient, settings.testTheme, settings.gameTheme, settings.sidebarAnimation, settings.navigationPosition,settings.navigationLabels,settings.iconStyle,settings.rgbConfig,settings.accentRgbConfig]);
 
   useEffect(() => {

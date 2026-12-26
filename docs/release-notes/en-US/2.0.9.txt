@@ -1,0 +1,3 @@
+## Fixes
+- Windows icon — Saving a logo updates personal shortcuts on the desktop, Start menu and taskbar. Previewing a logo leaves shortcuts unchanged.
+- Shortcuts pinned in 2.0.8 — The first time you open 2.0.9, SFDownloader applies your saved logo to the existing taskbar pin. The logo stays visible after you quit, and reopening the app keeps a single icon. No need to unpin and pin again.

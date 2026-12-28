@@ -60,7 +60,10 @@ const input = (
   ),
 });
 export const getDownload = (id: string) => invoke<DownloadTask | null>("get_download", { id });
-export const listDownloads = () => invoke<DownloadTask[]>("list_downloads");
+// Only coalesce concurrent readers. A completed request must never become a stale cache.
+let pendingHistory: Promise<DownloadTask[]> | undefined;
+export const listDownloads = () => pendingHistory ??= invoke<DownloadTask[]>("list_downloads")
+  .finally(() => { pendingHistory = undefined; });
 export const inspectDownload = (url: string, requestId?: string) =>
   invoke<DownloadPreview>("inspect_download", {
     url,
@@ -145,6 +148,11 @@ export const pauseDownload = (id: string) =>
   invoke<boolean>("pause_download", { id });
 export const resumeDownload = (id: string) =>
   invoke<DownloadTask>("resume_download", { id });
+export const lastTransferError = (id: string) => invoke<string | null>("last_transfer_error", { id });
+export const changeDownloadDestination = (id: string, folder: string) =>
+  invoke<DownloadTask>("change_download_destination", { id, folder });
+export const retryArchiveExtraction = (id: string, password: string) =>
+  invoke<string>("retry_archive_extraction", { id, password });
 export const replaceDownloadUrl = (id: string, newUrl: string) =>
   invoke<DownloadTask>("replace_download_url", { id, newUrl });
 export const removeDownload = (id: string) =>
@@ -312,7 +320,21 @@ export interface UpdateDownloadProgress {
 
 export const updateDownloadStatus = () =>
   invoke<UpdateDownloadProgress>("update_download_status");
-export const downloadUpdate = (installerUrl: string, installerName: string) => {
+async function updateLogo() {
+  const url = document.documentElement.dataset.brandUrl;
+  if (!url) return null;
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(image, 0, 0, 256, 256);
+  return canvas.toDataURL("image/png").split(",")[1];
+}
+
+export const downloadUpdate = async (installerUrl: string, installerName: string) => {
   const style = getComputedStyle(document.documentElement);
   const normalize = (token: string, fallback: string) => {
     const canvas = document.createElement("canvas");
@@ -322,7 +344,10 @@ export const downloadUpdate = (installerUrl: string, installerName: string) => {
     context.fillStyle = style.getPropertyValue(token).trim() || fallback;
     return /^#[0-9a-f]{6}$/i.test(context.fillStyle) ? context.fillStyle : fallback;
   };
-  return invoke<void>("download_update", { installerUrl, installerName, theme: [normalize("--panel", "#12151b"), normalize("--text", "#f4f6fa"), normalize("--ember-solid", "#06b6d4")] });
+  return invoke<void>("download_update", { installerUrl, installerName,
+    logo: await updateLogo().catch(() => null),
+    motion: document.documentElement.dataset.interfaceMotion !== "false" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    theme: [normalize(document.documentElement.dataset.testTheme === "true" ? "--game-surface" : "--panel", "#12151b"), normalize("--text", "#f4f6fa"), normalize("--ember-solid", "#06b6d4")] });
 };
 export const cancelUpdateDownload = () =>
   invoke<void>("cancel_update_download");

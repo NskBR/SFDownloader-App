@@ -1,3 +1,5 @@
+import { TransferGraph } from "../components/TransferGraph";
+import { visibleInterval } from "../services/visibleInterval";
 import {TorrentPeerDetails,peerRatio,type ConnectionDetails} from "../components/torrent/TorrentPeerDetails";
 import {invoke} from "@tauri-apps/api/core";
 import {TorrentTelemetryTooltip} from "../components/torrent/TorrentTelemetryTooltip";
@@ -194,10 +196,12 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
     let active = true;
     const activeStatuses = ["downloading", "checking_files", "assembling", "extracting", "completed"];
 
+    let fetching = false;
     const fetchTask = () => {
-      void service.listDownloads().then((list) => {
+      if (fetching || !active) return;
+      fetching = true;
+      void service.getDownload(downloadId).then((found) => {
         if (!active) return;
-        const found = list.find((item) => item.id === downloadId || item.infoHash === downloadId);
         if (found) {
           notFoundCount.current = 0;
           setTask((current) => {
@@ -232,11 +236,10 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
             void appWindow.close();
           }
         }
-      });
+      }).catch(console.error).finally(() => { fetching = false; });
     };
 
-    fetchTask();
-    const interval = setInterval(fetchTask, task ? 2000 : 400);
+    const stopRefresh = visibleInterval(fetchTask, task ? 3000 : 400);
 
     const listener = listen<TorrentProgressPayload>("download-progress", ({ payload }) => {
       if (payload.id !== downloadId) {
@@ -286,7 +289,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
 
     return () => {
       active = false;
-      clearInterval(interval);
+      stopRefresh();
       void listener.then((dispose) => dispose());
     };
   }, [downloadId, task === null]);
@@ -311,7 +314,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
       }
     } catch (cause) {
       if(resuming && String(cause).includes("Este download já está ativo.")){
-        const current = (await service.listDownloads()).find(item => item.id === taskId);
+        const current = await service.getDownload(taskId);
         if (current) setStatus(current.status);
       }else{
         setError(String(cause));
@@ -344,16 +347,6 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
     });
   };
 
-  const [history,setHistory] = useState<number[]>([]);
-  const latestSpeed = useRef(speed);
-  useEffect(()=>{ latestSpeed.current = speed; },[speed]);
-  useEffect(()=>{
-    if(status!=="downloading") return;
-    const sample=()=>setHistory(previous=>[...previous.slice(-59), latestSpeed.current]);
-    sample();
-    const timer=window.setInterval(sample,1000);
-    return ()=>window.clearInterval(timer);
-  },[status,downloadId]);
   const [fileCount,setFileCount] = useState<number>();
   useEffect(()=>{
     if(!task?.infoHash) return;
@@ -415,11 +408,8 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
   const rate=isActive ? bytes(speed)+"/s" : "0 B/s";
   const up=isActive ? bytes(uploadSpeed)+"/s" : "0 B/s";
   const write=isRunning && diskWriteSpeed!==null ? bytes(diskWriteSpeed)+"/s" : "—";
-  const peak=Math.max(1,...history);
-  const points=history.map((value,index)=>[502-(history.length-index-1)*8.45,78-value/peak*64]);
-  const path=points.map(([x,y],index)=>(index?"L":"M")+x+" "+y).join(" ");
   return (
-    <main ref={mainRef} className={`dw-window torrent-download-window tx-shell status-${verificationComplete ? "checking_files" : status} ${isCompleted ? "dw-complete" : "dw-progress"}${cancelOpen ? " cancel-open" : ""}`}>
+    <main ref={mainRef} className={`dw-window transfer-panel torrent-download-window tx-shell status-${verificationComplete ? "checking_files" : status} ${isCompleted ? "dw-complete" : "dw-progress"}${cancelOpen ? " cancel-open" : ""}`}>
 
       {!detailsOpen && <header className="tx-head" data-tauri-drag-region>
         <Orbit size={19}/>{pt?"Transferência torrent":"Torrent transfer"}
@@ -428,7 +418,13 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
       </header>}
       {!detailsOpen && !cancelOpen && <>
         <div className="tx-hero">
-          <span className="tx-disc"><Disc3 size={26}/></span>
+          <span className="tx-disc">
+            <svg className="tx-ring" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" opacity=".16"/>
+              <circle cx="24" cy="24" r="21" pathLength="100" strokeDasharray={Math.min(100,Math.max(0,progress))+" 100"}/>
+            </svg>
+            <Disc3 size={24}/>
+          </span>
           <div className="tx-copy">
             <h1 data-tooltip-overflow="" data-tooltip={task.fileName}>{task.fileName}</h1>
             <small>{bytes(downloaded)}{total>0 && " / "+bytes(total)}
@@ -441,7 +437,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
         </div>
         <section className="tx-dashboard">
           <div className="tx-chart">
-            {error ? <div className="tx-warning" role="alert"><AlertTriangle size={16}/> <strong>{errorTitle}</strong><p title={errorMessage??undefined}>{errorMessage}</p></div> : <>
+            {error ? <div className="tx-warning" role="alert"><AlertTriangle size={16}/> <strong>{errorTitle}</strong><p data-tooltip={errorMessage??undefined}>{errorMessage}</p></div> : <>
               <strong>{Math.floor(progress)}%</strong>
               {isChecking ? <small>Leitura · {bytes(verificationSpeed)}/s{verificationReadBytes!==null && " · "+bytes(verificationReadBytes)+" lidos"}</small> :
                 isCompleted ? <small>{formatElapsed(elapsedSeconds(task.createdAt, task.completedAt))}</small> :
@@ -449,15 +445,9 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
                   rows={[["Estimativa",remaining>=0?formatRemaining(remaining):"—"],["Falta baixar",total>0?bytes(Math.max(0,total-downloaded)):"—"]]}>
                   <Clock3 size={14}/><span>{remaining>=0?formatRemaining(remaining)+(pt?" restantes":" left"):"—"}</span>
                 </TorrentTelemetryTooltip>}
-              {!isChecking && points.length>0 && <svg className="tx-curve" viewBox="0 0 506 85" preserveAspectRatio="none" aria-hidden="true">
-                <defs><linearGradient id="tx-fill" x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".26"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
-                <path d={path+" V85 H"+points[0][0]+" Z"} fill="url(#tx-fill)"/>
-                <path d={path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/>
-                <circle cx="502" cy={points[points.length-1][1]} r="3.5" fill="currentColor"/>
-              </svg>}
             </>}
           </div>
-          <div className="tx-track" role="progressbar" aria-label={statusLabels[status]} aria-valuenow={Math.floor(progress)}><i style={{width:progress+"%"}}/></div>
+          <TransferGraph speed={isChecking ? verificationSpeed : speed} running={isChecking || status==="downloading"} percent={Math.floor(progress)} label={statusLabels[status]}/>
           <div className="tx-metrics">
             <div><TorrentTelemetryTooltip label={t.torrentWindow.downloadSpeed} title="Velocidade de transferência" rows={[["Download",rate],["Upload",up]]}><Download size={14}/>Download</TorrentTelemetryTooltip><b>{rate}</b></div>
             <div><TorrentTelemetryTooltip label={t.torrentWindow.uploadSpeed} title="Upload" rows={[["Upload",up],["Total enviado",bytes(totalUploaded)]]}><Upload size={14}/>Upload</TorrentTelemetryTooltip><b>{up}</b></div>

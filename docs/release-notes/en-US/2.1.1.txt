@@ -1,0 +1,16 @@
+## Improvements
+- Transfers — Windows fetch only the tasks needed for taskbar progress. ZIP extraction batches reads and writes.
+- Performance — The sidebar fetches category totals without reloading the entire history. Windows load components on demand and pause visual polling while hidden.
+- Updates — The installation window uses your app theme and logo. The ring and progress bar track file copying with compatible installers. A confirmation appears once installation finishes.
+- Download windows — The progress ring, file icon and buttons stay in place when a download pauses, finishes or fails. Alerts appear in the space reserved for the speed graph.
+- Update download — Animated files flow into the progress ring around your chosen logo. The compact window shows the amount downloaded, average speed and time left.
+
+## Additions
+- Download recovery — Retry after a connection error, enter a fresh link to the same file if the original expires, or move partial data to another folder and resume if you run out of disk space.
+- Archive password — If the password is missing or incorrect, enter a new one in the download window and retry extraction without downloading the file again.
+
+## Fixes
+- Download list — Cards keep their spacing when you resize the window without switching categories.
+- Windows taskbar — Secondary windows share the main window’s app ID so Windows can group them under one icon.
+- Logo — Your custom logo stays centered and legible throughout the update.
+- Themes — Previews stay compact when maximized. The gallery centers cards and fits more themes per row on wider screens.

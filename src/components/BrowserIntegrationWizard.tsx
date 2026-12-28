@@ -1,3 +1,4 @@
+import { visibleInterval } from "../services/visibleInterval";
 import {BrowserSendHistory} from "./BrowserSendHistory";
 import {BrowserConnectionsList} from "./BrowserConnectionsList";
 import type {BrowserInstance} from "../services/downloadService";
@@ -51,8 +52,8 @@ export function BrowserIntegrationWizard({onClose}:{onClose:()=>void}) {
   useEffect(()=>{
     let active=true,revision=0;
     const refresh=async()=>{const current=++revision;try{const snapshot=await readBrowserConnections();if(active&&current===revision)showConnections(snapshot);}catch{/* Retain the last report during transient failures. */}};
-    void refresh();const timer=window.setInterval(()=>void refresh(),2000);
-    return()=>{active=false;window.clearInterval(timer);};
+    const stop=visibleInterval(refresh,2000);
+    return()=>{active=false;stop();};
   },[]);
   const refreshConnections=async()=>{if(refreshing)return;setRefreshing(true);setError('');try{showConnections(await readBrowserConnections(true));}catch(e){setError(String(e));}finally{setRefreshing(false);}};
   const toggleConnections=async(peers:BrowserInstance[],enabled:boolean)=>{

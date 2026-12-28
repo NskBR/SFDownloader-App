@@ -1164,8 +1164,19 @@ html .rgb-dialog .rgb-reverse input:checked {background:var(--ember-solid)}
 .theme-filters button {background:transparent;color:var(--text-2);border:1px solid transparent;border-radius:7px;padding:6px 12px;font:600 12px var(--font);cursor:pointer}
 .theme-filters button:hover {color:var(--text)}
 .theme-filters button[aria-pressed=true] {background:var(--ember-soft);border-color:var(--ember-solid);color:var(--text)}
-.theme-library .cfg-themes-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.theme-library .cfg-theme-tile-wrapper {width:100%}
+/* Keep previews compact and center incomplete rows at every viewport width. */
+.theme-library .cfg-themes-grid {
+  --theme-columns: 5;
+  --theme-gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--theme-gap);
+}
+.theme-library .cfg-themes-grid > .cfg-theme-tile-wrapper {
+  width: auto;
+  flex: 0 0 min(172px, calc((100% + var(--theme-gap)) / var(--theme-columns) - var(--theme-gap)));
+}
 .theme-library .cfg-theme-tile {padding:6px;height:124px;background:var(--panel);border:1px solid transparent;justify-content:flex-start;gap:5px}
 .theme-library .cfg-theme-tile:hover {border-color:var(--line)}
 .theme-library .cfg-theme-tile.is-selected {background:var(--ember-soft);border-color:var(--ember-solid);box-shadow:none}
@@ -1176,8 +1187,8 @@ html .rgb-dialog .rgb-reverse input:checked {background:var(--ember-solid)}
 .theme-library .cfg-rgb-gear {top:51px;right:11px}
 .theme-library [data-light=true] :is(.cfg-mini-line,.cfg-mini-icon) {background:#25364c55}
 .theme-library [data-light=true] .cfg-mini-card {background:#ffffffa8;border-color:#25364c25}
-@container (max-width:680px){.theme-library .cfg-themes-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@container (max-width:410px){.theme-library .cfg-themes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.theme-filters button{padding:5px 7px}}
+@container (max-width:680px){.theme-library .cfg-themes-grid{--theme-columns:3}}
+@container (max-width:410px){.theme-library .cfg-themes-grid{--theme-columns:2}.theme-filters button{padding:5px 7px}}
 
 .accent-mode {margin-left:auto;display:flex;align-items:center;gap:9px;font:500 12px var(--font);color:var(--text-2)}
 .accent-mode span[data-active=true] {color:var(--text);font-weight:650}

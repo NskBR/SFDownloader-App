@@ -76,6 +76,9 @@ pub async fn run_segmented(
             );
             record_history(&database, &task, status.as_str(), started.elapsed(), 0.0);
         }
+        if !paused && !cancelled {
+            crate::commands::recovery::remember_failure(&task.id, &error);
+        }
         let _ = app.emit(
             "download-progress",
             DownloadProgress {

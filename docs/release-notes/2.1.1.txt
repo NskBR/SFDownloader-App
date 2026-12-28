@@ -1,0 +1,16 @@
+## Melhorias
+- Transferências — As janelas consultam apenas as tarefas necessárias para o indicador da barra de tarefas. A extração de arquivos ZIP agrupa leituras e gravações.
+- Desempenho — A barra lateral consulta os totais por categoria sem recarregar todo o histórico. As janelas carregam os componentes sob demanda e pausam consultas visuais quando ficam ocultas.
+- Atualizações — A janela de instalação acompanha o tema e a logo do aplicativo. O anel e a barra mostram o avanço da cópia dos arquivos em instaladores compatíveis. A confirmação aparece após a instalação.
+- Janelas de download — O círculo de progresso, o ícone do arquivo e os botões ficam no mesmo lugar ao pausar, concluir ou encontrar um erro. O gráfico de velocidade divide espaço com os avisos.
+- Download da atualização — Arquivos animados entram no anel de progresso ao redor da logo escolhida. A janela compacta mostra o tamanho baixado, a velocidade média e o tempo restante.
+
+## Adições
+- Recuperação de downloads — Em caso de falha de conexão, tente novamente. Se o link expirar, informe um novo endereço para o mesmo arquivo. Se faltar espaço, escolha outra pasta para mover os dados parciais e retomar o download.
+- Senha de extração — Se a senha estiver incorreta ou ausente, informe uma nova na própria janela e repita a extração sem baixar o arquivo de novo.
+
+## Correções
+- Lista de downloads — Os cards mantêm o espaçamento ao redimensionar a janela, sem precisar trocar de categoria.
+- Barra de tarefas do Windows — As janelas auxiliares usam a mesma identidade da janela principal para que o Windows possa agrupá-las no mesmo ícone.
+- Logo — A marca personalizada permanece centralizada e legível durante a atualização.
+- Temas — As prévias mantêm a largura compacta em tela cheia. A galeria centraliza os cards e acomoda mais temas por linha em telas largas.

@@ -92,6 +92,9 @@ pub async fn run(
                 average,
             );
         }
+        if !paused && !cancelled {
+            crate::commands::recovery::remember_failure(&task.id, &error);
+        }
         let _ = app.emit(
             "download-progress",
             DownloadProgress {

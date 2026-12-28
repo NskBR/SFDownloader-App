@@ -1,9 +1,8 @@
 import { useEffect } from "react";
-import { isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, ProgressBarStatus } from "@tauri-apps/api/window";
 import type { DownloadProgress, DownloadTask } from "../domain/download";
-import { listDownloads } from "../services/downloadService";
 
 type Transfer = Pick<DownloadProgress, "downloaded" | "total" | "speed" | "status">;
 const activeStatuses = new Set(["downloading", "checking_files", "assembling", "extracting"]);
@@ -71,18 +70,31 @@ export function useTaskbarProgress() {
       speed: task.speedCurrent,
       status: task.status,
     });
+    // Coalesce bursts across transfers, but publish state changes immediately.
+    let timer: number | undefined;
+    const refresh = (immediate: boolean) => {
+      if (!immediate && timer !== undefined) return;
+      window.clearTimeout(timer);
+      timer = undefined;
+      if (immediate) update();
+      else timer = window.setTimeout(() => {
+        timer = undefined;
+        if (!disposed) update();
+      }, 200);
+    };
     const progress = listen<DownloadProgress>("download-progress", ({ payload }) => {
       if (disposed) return;
       if (initializing) receivedDuringLoad.add(payload.id);
+      const changed = transfers.get(payload.id)?.status !== payload.status;
       put(payload.id, payload);
-      update();
+      refresh(changed);
     });
     const created = listen<DownloadTask>("download-created", ({ payload }) => {
       if (disposed || transfers.has(payload.id) || receivedDuringLoad.has(payload.id)) return;
       fromTask(payload);
       update();
     });
-    void Promise.all([progress, created]).then(listDownloads).then((items) => {
+    void Promise.all([progress, created]).then(() => invoke<DownloadTask[]>("list_downloads", { taskbarOnly: true })).then((items) => {
       if (disposed) return;
       for (const item of items) {
         if (!receivedDuringLoad.has(item.id) && !transfers.has(item.id)) fromTask(item);
@@ -94,6 +106,7 @@ export function useTaskbarProgress() {
     });
     return () => {
       disposed = true;
+      window.clearTimeout(timer);
       void Promise.allSettled([progress.then((unlisten) => unlisten()), created.then((unlisten) => unlisten())]);
       void pending.then(() => mainWindow.setProgressBar({ status: ProgressBarStatus.None })).catch(() => {});
     };

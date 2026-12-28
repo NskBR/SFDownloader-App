@@ -129,7 +129,7 @@ async fn run_due_schedules(
 ) {
     let tasks = match database
         .connect()
-        .and_then(|connection| downloads::list(&connection).map_err(|error| error.to_string()))
+        .and_then(|connection| downloads::scheduled(&connection).map_err(|error| error.to_string()))
     {
         Ok(tasks) => tasks,
         Err(error) => {
@@ -144,6 +144,7 @@ async fn run_due_schedules(
             return;
         }
     };
+    if tasks.is_empty() { return; }
     let now = Local::now().fixed_offset();
     let global_schedule = database
         .connect()

@@ -48,6 +48,15 @@ pub async fn sync_saved_brand(
 const TASKBAR_WINDOW_ID: windows::core::PCWSTR = windows::core::w!("com.sfdownloader.app");
 
 #[cfg(windows)]
+pub(crate) fn initialize_taskbar_group() {
+    use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+    // Cover secondary windows even before the webview applies its theme.
+    if let Err(error) = unsafe { SetCurrentProcessExplicitAppUserModelID(TASKBAR_WINDOW_ID) } {
+        eprintln!("Falha ao definir o grupo do aplicativo na taskbar: {error}");
+    }
+}
+
+#[cfg(windows)]
 fn align_taskbar_identity(hwnd: windows::Win32::Foundation::HWND) -> windows::core::Result<()> {
     use windows::Win32::{
         Storage::EnhancedStorage::PKEY_AppUserModel_ID,
@@ -133,12 +142,8 @@ pub fn set_interface_brand(
         window
             .run_on_main_thread(move || {
                 if let Ok(hwnd) = target.hwnd() {
-                    if target.label() == "main" {
-                        if let Err(error) = align_taskbar_identity(hwnd) {
-                            eprintln!(
-                                "Falha ao definir a identidade da janela na taskbar: {error}"
-                            );
-                        }
+                    if let Err(error) = align_taskbar_identity(hwnd) {
+                        eprintln!("Falha ao agrupar a janela {}: {error}", target.label());
                     }
                     sync_taskbar_icon(hwnd.0);
                 }

@@ -30,7 +30,7 @@ export function VirtualDownloadList<T extends {id:string}>({items,view,renderIte
   const element=viewport.current;if(!element)return;
   const observe=new ResizeObserver(()=>{const width=element.clientWidth-parseFloat(getComputedStyle(element).paddingRight||'0');setSize(previous=>{
    if(previous.width===width&&previous.height===element.clientHeight)return previous;
-   if(previous.width!==width)measurements.current.clear();
+   // Rows whose height did not change may receive no new resize event. Keep their measurements.
    return {width,height:element.clientHeight};
   });});observe.observe(element);return()=>observe.disconnect();
  },[]);
@@ -42,12 +42,12 @@ export function VirtualDownloadList<T extends {id:string}>({items,view,renderIte
   const element=viewport.current;if(!element)return;
   const observer=new ResizeObserver(entries=>{
    let changed=false;
-   for(const entry of entries){const key=(entry.target as HTMLElement).dataset.rowKey!;const height=entry.target.getBoundingClientRect().height;
+   for(const entry of entries){const key=(entry.target as HTMLElement).dataset.rowKey!;const height=entry.borderBoxSize?.[0]?.blockSize ?? (entry.target as HTMLElement).offsetHeight;
     if(height>0&&Math.abs((measurements.current.get(key)??0)-height)>.5){measurements.current.set(key,height);changed=true;}
    }
    if(changed)refresh(value=>value+1);
   });
-  element.querySelectorAll('[data-row-key]').forEach(row=>observer.observe(row));return()=>observer.disconnect();
+  element.querySelectorAll('[data-row-key]').forEach(row=>observer.observe(row,{box:"border-box"}));return()=>observer.disconnect();
  },[mounted.map(row=>row.key).join(','),columns,view]);
  useLayoutEffect(()=>{
    const el=viewport.current;

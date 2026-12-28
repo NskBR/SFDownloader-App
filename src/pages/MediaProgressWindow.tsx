@@ -1,3 +1,4 @@
+import { TransferGraph } from "../components/TransferGraph";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { elapsedSeconds, formatElapsed } from "../utils/elapsedTime";
 import { useTaskbarProgress } from "../hooks/useTaskbarProgress";
@@ -99,7 +100,7 @@ export function MediaProgressWindow({ id }: { id: string }) {
     </main>;
   }
 
-  return <main className={`media-window media-progress-window media-progress-card ${cancelOpen ? "is-cancelling" : ""} ${detailsOpen ? "showing-details" : ""} ${done ? "is-complete" : failed ? "is-failed" : ""}`}>
+  return <main className={`media-window transfer-panel media-progress-window media-progress-card ${cancelOpen ? "is-cancelling" : ""} ${detailsOpen ? "showing-details" : ""} ${done ? "is-complete" : failed ? "is-failed" : ""}`}>
     <header className="media-header" data-tauri-drag-region><span className="media-header-icon">{audio ? <Music2 size={20}/> : <Download size={20}/>}</span><div className="media-heading" data-tauri-drag-region><h1 data-tooltip-overflow="" data-tooltip={task?.fileName} data-tauri-drag-region>{task?.fileName?.replace(/-sfd\.(mp3|mp4)$/i, "") ?? text("Download de mídia","Media download")}</h1><p title={playlist?.title}>{playlist ? `Playlist · ${text("faixa", "track")} ${playlist.index}/${playlist.count}` : (media.mediaPlatform(task?.originalUrl ?? "") ?? text("Mídia", "Media"))} <span className="media-heading-separator">·</span> <span className="media-header-quality">{detail ? `${detail.options.format.toUpperCase()} ${quality}` : "MP4 / MP3"}</span></p></div><MediaWindowControls/></header>
     <div className="media-body"><div className="media-progress-content">
       {cancelOpen ? <div className="media-cancel media-cancel-page"><span className="media-cancel-symbol"><AlertCircle size={25}/></span><div><strong>{text("Cancelar download?","Cancel download?")}</strong><p>{text("Mantenha os arquivos parciais para retomar depois ou exclua os dados já baixados.","Keep partial files to resume later, or delete the data already downloaded.")}</p></div></div> : <>
@@ -118,8 +119,8 @@ export function MediaProgressWindow({ id }: { id: string }) {
             <span>{detail?.options.format.toUpperCase() ?? "MP4"}</span>
           </div>
         </div>
-        <div className={`media-progress-track ${percent === undefined ? "processing" : ""}`} role="progressbar" aria-label={text("Progresso","Progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width: percent === undefined ? "40%" : `${percent}%`}}/></div>
-        {failureMessage?<div className="media-error media-progress-error" role="alert"><AlertCircle size={15}/><span title={failureMessage}>{failureMessage}</span></div>:<dl className="media-metrics media-metrics-strip">
+        <TransferGraph speed={task?.speedCurrent ?? 0} running={task?.status==="downloading"} percent={percent} label={text("Progresso","Progress")}/>
+        {failureMessage?<div className="media-error media-progress-error" role="alert"><AlertCircle size={15}/><span data-tooltip={failureMessage}>{failureMessage}</span></div>:<dl className="media-metrics media-metrics-strip">
           <div><Gauge size={22}/><div><dt>{terminal ? text("Velocidade média","Average speed") : text("Velocidade atual","Current speed")}</dt><dd>{task && !paused && (terminal ? task.speedAverage : task.speedCurrent) > 0 ? `${bytes(terminal ? task.speedAverage : task.speedCurrent)}/s` : "—"}</dd></div></div>
           <div><Download size={22}/><div><dt>{text("Qualidade de saída","Output quality")}</dt><dd>{quality || "—"}</dd></div></div>
           <div><HardDrive size={22}/><div><dt>{text("Tamanho total","Total size")}</dt><dd>{task?.fileSize ? bytes(task.fileSize) : "—"}</dd></div></div>

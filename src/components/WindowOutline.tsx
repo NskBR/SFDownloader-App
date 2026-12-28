@@ -19,13 +19,18 @@ export function WindowOutline(){
    const round=/round\s+([^)]*)/.exec(clip);
    if(round){const entries=round[1].trim().split(/\s+/);const values=entries.length===1?[entries[0],entries[0],entries[0],entries[0]]:entries.length===2?[entries[0],entries[1],entries[0],entries[1]]:entries.length===3?[entries[0],entries[1],entries[2],entries[1]]:entries;radii=values.slice(0,4).map(readRadius);}
    const outline=points.length?path:roundedOutlinePath(rect.width,rect.height,radii);
-   setGeometry({width:rect.width,height:rect.height,path:outline,radius:0,polygon:true});
+   setGeometry(previous => previous.width===rect.width && previous.height===rect.height && previous.path===outline
+     ? previous : {width:rect.width,height:rect.height,path:outline,radius:0,polygon:true});
    const root=document.documentElement;
    setMode(`${root.dataset.windowBorder}-${root.dataset.interfaceMotion}`);
    try {const next=JSON.parse(root.dataset.windowBorderRgb||'{}');setRgb(current=>JSON.stringify(current)===JSON.stringify(next)?current:next);}catch{}
   };
   refresh();const resize=new ResizeObserver(refresh);resize.observe(frame);
-  const changes=new MutationObserver(refresh);changes.observe(document.documentElement,{attributes:true});changes.observe(frame,{attributes:true,attributeFilter:['class','style']});
+  const changes=new MutationObserver(refresh);changes.observe(document.documentElement,{
+    attributes:true,
+    // Root style changes every RGB frame. Shape and radius changes are signalled by applyWindowBorder.
+    attributeFilter:['class','data-window-shape','data-window-border','data-window-border-rgb','data-window-maximized','data-interface-motion','data-theme','data-interface-style','data-test-theme','data-game-theme']
+  });changes.observe(frame,{attributes:true,attributeFilter:['class','style']});
   return()=>{resize.disconnect();changes.disconnect();};
  },[]);
  const config=normalizeWindowBorder({rgb}).rgb;
@@ -39,10 +44,12 @@ export function WindowOutline(){
   const paint=(time:number)=>{
     const shift=moving ? rgbShift(config,time) : 0;
     gradient.setAttribute("gradientTransform",`translate(${delta.x*shift} ${delta.y*shift})`);
-    if(moving)id=requestAnimationFrame(paint);
+    if(moving && !document.hidden)id=requestAnimationFrame(paint);
   };
   paint(performance.now());
-  return()=>cancelAnimationFrame(id);
+  const sync=()=>{cancelAnimationFrame(id);if(!document.hidden)paint(performance.now());};
+  if(moving)document.addEventListener("visibilitychange",sync);
+  return()=>{cancelAnimationFrame(id);document.removeEventListener("visibilitychange",sync);};
  },[rgb,mode,delta.x,delta.y]);
  return <svg ref={ref} className="app-window-outline" viewBox={`0 0 ${geometry.width} ${geometry.height}`} aria-hidden="true">
    <defs><linearGradient id="window-outline-spectrum" gradientUnits="userSpaceOnUse" spreadMethod="repeat"

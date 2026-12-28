@@ -1,4 +1,5 @@
-import {cleanup,render,screen} from "@testing-library/react";
+import {UpdateDownloadPanel} from "./UpdateDownloadPanel";
+import {fireEvent,cleanup,render,screen} from "@testing-library/react";
 import {afterEach,expect,it} from "vitest";
 import {UpdateDownloadStats,updateTime} from "./UpdateDownloadStats";
 afterEach(cleanup);
@@ -13,4 +14,14 @@ it("does not invent a total or ETA when the server supplies no size or speed",()
 it("clamps completed transfers to zero remaining and formats long estimates",()=>{
  render(<UpdateDownloadStats downloaded={200} total={100} speed={10}/>);expect(screen.getByText("0s")).toBeTruthy();
  expect(updateTime(61)).toBe("1min 1s");expect(updateTime(3660)).toBe("1h 1min");
+});
+
+it("uses the reported percentage and routes cancellation to the updater",()=>{
+ let cancelled=false;
+ const {rerender}=render(<UpdateDownloadPanel percentage={null} downloaded={0} total={null} speed={0} onCancel={()=>{}}/>);
+ expect(screen.getByRole("progressbar").hasAttribute("aria-valuenow")).toBe(false);
+ rerender(<UpdateDownloadPanel percentage={62} downloaded={62} total={100} speed={3} onCancel={()=>{cancelled=true}}/>);
+ expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("62");
+ fireEvent.click(screen.getByRole("button",{name:/Cancelar download|Cancel download/i}));
+ expect(cancelled).toBe(true);
 });

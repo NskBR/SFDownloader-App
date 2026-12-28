@@ -1,6 +1,6 @@
 use crate::{
     database::{
-        models::{CreateDownloadInput, DownloadStatus, DownloadTask},
+        models::{CreateDownloadInput, DownloadTask},
         repositories::downloads,
         Database,
     },
@@ -452,23 +452,21 @@ fn create_tasks(
     input: &StartMediaInput,
 ) -> Result<Vec<DownloadTask>, String> {
     let mut c = database.connect()?;
-    let tasks = downloads::list(&c).map_err(|e| e.to_string())?;
     let mut active = BTreeSet::new();
-    for task in &tasks {
-        if task.download_type == "media"
-            && !matches!(
-                task.status,
-                DownloadStatus::Completed | DownloadStatus::Failed | DownloadStatus::Cancelled
-            )
-        {
-            if let Ok(saved) = media::details(&database, &task.id) {
-                active.insert((
-                    task.original_url.clone(),
-                    saved.options.format,
-                    saved.options.quality,
-                    saved.options.fps.map(f64::to_bits),
-                    task.save_path.clone(),
-                ));
+    {
+        // Read only active options, without reconnecting for every playlist entry.
+        let mut query = c.prepare(
+            "SELECT t.original_url, t.save_path, m.options FROM download_tasks t
+             JOIN media_downloads m ON m.download_id=t.id WHERE t.download_type='media'
+             AND t.status NOT IN ('completed','failed','cancelled')"
+        ).map_err(|e| e.to_string())?;
+        let rows = query.query_map([], |row| Ok((
+            row.get::<_,String>(0)?, row.get::<_,String>(1)?, row.get::<_,String>(2)?
+        ))).map_err(|e| e.to_string())?;
+        for row in rows {
+            let (url, path, raw) = row.map_err(|e| e.to_string())?;
+            if let Ok(saved) = serde_json::from_str::<MediaOptions>(&raw) {
+                active.insert((url, saved.format, saved.quality, saved.fps.map(f64::to_bits), path));
             }
         }
     }
@@ -503,10 +501,7 @@ fn create_tasks(
         }]
     };
     let selected_count = entries.len();
-    let mut taken = tasks
-        .iter()
-        .map(|t| t.final_path.clone())
-        .collect::<Vec<_>>();
+    let mut taken = downloads::taken_paths(&c, true).map_err(|e| e.to_string())?;
     let tx = c.transaction().map_err(|e| e.to_string())?;
     let mut created = Vec::new();
     for (position, entry) in entries.into_iter().enumerate() {
@@ -787,7 +782,7 @@ mod tests {
         let saved = media::details(&reopened, &tasks[0].id).unwrap();
         assert_eq!(saved.options.video_id, "BaW_jenozKc");
         assert_eq!(saved.options.playlist.unwrap().title, "My playlist");
-        assert_eq!(saved.task.status, DownloadStatus::Paused);
+        assert_eq!(saved.task.status, crate::database::models::DownloadStatus::Paused);
         let c = reopened.connect().unwrap();
         c.execute(
             "UPDATE download_tasks SET status='cancelled' WHERE id=?1",

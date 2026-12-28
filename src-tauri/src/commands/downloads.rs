@@ -152,9 +152,19 @@ pub fn open_file(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn list_downloads(database: State<'_, Database>) -> Result<Vec<DownloadTask>, String> {
+pub fn download_category_counts(database: State<'_, Database>) -> Result<Vec<(String, i64, i64)>, String> {
+    downloads::category_counts(&database.connect()?).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn list_downloads(database: State<'_, Database>, taskbar_only: Option<bool>) -> Result<Vec<DownloadTask>, String> {
     let connection = database.connect()?;
-    downloads::list(&connection).map_err(|error| format!("Falha ao listar downloads: {error}"))
+    let query = if taskbar_only.unwrap_or(false) {
+        downloads::taskbar_downloads
+    } else {
+        downloads::list
+    };
+    query(&connection).map_err(|error| format!("Falha ao listar downloads: {error}"))
 }
 
 #[tauri::command]

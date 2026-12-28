@@ -56,21 +56,8 @@ fn default_priority() -> i64 {
 
 fn reject_duplicate(database: &Database, candidate: &CreateDownloadInput) -> Result<(), String> {
     let connection = database.connect()?;
-    let duplicate = downloads::list(&connection)
-        .map_err(|error| format!("Falha ao verificar downloads existentes: {error}"))?
-        .into_iter()
-        .find(|task| {
-            let same_url = task.original_url == candidate.original_url
-                || task.current_url == candidate.original_url;
-            let same_file = task.file_name.eq_ignore_ascii_case(&candidate.file_name)
-                && task.file_size.is_some()
-                && task.file_size == candidate.file_size;
-            (same_url || same_file)
-                && !matches!(
-                    task.status,
-                    DownloadStatus::Failed | DownloadStatus::Cancelled
-                )
-        });
+    let duplicate = downloads::find_duplicate(&connection, candidate)
+        .map_err(|error| format!("Falha ao verificar downloads existentes: {error}"))?;
     if let Some(task) = duplicate {
         let state = if task.status == DownloadStatus::Completed {
             "já foi baixado"
@@ -91,9 +78,7 @@ pub async fn queue_download(
     let headers = browser_bridge.take_headers(input.browser_request_id.as_deref());
     let taken_paths = {
         let connection = database.connect()?;
-        downloads::list(&connection)
-            .map(|list| list.into_iter().map(|t| t.final_path).collect::<Vec<_>>())
-            .unwrap_or_default()
+        downloads::taken_paths(&connection, true).map_err(|error| error.to_string())?
     };
     let mut prepared = engine::prepare_with_headers(
         taken_paths,
@@ -160,21 +145,7 @@ pub async fn start_download(
     let headers = browser_bridge.take_headers(input.browser_request_id.as_deref());
     let taken_paths = {
         let connection = database.connect()?;
-        downloads::list(&connection)
-            .map(|list| {
-                list.into_iter()
-                    .filter(|t| {
-                        // Exclude cancelled and failed downloads from taken paths
-                        !matches!(
-                            t.status,
-                            crate::database::models::DownloadStatus::Cancelled
-                                | crate::database::models::DownloadStatus::Failed
-                        )
-                    })
-                    .map(|t| t.final_path)
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default()
+        downloads::taken_paths(&connection, false).map_err(|error| error.to_string())?
     };
     let mut prepared = engine::prepare_with_headers(
         taken_paths,

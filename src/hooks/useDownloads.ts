@@ -15,8 +15,9 @@ export function useDownloads(settings: AppSettings) {
       .listDownloads()
       .then((items) => {
         setDownloads((current) => {
+          const byId = new Map(current.map(item => [item.id, item]));
           return items.map((item) => {
-            const existing = current.find((c) => c.id === item.id);
+            const existing = byId.get(item.id);
             const latestProg = latest.current.get(item.id);
             const isActive = ["downloading", "checking_files", "assembling", "extracting", "completed"].includes(item.status);
             const maxDownloaded = isActive && !(item.downloadType === "media" && item.status === "completed")
@@ -42,37 +43,24 @@ export function useDownloads(settings: AppSettings) {
       ({ payload }) => {
         latest.current.set(payload.id, payload);
         setDownloads((items) => {
-          const previous = items.find((i) => i.id === payload.id);
-          const known = items.some((i) => i.id === payload.id);
-          const next = known
-            ? items.map((i) => {
-                if (i.id !== payload.id) return i;
-                const isActive = ["downloading", "checking_files", "assembling", "extracting", "completed"].includes(payload.status);
-                const nextDownloaded = isActive && !(i.downloadType === "media" && payload.status === "completed")
-                  ? Math.max(i.totalDownloaded, payload.downloaded)
-                  : payload.downloaded;
-                const nextSpeed = payload.speed;
-                return {
-                  ...i,
-                  totalDownloaded: nextDownloaded,
-                  fileSize: payload.total ?? i.fileSize,
-                  speedCurrent: nextSpeed,
-                  peers: payload.peers ?? i.peers,
-                  totalUploaded: payload.totalUploaded ?? i.totalUploaded,
-                  trackers: payload.trackers ?? i.trackers,
-                  status: payload.status,
-                  completedAt:
-                    payload.status === "completed"
-                      ? new Date().toISOString()
-                      : i.completedAt,
-                };
-              })
-            : items;
-          if (
-            payload.status === "completed" &&
-            previous?.status !== "completed"
-          )
-            setCompleted(next.find((i) => i.id === payload.id) ?? null);
+          const index = items.findIndex(item => item.id === payload.id);
+          if (index < 0) return items;
+          const previous = items[index];
+          const preserveProgress = ["downloading", "checking_files", "assembling", "extracting", "completed"].includes(payload.status)
+            && !(previous.downloadType === "media" && payload.status === "completed");
+          const next = items.slice();
+          next[index] = {
+            ...previous,
+            totalDownloaded: preserveProgress ? Math.max(previous.totalDownloaded, payload.downloaded) : payload.downloaded,
+            fileSize: payload.total ?? previous.fileSize,
+            speedCurrent: payload.speed,
+            peers: payload.peers ?? previous.peers,
+            totalUploaded: payload.totalUploaded ?? previous.totalUploaded,
+            trackers: payload.trackers ?? previous.trackers,
+            status: payload.status,
+            completedAt: payload.status === "completed" ? new Date().toISOString() : previous.completedAt,
+          };
+          if (payload.status === "completed" && previous.status !== "completed") setCompleted(next[index]);
           return next;
         });
         if (payload.error) setError(payload.error);
@@ -93,6 +81,7 @@ export function useDownloads(settings: AppSettings) {
   const start = async (url: string, root?: string) => {
     setError(null);
     const task = await service.startDownload(url, settings, root);
+    window.dispatchEvent(new Event("sf-library-changed"));
     const progress = latest.current.get(task.id);
     const current = progress
       ? {
@@ -109,11 +98,15 @@ export function useDownloads(settings: AppSettings) {
   };
   const queue = async (url: string, root?: string) => {
     const task = await service.queueDownload(url, settings, root);
+    window.dispatchEvent(new Event("sf-library-changed"));
     setDownloads((items) => [task, ...items]);
   };
   const remove = async (ids: string[]) => {
     await Promise.all(ids.map(service.removeDownload));
-    setDownloads((items) => items.filter((i) => !ids.includes(i.id)));
+    const removed = new Set(ids);
+    for (const id of removed) latest.current.delete(id);
+    window.dispatchEvent(new CustomEvent("sf-library-changed", { detail: ids }));
+    setDownloads((items) => items.filter((i) => !removed.has(i.id)));
   };
   const cancel = async (id: string) => {
     if (await service.cancelDownload(id))

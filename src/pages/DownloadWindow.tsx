@@ -1,3 +1,7 @@
+import { open } from "@tauri-apps/plugin-dialog";
+import { downloadRecovery } from "../domain/downloadRecovery";
+import { TransferGraph } from "../components/TransferGraph";
+import { visibleInterval } from "../services/visibleInterval";
 import { useTaskbarProgress } from "../hooks/useTaskbarProgress";
 import {
   AlertTriangle,
@@ -129,7 +133,7 @@ function Donut({ value, status }: { value: number; status: DownloadStatus }) {
           strokeDashoffset={offset}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
           style={{
-            transition: "stroke-dashoffset 0.4s ease, stroke 0.2s ease",
+            transition: "stroke 0.2s ease",
           }}
         />
       </svg>
@@ -185,7 +189,7 @@ function TitleDownloadIcon({ status }: { status: DownloadStatus }) {
 
 export function DownloadWindow({ downloadId }: { downloadId: string }) {
   useTaskbarProgress();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [task, setTask] = useState<DownloadTask | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(0);
@@ -199,6 +203,10 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
   const [copied, setCopied] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedError, setCopiedError] = useState(false);
+  const [editor, setEditor] = useState<"link" | "password" | null>(null);
+  const [value, setValue] = useState("");
+  const [actionError, setActionError] = useState("");
+  const pt = language === "pt-BR";
   const [extraction, setExtraction] = useState<string | null>(null);
   const appWindow = getCurrentWindow();
   const mainRef = useRef<HTMLElement>(null);
@@ -225,7 +233,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
   useEffect(() => {
     const fit = async () => {
       await document.fonts?.ready.catch(() => {});
-      const targetHeight = cancelOpen ? 276 : status === "downloading" ? 226 : 212;
+      const targetHeight = cancelOpen ? 276 : 212;
       const [innerSize, scaleFactor] = await Promise.all([
         appWindow.innerSize(),
         appWindow.scaleFactor(),
@@ -235,7 +243,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
         .catch(() => {});
     };
     void fit();
-  }, [cancelOpen, status]);
+  }, [cancelOpen]);
 
   useEffect(() => {
     let active = true;
@@ -251,12 +259,19 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
     const fetchTask = () => {
       if (fetching) return;
       fetching = true;
-      void service.extractionStatus(downloadId).then(result => {
-        if (active) setExtraction(result);
-      }).catch(() => {});
       void service.getDownload(downloadId).then(found => {
         if (!active) return;
         if (found) {
+          if (["completed", "failed", "extracting"].includes(found.status)) {
+            void service.extractionStatus(downloadId).then(result => {
+              if (active) setExtraction(result);
+            }).catch(() => {});
+          }
+          if (found.status === "failed") {
+            void service.lastTransferError(downloadId).then(message => {
+              if (active && message) setError(previous => previous ?? message);
+            }).catch(() => {});
+          }
           setLoadError(null);
           notFoundCount.current = 0;
           setTask((current) => {
@@ -300,8 +315,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
       }).finally(() => { fetching = false; });
     };
 
-    fetchTask();
-    const interval = setInterval(fetchTask, task ? 2000 : 400);
+    const stopRefresh = visibleInterval(fetchTask, task ? 3000 : 400);
 
     const listener = listen<DownloadProgress>(
       "download-progress",
@@ -309,6 +323,19 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
         if (payload.id !== downloadId) return;
 
         setStatus(payload.status);
+        if (payload.status !== "failed") {
+          setError(null);
+        }
+        if (payload.status !== "failed" && payload.status !== "completed") {
+          setActionError("");
+          setEditor(null);
+          setValue("");
+        }
+        if (payload.status === "completed") {
+          void service.extractionStatus(downloadId).then(result => {
+            if (active) setExtraction(result);
+          }).catch(() => {});
+        }
 
         setDownloaded((prev) => {
           const isDownloading = activeStatuses.includes(payload.status);
@@ -351,14 +378,59 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
 
     return () => {
       active = false;
-      clearInterval(interval);
+      stopRefresh();
       void listener.then((dispose) => dispose());
     };
   }, [downloadId, task === null]);
 
+  const extractionError = status === "completed" && extraction?.startsWith("Erro na extração:") ? extraction : null;
+  const recovery = downloadRecovery(extractionError || error, !!extractionError);
+  const needsPassword = recovery === "password";
+  const labels = pt
+    ? { link:"Atualizar link", folder:"Alterar destino", password:"Nova senha", retry:"Tentar novamente" }
+    : { link:"Update link", folder:"Change folder", password:"New password", retry:"Retry" };
+  const dismissEditor = () => { setValue(""); setEditor(null); setActionError(""); };
+  const recover = async () => {
+    if (busy) return;
+    if (!editor && (recovery === "password" || recovery === "link")) {
+      setActionError("");
+      setEditor(recovery);
+      return;
+    }
+    if (recovery === "retry" && !editor) return pauseResume();
+    setBusy(true);
+    setActionError("");
+    try {
+      if (editor === "password") {
+        const message = await service.retryArchiveExtraction(downloadId, value);
+        setExtraction(message);
+        dismissEditor();
+        return;
+      }
+      if (editor === "link") {
+        const link = value.trim();
+        if (!/^https?:\/\//i.test(link)) throw new Error(pt ? "Informe um link HTTP ou HTTPS." : "Enter an HTTP or HTTPS link.");
+        setTask(await service.replaceDownloadUrl(downloadId, new URL(link).href));
+      } else {
+        const folder = await open({directory:true, multiple:false});
+        if (typeof folder !== "string") return;
+        setTask(await service.changeDownloadDestination(downloadId, folder));
+      }
+      dismissEditor();
+      setError(null);
+      const resumed = await service.resumeDownload(downloadId);
+      setStatus(current => current === "failed" ? resumed.status : current);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      setActionError(message);
+      if (editor === "password") setValue("");
+    } finally { setBusy(false); }
+  };
+
   const pauseResume = async () => {
     if (busy) return;
     setBusy(true);
+    setActionError("");
     setError(null);
     try {
       if (["pending", "downloading"].includes(status)) {
@@ -464,10 +536,12 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
     destination = task.finalPath.replace(/[\\/][^\\/]*$/, ""),
     fileType = task.extension?.trim().toUpperCase() || "—";
 
+  const warning = actionError || error || extractionError;
+  const prompt = editor === "password" ? (pt ? "Senha do arquivo" : "Archive password") : (pt ? "Cole o novo link do arquivo" : "Paste the new file URL");
   return (
     <main
       ref={mainRef}
-      className={`dw-window status-${status} ${isCompleted ? "dw-complete" : "dw-progress"}${cancelOpen ? " cancel-open" : ""}`}
+      className={`dw-window transfer-panel status-${status} ${isCompleted ? "dw-complete" : "dw-progress"}${cancelOpen ? " cancel-open" : ""}`}
     >
       <header className="dw-title" data-tauri-drag-region>
         <span className="dw-title-text" data-tauri-drag-region>
@@ -520,7 +594,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
 
                   {isCompleted && (
                     <p className="dw-meta dw-inline-status">
-                      {t.downloadWindow.completedIn} {formatElapsed(elapsedSeconds(task.createdAt, task.completedAt))}
+                      {extractionError ? (pt ? "Falha na extração" : "Extraction failed") : <>{t.downloadWindow.completedIn} {formatElapsed(elapsedSeconds(task.createdAt, task.completedAt))}</>}
                     </p>
                   )}
 <div className="dw-size-row">
@@ -549,14 +623,9 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                   {!isCompleted && (
                     <p className="dw-meta dw-meta-progress">
                       {error ? (
-                        <span className="dw-meta-error">
-                          <AlertTriangle size={13} style={{ flexShrink: 0 }} />
-                          <span>{error}</span>
-                        </span>
+                        <span>{statusLabels[status]}</span>
                       ) : isExtracting ? (
-                        <span>
-                          {extraction || t.downloadWindow.extractingFiles}
-                        </span>
+                        <span>{t.downloadWindow.extractingFiles}</span>
                       ) : isAssembling ? (
                         <span>{t.downloadWindow.assemblingParts}</span>
                       ) : isChecking ? (
@@ -564,13 +633,12 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                       ) : (
                         <>
                           {isActive ? `${bytes(speed)}/s` : "0 B/s"}
-                          <span className="dw-dot">•</span>
-                          {eta(remaining)}<span className="dw-dot">•</span><span className="dw-inline-status">{statusLabels[status]}</span>
+                          {status === "downloading" && remaining >= 0 && <><span className="dw-dot">•</span>{eta(remaining)}</>}
+                          <span className="dw-dot">•</span><span className="dw-inline-status">{statusLabels[status]}</span>
                         </>
                       )}
                     </p>
                   )}
-                  {isActive && <span className="download-disk-write" title="Bytes gravados pelo aplicativo nos arquivos; pode incluir cache do Windows.">Escrita · {diskWriteSpeed===null?"—":`${bytes(diskWriteSpeed)}/s`}</span>}
                 </div>
 
                 <div className="dw-file-badge">
@@ -578,31 +646,51 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                 </div>
               </div>
 
-              {!isCompleted && (
-                <div
-                  className={`dw-bar${isActive ? " dw-bar--active" : ""}${status === "paused" ? " dw-bar--paused" : ""}${isFailed ? " dw-bar--failed" : ""}`}
-                  role="progressbar"
-                  aria-valuenow={Math.round(progress)}
-                >
-                  <i style={{ width: `${progress}%` }} />
-                </div>
-              )}
             </div>
           </section>
-
-          <div className="dw-divider" />
+          {editor ? (
+            <form className="transfer-editor" id="transfer-recovery" onSubmit={event => {event.preventDefault(); if (value) void recover();}}>
+              <input autoFocus aria-label={prompt} autoComplete="off" spellCheck={false} disabled={busy}
+                type={editor === "password" ? "password" : "url"} value={value} placeholder={prompt}
+                onChange={event => {setValue(event.target.value);setActionError("");}}
+                onKeyDown={event => {if(event.key === "Escape" && !busy) dismissEditor();}} />
+            </form>
+          ) : isCompleted && !warning ? (
+            <div className="transfer-destination" data-tooltip-overflow="" data-tooltip={destination}>
+              <FolderOpen size={15}/><span>{destination}</span>
+            </div>
+          ) : warning || (isExtracting && extraction) ? (
+            <div className={`transfer-notice${warning ? " is-error" : ""}`} role={warning ? "alert" : "status"} data-tooltip={warning || extraction || undefined}>
+              {warning && <AlertTriangle size={15}/>}<span>{warning || extraction}</span>
+            </div>
+          ) : (
+            <div className="transfer-history">
+              <span className="download-disk-write" title={language === "en-US" ? "File writes may include the Windows cache." : "A escrita nos arquivos pode incluir o cache do Windows."}>
+                {language === "en-US" ? "Disk write" : "Escrita"} · {status === "downloading" && diskWriteSpeed !== null ? `${bytes(diskWriteSpeed)}/s` : "—"}
+              </span>
+              <TransferGraph speed={speed} running={status==="downloading"} percent={total ? Math.round(progress) : undefined} label={statusLabels[status]}/>
+            </div>
+          )}
 
           <footer className="dw-footer">
-            <button
-              className="dw-details-toggle"
-              onClick={() => setDetailsOpen((value) => !value)}
-            >
-              <ChevronDown className={detailsOpen ? "open" : ""} />
-              {t.downloadWindow.moreDetails}
-            </button>
+            {editor ? (
+              <div className="recovery-feedback" role="status" data-tooltip={actionError || undefined}>
+                {actionError || (editor === "link" ? (pt ? "Use o mesmo arquivo" : "Use the same file") : (pt ? "Sem baixar novamente" : "No new download"))}
+              </div>
+            ) : (
+              <button className="dw-details-toggle" onClick={() => setDetailsOpen(true)}>
+                <ChevronDown />{t.downloadWindow.moreDetails}
+              </button>
+            )}
+            {editor ? (
+              <div className="dw-footer-actions">
+                <button className="dw-btn-ghost" disabled={busy} onClick={dismissEditor}>{pt ? "Voltar" : "Back"}</button>
+                <button className="dw-btn-primary" form="transfer-recovery" type="submit" disabled={busy || !value}>
+                  {busy ? "…" : editor === "link" ? (pt ? "Retomar" : "Resume") : (pt ? "Extrair" : "Extract")}
+                </button>
+              </div>
+            ) : isCompleted && !needsPassword ? (
 
-            
-{isCompleted ? (
               <div className="dw-footer-actions">
                 <button
                   className="dw-btn-ghost"
@@ -631,11 +719,11 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                   {t.common.openFile}
                 </button>
               </div>
-            ) : isFailed ? (
+            ) : isFailed || needsPassword ? (
               <div className="dw-footer-actions">
                 <button className="dw-btn-ghost" disabled={busy} onClick={()=>void appWindow.close()}>{t.common.close}</button>
-                <button className="dw-btn-primary" disabled={busy} onClick={()=>void pauseResume()}>
-                  {t.common.back==="Voltar"?"Tentar novamente":"Retry"}
+                <button className="dw-btn-primary" disabled={busy} onClick={()=>void recover()}>
+                  {busy ? "…" : labels[recovery]}
                 </button>
               </div>
             ) : (

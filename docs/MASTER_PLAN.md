@@ -8,8 +8,9 @@
 
 ## 2.1.1 — Janela de instalação da atualização
 
-- [ ] Corrigir ou redesenhar a janela “Instalando atualização…”. Na captura da 2.1.0, a logo aparece minúscula e deslocada para o canto superior esquerdo do indicador.
-- [ ] Manter a logo escolhida centralizada e legível durante toda a animação. Conferir o progresso e a reabertura automática do app.
+- [x] Corrigir ou redesenhar a janela “Instalando atualização…”. Na captura da 2.1.0, a logo aparece minúscula e deslocada para o canto superior esquerdo do indicador.
+- [x] Manter a logo escolhida centralizada e legível e medir a cópia dos arquivos no NSIS.
+- [ ] Validar a reabertura automática com a atualização completa entre versões instaladas.
 - [ ] Validar no Windows com as logos padrão e personalizada, temas claro e escuro e escalas de 100%, 125% e 150%.
 
 ## 2.1.0 — Recursos selecionados para avaliação

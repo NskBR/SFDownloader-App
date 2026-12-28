@@ -1,0 +1,8 @@
+{"version": "211", "minimized": false, "sec": 20.0, "processes": 7, "cpu": 0.0879, "rss": 473.39, "commit": 243.33, "uss": 154.37, "logicalRead": 813390, "logicalWrite": 41168, "diskRead": 0, "diskWrite": 0}
+{"version": "211", "minimized": true, "sec": 20.01, "processes": 7, "cpu": 0.0049, "rss": 468.22, "commit": 230.87, "uss": 146.49, "logicalRead": 1749333, "logicalWrite": 137051, "diskRead": 0, "diskWrite": 12288}
+{"version": "211", "minimized": true, "sec": 20.02, "processes": 7, "cpu": 0.0195, "rss": 464.97, "commit": 229.25, "uss": 144.78, "logicalRead": 45384, "logicalWrite": 58013, "diskRead": 0, "diskWrite": 77824}
+{"version": "211", "minimized": false, "sec": 20.02, "processes": 7, "cpu": 0.0146, "rss": 460.99, "commit": 225.0, "uss": 140.61, "logicalRead": 39608, "logicalWrite": 52018, "diskRead": 0, "diskWrite": 53248}
+{"version": "210", "minimized": false, "sec": 20.02, "processes": 7, "cpu": 0.1366, "rss": 504.96, "commit": 274.18, "uss": 187.82, "logicalRead": 24205250, "logicalWrite": 15710968, "diskRead": 0, "diskWrite": 0}
+{"version": "210", "minimized": true, "sec": 20.01, "processes": 7, "cpu": 0.1025, "rss": 493.78, "commit": 252.8, "uss": 173.03, "logicalRead": 24365919, "logicalWrite": 15799307, "diskRead": 0, "diskWrite": 16384}
+{"version": "210", "minimized": true, "sec": 20.0, "processes": 7, "cpu": 0.127, "rss": 490.51, "commit": 250.03, "uss": 171.45, "logicalRead": 23416440, "logicalWrite": 15727587, "diskRead": 16384, "diskWrite": 135168}
+{"version": "210", "minimized": false, "sec": 20.02, "processes": 7, "cpu": 0.1269, "rss": 496.17, "commit": 255.43, "uss": 176.55, "logicalRead": 23410744, "logicalWrite": 15721673, "diskRead": 16384, "diskWrite": 102400}

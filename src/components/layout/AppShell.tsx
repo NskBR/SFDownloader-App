@@ -24,7 +24,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from "react";
 import { createPortal } from "react-dom";
 import type { PageId } from "../../app/navigation";
-import type { DownloadTask } from "../../domain/download";
+import { listen } from "@tauri-apps/api/event";
 import * as downloadService from "../../services/downloadService";
 import { TitleBar } from "./TitleBar";
 import { invoke } from "@tauri-apps/api/core";
@@ -49,6 +49,19 @@ const groups = {
   applications: ["exe", "msi", "apk", "bat", "appimage", "dmg", "pkg"],
 };
 
+type CategoryRow = [extension: string, files: number, torrents: number];
+
+export function categoryCounts(rows: CategoryRow[]) {
+  const counts = { all: 0, torrents: 0, documents: 0, music: 0, videos: 0, archives: 0, applications: 0, others: 0 };
+  for (const [extension, files, torrents] of rows) {
+    counts.all += files;
+    counts.torrents += torrents;
+    const group = (Object.keys(groups) as Array<keyof typeof groups>).find(key => groups[key].includes(extension));
+    counts[group ?? "others"] += files;
+  }
+  return counts;
+}
+
 const MAX_EXPANDED_WIDTH = 240;
 const DEFAULT_WIDTH = MAX_EXPANDED_WIDTH;
 const COMPACT_WIDTH = 68;
@@ -72,7 +85,7 @@ export function AppShell({
     });
   };
   const [typesOpen, setTypesOpen] = useState(true);
-  const [downloads, setDownloads] = useState<DownloadTask[]>([]);
+  const [counts, setCounts] = useState(() => categoryCounts([]));
   const sidebarRef = useRef<HTMLElement | null>(null);
   const [indicator, setIndicator] = useState<{ top: number; left: number; width: number; height: number; visible: boolean }>({
     top: 0,
@@ -149,14 +162,44 @@ export function AppShell({
   };
 
   useEffect(() => {
-    const update = () => {
-      downloadService.listDownloads()
-        .then(setDownloads)
-        .catch(console.error);
+    let active = true;
+    let busy = false;
+    let dirty = true;
+    let timer: number | undefined;
+    const refresh = async () => {
+      if (!active || busy || document.hidden || !dirty) return;
+      busy = true;
+      dirty = false;
+      try {
+        const rows = await invoke<CategoryRow[]>("download_category_counts");
+        if (active) setCounts(categoryCounts(rows));
+      } catch (error) {
+        console.error(error);
+      } finally {
+        busy = false;
+        if (dirty) schedule();
+      }
     };
-    update();
-    const timer = setInterval(update, 2000);
-    return () => clearInterval(timer);
+    function schedule() {
+      if (!active) return;
+      dirty = true;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 120);
+    }
+    const subscriptions = ["download-created", "download-updated"].map(name => listen(name, schedule));
+    window.addEventListener("sf-library-changed", schedule);
+    document.addEventListener("visibilitychange", schedule);
+    void refresh();
+    // Reconcile changes from a window that closed before it could emit its event.
+    const fallback = window.setInterval(schedule, 60_000);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.clearInterval(fallback);
+      window.removeEventListener("sf-library-changed", schedule);
+      document.removeEventListener("visibilitychange", schedule);
+      for (const subscription of subscriptions) void subscription.then(dispose => dispose()).catch(console.error);
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -212,22 +255,8 @@ export function AppShell({
     void invoke("open_url", { url }).catch(console.error);
   };
 
-  // Calculate dynamic counts
-  const allCount = downloads.length;
-  const torrentsCount = downloads.filter(d => d.downloadType === "torrent" || d.originalUrl.startsWith("magnet:") || d.extension?.toLowerCase() === "torrent").length;
-  const archivesCount = downloads.filter(d => groups.archives.includes(d.extension?.toLowerCase() || "")).length;
-  const documentsCount = downloads.filter(d => groups.documents.includes(d.extension?.toLowerCase() || "")).length;
-  const videosCount = downloads.filter(d => groups.videos.includes(d.extension?.toLowerCase() || "")).length;
-  const musicCount = downloads.filter(d => groups.music.includes(d.extension?.toLowerCase() || "")).length;
-  const applicationsCount = downloads.filter(d => groups.applications.includes(d.extension?.toLowerCase() || "")).length;
-  const othersCount = downloads.filter(d => {
-    const ext = d.extension?.toLowerCase() || "";
-    return !groups.archives.includes(ext) &&
-           !groups.documents.includes(ext) &&
-           !groups.videos.includes(ext) &&
-           !groups.music.includes(ext) &&
-           !groups.applications.includes(ext);
-  }).length;
+  const { all: allCount, torrents: torrentsCount, archives: archivesCount, documents: documentsCount,
+    videos: videosCount, music: musicCount, applications: applicationsCount, others: othersCount } = counts;
 
   const typeItems = [
     { id: "archives" as PageId, label: t.sidebar.archives, icon: Archive, count: archivesCount },

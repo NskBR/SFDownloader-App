@@ -1,3 +1,4 @@
+import { visibleInterval } from "../../services/visibleInterval";
 import {ExtensionInstancesNotice} from "../ExtensionInstancesNotice";
 import {readBrowserConnections,browserConnectionWarning,connectionTooltip} from "../../services/extensionVersionCheck";
 import {WindowControlSymbols} from "../ui/WindowControlSymbols";
@@ -96,9 +97,8 @@ export function TitleBar({
         setExtensionWarning(browserConnectionWarning(snapshot.instances));
       }catch{/* A failed IPC request must not replace a successful version check. */}
     };
-    void updateStatus();
-    const timer = setInterval(()=>void updateStatus(), 3000);
-    return () => {active=false;clearInterval(timer);};
+    const stop = visibleInterval(updateStatus, 3000);
+    return () => { active=false; stop(); };
   }, [language]);
 
   useEffect(() => {

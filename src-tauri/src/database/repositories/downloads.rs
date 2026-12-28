@@ -90,6 +90,56 @@ pub fn find_by_info_hash(connection: &Connection, info_hash: &str) -> Result<Opt
         .optional()
 }
 
+pub fn category_counts(connection: &Connection) -> Result<Vec<(String, i64, i64)>> {
+    let mut statement = connection.prepare(
+        "SELECT lower(coalesce(extension,'')), count(*),
+            sum(CASE WHEN download_type='torrent' OR substr(original_url,1,7)='magnet:'
+                OR lower(extension)='torrent' THEN 1 ELSE 0 END)
+         FROM download_tasks GROUP BY 1",
+    )?;
+    let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+    rows.collect()
+}
+
+pub fn scheduled(connection: &Connection) -> Result<Vec<DownloadTask>> {
+    // Keep in sync with schedule::is_configured and the one-shot override in decision_at.
+    let mut statement = connection.prepare(&format!(
+        "SELECT {COLUMNS} FROM download_tasks WHERE scheduled_start_at IS NOT NULL
+         OR daily_schedule_start_minute IS NOT NULL OR daily_schedule_end_minute IS NOT NULL
+         OR skip_schedule_once <> 0 ORDER BY created_at DESC"
+    ))?;
+    let rows = statement.query_map([], map_task)?;
+    rows.collect()
+}
+
+pub fn taken_paths(connection: &Connection, include_unsuccessful: bool) -> Result<Vec<String>> {
+    let mut statement = connection.prepare(
+        "SELECT final_path FROM download_tasks WHERE ?1 OR status NOT IN ('cancelled','failed')
+         ORDER BY created_at DESC",
+    )?;
+    let rows = statement.query_map([include_unsuccessful], |row| row.get(0))?;
+    rows.collect()
+}
+
+pub fn find_duplicate(connection: &Connection, item: &CreateDownloadInput) -> Result<Option<DownloadTask>> {
+    connection.query_row(
+        &format!("SELECT {COLUMNS} FROM download_tasks WHERE status NOT IN ('failed','cancelled')
+            AND (original_url=?1 OR current_url=?1 OR (file_name=?2 COLLATE NOCASE AND file_size=?3))
+            ORDER BY created_at DESC LIMIT 1"),
+        params![item.original_url, item.file_name, item.file_size],
+        map_task,
+    ).optional()
+}
+
+pub fn taskbar_downloads(connection: &Connection) -> Result<Vec<DownloadTask>> {
+    let mut statement = connection.prepare(&format!(
+        "SELECT {COLUMNS} FROM download_tasks
+         WHERE status IN ('downloading', 'checking_files', 'assembling', 'extracting', 'paused')"
+    ))?;
+    let tasks = statement.query_map([], map_task)?.collect();
+    tasks
+}
+
 pub fn list(connection: &Connection) -> Result<Vec<DownloadTask>> {
     let mut statement = connection.prepare(&format!(
         "SELECT {COLUMNS} FROM download_tasks ORDER BY created_at DESC"
@@ -345,6 +395,65 @@ mod tests {
             download_type: "http".into(),
             info_hash: None,
             priority: 1,
+        }
+    }
+
+    #[test]
+    fn focused_queries_preserve_categories_schedules_and_duplicate_rules() {
+        let mut db = Connection::open_in_memory().unwrap();
+        migrations::run(&mut db).unwrap();
+        let first = create(&db, input()).unwrap();
+        assert!(scheduled(&db).unwrap().is_empty());
+        assert!(find_duplicate(&db, &input()).unwrap().is_some());
+        db.execute("UPDATE download_tasks SET extension='ZIP',status='failed', skip_schedule_once=1", []).unwrap();
+        assert_eq!(scheduled(&db).unwrap()[0].id, first.id);
+        assert!(find_duplicate(&db, &input()).unwrap().is_none());
+        assert!(taken_paths(&db, false).unwrap().is_empty());
+        assert_eq!(taken_paths(&db, true).unwrap(), vec![first.final_path]);
+        create(&db, input()).unwrap();
+        db.execute("UPDATE download_tasks SET extension='zip', original_url='magnet:test',daily_schedule_start_minute=5 WHERE id<>?1", [&first.id]).unwrap();
+        assert_eq!(category_counts(&db).unwrap(), vec![("zip".into(), 2, 1)]);
+        assert_eq!(scheduled(&db).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn recovery_preserves_partial_data_and_rejects_collisions() {
+        use crate::commands::recovery::relocate;
+        let mut db = Connection::open_in_memory().unwrap();
+        migrations::run(&mut db).unwrap();
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let folder = root.join("new");
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut data = input();
+        data.save_path = root.display().to_string();
+        data.temp_path = root.join("demo.zip.part").display().to_string();
+        data.final_path = root.join("demo.zip").display().to_string();
+        data.file_size = Some(100);
+        let task = create(&db, data).unwrap();
+        std::fs::write(&task.temp_path, b"abc").unwrap();
+        db.execute("UPDATE download_tasks SET status='failed',total_downloaded=3", []).unwrap();
+        assert!(relocate(&db, &task.id, &folder, Some(10)).is_err());
+        std::fs::write(folder.join("demo.zip"), b"keep").unwrap();
+        assert!(relocate(&db, &task.id, &folder, None).is_err());
+        assert_eq!(std::fs::read(&task.temp_path).unwrap(), b"abc");
+        assert_eq!(std::fs::read(folder.join("demo.zip")).unwrap(), b"keep");
+        std::fs::remove_file(folder.join("demo.zip")).unwrap();
+        let moved = relocate(&db, &task.id, &folder, Some(200)).unwrap();
+        assert_eq!(std::fs::read(moved.temp_path).unwrap(), b"abc");
+        assert_eq!(moved.total_downloaded, 3);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn taskbar_query_skips_history_and_keeps_paused_transfers() {
+        let mut db = Connection::open_in_memory().unwrap();
+        migrations::run(&mut db).unwrap();
+        create(&db, input()).unwrap();
+        for status in ["completed", "failed", "paused", "extracting", "downloading"] {
+            db.execute("UPDATE download_tasks SET status=?1", [status]).unwrap();
+            let tasks = super::taskbar_downloads(&db).unwrap();
+            assert_eq!(tasks.is_empty(), matches!(status, "completed" | "failed"));
+            assert_eq!(list(&db).unwrap().len(), 1);
         }
     }
 

@@ -8,6 +8,7 @@ pub mod inspection;
 pub mod media;
 pub mod metrics;
 pub mod profile;
+pub mod recovery;
 pub mod scheduling;
 pub mod system;
 pub mod task_control;

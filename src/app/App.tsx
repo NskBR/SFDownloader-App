@@ -2,17 +2,14 @@ import {recordSpeed,flushSpeedHistory} from "../services/speedHistory";
 import {useScrollInertia} from "../hooks/useScrollInertia";
 import {watchUpdates} from "../services/updatePolling";
 import {prepareThemeCatalog} from "../services/themeCatalog";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { listen } from "@tauri-apps/api/event";
 import { AppShell } from "../components/layout/AppShell";
 import { FolderSetup, setupKey } from "../components/FolderSetup";
-import { SettingsPage } from "../pages/SettingsPage";
-import { MetricsPage } from "../pages/MetricsPage";
 import { DownloadsPage } from "../pages/DownloadsPage";
-import { ProfilePage } from "../pages/ProfilePage";
 import { useTaskbarProgress } from "../hooks/useTaskbarProgress";
 import { useSettings } from "../hooks/useSettings";
 import { isPageId, type PageId } from "./navigation";
@@ -22,6 +19,9 @@ import { completionSoundGate } from "../domain/completionSound";
 import type { DownloadProgress } from "../domain/download";
 import { UpdateBanner } from "../components/UpdateBanner";
 import { SplashScreen } from "../components/ui/SplashScreen";
+const SettingsPage = lazy(() => import("../pages/SettingsPage").then(page => ({ default: page.SettingsPage })));
+const MetricsPage = lazy(() => import("../pages/MetricsPage").then(page => ({ default: page.MetricsPage })));
+const ProfilePage = lazy(() => import("../pages/ProfilePage").then(page => ({ default: page.ProfilePage })));
 interface BrowserDownloadRequest { mediaSettings?: {fps?:number;bitrate?:number;cover?:boolean}; quality?:number; requestId:string;url:string;fileName:string|null;fileSize:number|null;mimeType:string|null }
 const categoryPages:PageId[]=["downloads","active","completed","documents","music","videos","archives","applications","torrents","others"];
 const normalizePage=(page:PageId):PageId=>({home:"downloads",organization:"settings",active:"downloads",completed:"downloads"} as Partial<Record<PageId,PageId>>)[page]??page;
@@ -81,9 +81,13 @@ export function App() {
     let disposed = false;
     const acceptCompletion = completionSoundGate();
     const speedMetadata=new Map<string,{fileName:string;downloadType?:string}>();
-    void downloadService.listDownloads().then(tasks=>{if(!disposed)tasks.forEach(task=>speedMetadata.set(task.id,task));}).catch(()=>{});
-    const createdMetadata=listen<import("../domain/download").DownloadTask>("download-created",({payload})=>{speedMetadata.set(payload.id,payload);});
+    void downloadService.listDownloads().then(tasks=>{if(!disposed)tasks.forEach(task=>speedMetadata.set(task.id,{fileName:task.fileName, downloadType:task.downloadType}));}).catch(()=>{});
+    const createdMetadata=listen<import("../domain/download").DownloadTask>("download-created",({payload})=>{speedMetadata.set(payload.id,{fileName:payload.fileName, downloadType:payload.downloadType});});
     const flush=()=>{void flushSpeedHistory().catch(error=>console.error("[METRICS] Falha ao salvar velocidades:",error));};window.addEventListener('pagehide',flush);
+    const forget = (event: Event) => {
+      for (const id of (event as CustomEvent<string[]>).detail ?? []) speedMetadata.delete(id);
+    };
+    window.addEventListener("sf-library-changed", forget);
     const saveTimer=window.setInterval(flush,10000);
     const listener = listen<DownloadProgress>("download-progress", ({ payload }) => {
       if(!disposed)recordSpeed(payload,Date.now(),speedMetadata.get(payload.id));
@@ -96,6 +100,7 @@ export function App() {
     return () => {
       disposed = true;
       window.removeEventListener('pagehide',flush);window.clearInterval(saveTimer);flush();
+      window.removeEventListener("sf-library-changed", forget);
       void createdMetadata.then(unlisten=>unlisten());
       void listener.then((unlisten) => unlisten());
     };
@@ -137,7 +142,7 @@ export function App() {
      <>
        {!splashVisible && setupOpen && <FolderSetup settings={settings} onSave={persist} onClose={()=>setSetupOpen(false)} />}
        {splashVisible && <SplashScreen fade={splashFading} onReady={revealMainAfterSplashPaint} />}
-       <AppShell activePage={activePage} onNavigate={navigate} sidebarAnimation={motionSettings.sidebarAnimation} navigationPosition={motionSettings.navigationPosition} navigationLabels={motionSettings.navigationLabels} updateInfo={updateInfo}>{content}</AppShell>
+       <AppShell activePage={activePage} onNavigate={navigate} sidebarAnimation={motionSettings.sidebarAnimation} navigationPosition={motionSettings.navigationPosition} navigationLabels={motionSettings.navigationLabels} updateInfo={updateInfo}><Suspense fallback={null}>{content}</Suspense></AppShell>
      </>
    );
 }

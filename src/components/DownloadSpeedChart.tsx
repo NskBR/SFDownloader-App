@@ -1,3 +1,4 @@
+import { visibleInterval } from "../services/visibleInterval";
 import {useEffect,useMemo,useState,useRef} from "react";
 import type {DownloadTask} from "../domain/download";
 import {chartSeries,readSpeedMonth,listSpeedMonths,speedMonth,comparisonSpeedSamples,averageProgressSpeeds,groupSpeedSeries,type ProgressSpeedPoint,type SpeedSeries} from "../services/speedHistory";
@@ -10,8 +11,9 @@ export function DownloadSpeedChart({tasks}:{tasks:DownloadTask[]}){
  useEffect(()=>{
   let active=true,busy=false;setLoading(true);setError('');setHidden([]);
   const refresh=async()=>{if(busy)return;busy=true;try{const [data,available]=await Promise.all([readSpeedMonth(month),listSpeedMonths()]);if(active){setRows(data);setMonths([...new Set([speedMonth(),...available])].sort().reverse());setError('');}}catch{if(active)setError('Não foi possível carregar o histórico mensal de velocidade.');}finally{busy=false;if(active)setLoading(false);}};
-  void refresh();const timer=month===speedMonth()?setInterval(()=>void refresh(),5000):undefined;
-  return()=>{active=false;if(timer)clearInterval(timer);};
+  const stop=month===speedMonth()?visibleInterval(refresh,5000):undefined;
+  if(!stop)void refresh();
+  return()=>{active=false;stop?.();};
  },[month]);
  const picker=useRef<HTMLDialogElement>(null);
  const [query,setQuery]=useState("");

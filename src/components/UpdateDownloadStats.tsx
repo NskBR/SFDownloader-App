@@ -1,3 +1,5 @@
+import {Clock, Gauge} from "lucide-react";
+import {UpdateTransferMotion} from "./UpdateTransferMotion";
 import {useTranslation} from "../i18n";
 export function updateBytes(value:number):string {
  const amount=Math.max(0,Number.isFinite(value)?value:0);
@@ -13,12 +15,26 @@ export function updateTime(seconds:number):string {
  return `${Math.floor(total/3600)}h ${Math.floor(total%3600/60)}min`;
 }
 export function UpdateDownloadStats({downloaded,total,speed,percentage=null}:{downloaded:number;total:number|null;speed:number;percentage?:number|null}){
- const {t}=useTranslation();const known=total!==null&&total>0;
- const remaining=known&&speed>0&&Number.isFinite(speed)?Math.max(0,total-downloaded)/speed:null;
- return <div className="update-download-stats">
-  <div className="update-download-size"><b>{percentage===null?"…":percentage+"%"}</b><strong>{updateBytes(downloaded)} / {known?updateBytes(total):"—"}</strong></div>
-  <progress max={100} value={percentage??undefined} aria-label="Progresso da atualização"/>
-  <div><span>{t.titlebar.updateAverageSpeed}</span><strong>{speed>0&&Number.isFinite(speed)?`${updateBytes(speed)}/s`:"—"}</strong></div>
-  <div><span>{t.titlebar.updateRemainingTime}</span><strong>{remaining===null?"—":updateTime(remaining)}</strong></div>
+ const pt = useTranslation().language === "pt-BR";
+ const known = total !== null && total > 0 && Number.isFinite(total);
+ const measured = speed > 0 && Number.isFinite(speed);
+ const remaining = known && measured ? Math.max(0,total-downloaded)/speed : null;
+ const progress = percentage === null || !Number.isFinite(percentage) ? null : Math.min(100,Math.max(0,percentage));
+ return <div className="update-readout">
+   <div className="update-amount" role="progressbar" aria-label={pt ? "Download da atualização" : "Update download"} aria-valuenow={progress ?? undefined}>
+     <UpdateTransferMotion percentage={progress}/>
+     <div>
+       <b>{progress === null ? "…" : Math.round(progress)+"%"}</b>
+       <span>{updateBytes(downloaded)} / {known ? updateBytes(total) : "—"}</span>
+     </div>
+   </div>
+   <div className="update-metric">
+     <span><Gauge size={15}/>{pt ? "Velocidade média" : "Average speed"}</span>
+     <strong>{measured ? updateBytes(speed)+"/s" : "—"}</strong>
+   </div>
+   <div className="update-metric">
+     <span><Clock size={15}/>{pt ? "Tempo restante" : "Time left"}</span>
+     <strong>{remaining === null ? "—" : updateTime(remaining)}</strong>
+   </div>
  </div>;
 }

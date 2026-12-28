@@ -1,0 +1,201 @@
+version,sample,job_write_bytes,changed_folders_sample
+2.1.0,0,20480,BrowserMetrics | Crashpad | Default | GPUPersistentCache | Last Version | Local State | ShaderCache | Variations | VariationsRuntimeSeedV2 | VariationsSafeSeedV2 | VariationsSeedV2 | lockfile | sf_downloader.sqlite3
+2.1.0,1,823296,Default
+2.1.0,2,1056768,Crashpad | Default | GPUPersistentCache
+2.1.0,3,4497408,Default | GPUPersistentCache | VariationsRuntimeSeedV2 | VariationsSafeSeedV2 | VariationsSeedV2
+2.1.0,4,2502656,
+2.1.0,5,1089536,
+2.1.0,6,0,
+2.1.0,7,0,
+2.1.0,8,5189632,Default | Local State | component_crx_cache
+2.1.0,9,0,
+2.1.0,10,0,
+2.1.0,11,0,
+2.1.0,12,0,
+2.1.0,13,0,
+2.1.0,14,0,
+2.1.0,15,0,
+2.1.0,16,0,
+2.1.0,17,397312,
+2.1.0,18,61440,Default
+2.1.0,19,4096,Default
+2.1.0,20,0,
+2.1.0,21,0,
+2.1.0,22,0,
+2.1.0,23,0,
+2.1.0,24,0,
+2.1.0,25,0,
+2.1.0,26,0,
+2.1.0,27,36864,Default
+2.1.0,28,0,
+2.1.0,29,0,sf_downloader.sqlite3-shm | sf_downloader.sqlite3-wal
+2.1.0,30,0,
+2.1.0,31,0,
+2.1.0,32,0,
+2.1.0,33,0,
+2.1.0,34,0,
+2.1.0,35,0,
+2.1.0,36,0,
+2.1.0,37,118784,Default | Local State | extensions_crx_cache
+2.1.0,38,0,
+2.1.0,39,0,
+2.1.0,40,0,
+2.1.0,41,0,
+2.1.0,42,0,
+2.1.0,43,0,
+2.1.0,44,0,
+2.1.0,45,0,
+2.1.0,46,0,
+2.1.0,47,0,
+2.1.0,48,0,
+2.1.0,49,0,
+2.1.0,50,0,
+2.1.0,51,0,
+2.1.0,52,0,
+2.1.0,53,0,
+2.1.0,54,0,
+2.1.0,55,0,
+2.1.0,56,294912,Default
+2.1.0,57,0,
+2.1.0,58,0,
+2.1.0,59,0,
+2.1.0,60,0,
+2.1.0,61,36864,OriginTrials | component_crx_cache
+2.1.0,62,0,
+2.1.0,63,0,
+2.1.0,64,0,
+2.1.0,65,24576,AutoLaunchProtocolsComponent | component_crx_cache
+2.1.0,66,155648,Default | Local State
+2.1.0,67,0,
+2.1.0,68,0,
+2.1.0,69,0,
+2.1.0,70,135168,TrustTokenKeyCommitments | component_crx_cache
+2.1.0,71,81920,Default
+2.1.0,72,0,
+2.1.0,73,0,
+2.1.0,74,0,
+2.1.0,75,36864,CertificateRevocation | component_crx_cache
+2.1.0,76,0,
+2.1.0,77,0,
+2.1.0,78,0,
+2.1.0,79,114688,Local State
+2.1.0,80,393216,Trust Protection Lists | component_crx_cache
+2.1.0,81,0,
+2.1.0,82,0,
+2.1.0,83,0,
+2.1.0,84,40960,component_crx_cache
+2.1.0,85,475136,BrowserMetrics-spare.pma | PKIMetadata | component_crx_cache
+2.1.0,86,0,
+2.1.0,87,0,
+2.1.0,88,0,
+2.1.0,89,45056,Local State
+2.1.0,90,1183744,Speech Recognition | component_crx_cache
+2.1.0,91,0,
+2.1.0,92,0,
+2.1.0,93,0,
+2.1.0,94,3960832,component_crx_cache
+2.1.0,95,1499136,component_crx_cache | hyphen-data
+2.1.0,96,2437120,
+2.1.0,97,0,
+2.1.0,98,0,
+2.1.0,99,57344,Local State
+2.1.1,0,20480,BrowserMetrics | Default | ShaderCache | sf_downloader.sqlite3
+2.1.1,1,0,GPUPersistentCache
+2.1.1,2,4988928,Crashpad | Default | GPUPersistentCache
+2.1.1,3,212992,Default | VariationsRuntimeSeedV2 | VariationsSafeSeedV2 | VariationsSeedV2
+2.1.1,4,643072,
+2.1.1,5,0,
+2.1.1,6,0,
+2.1.1,7,0,
+2.1.1,8,520192,Default | Local State | component_crx_cache
+2.1.1,9,0,
+2.1.1,10,0,
+2.1.1,11,0,
+2.1.1,12,0,
+2.1.1,13,0,
+2.1.1,14,0,
+2.1.1,15,0,
+2.1.1,16,0,
+2.1.1,17,0,
+2.1.1,18,114688,Default
+2.1.1,19,0,
+2.1.1,20,0,
+2.1.1,21,0,
+2.1.1,22,0,
+2.1.1,23,0,
+2.1.1,24,0,
+2.1.1,25,0,
+2.1.1,26,0,
+2.1.1,27,233472,Default
+2.1.1,28,0,
+2.1.1,29,0,
+2.1.1,30,0,
+2.1.1,31,0,
+2.1.1,32,0,
+2.1.1,33,0,
+2.1.1,34,0,
+2.1.1,35,0,
+2.1.1,36,0,
+2.1.1,37,217088,Default | Local State | extensions_crx_cache
+2.1.1,38,0,
+2.1.1,39,0,
+2.1.1,40,0,
+2.1.1,41,0,
+2.1.1,42,0,
+2.1.1,43,0,
+2.1.1,44,0,
+2.1.1,45,0,
+2.1.1,46,0,
+2.1.1,47,0,
+2.1.1,48,0,
+2.1.1,49,0,
+2.1.1,50,0,
+2.1.1,51,0,
+2.1.1,52,0,
+2.1.1,53,0,
+2.1.1,54,0,
+2.1.1,55,0,
+2.1.1,56,294912,Default
+2.1.1,57,147456,AutoLaunchProtocolsComponent | OriginTrials | component_crx_cache
+2.1.1,58,86016,TrustTokenKeyCommitments | component_crx_cache
+2.1.1,59,53248,CertificateRevocation | component_crx_cache
+2.1.1,60,1216512,Trust Protection Lists | component_crx_cache
+2.1.1,61,602112,PKIMetadata | component_crx_cache
+2.1.1,62,2007040,Speech Recognition | component_crx_cache
+2.1.1,63,4128768,component_crx_cache | hyphen-data
+2.1.1,64,2011136,
+2.1.1,65,8892416,Subresource Filter | component_crx_cache
+2.1.1,66,9662464,Default | Local State | component_crx_cache
+2.1.1,67,0,
+2.1.1,68,0,
+2.1.1,69,0,
+2.1.1,70,0,
+2.1.1,71,131072,Default
+2.1.1,72,0,
+2.1.1,73,0,
+2.1.1,74,0,
+2.1.1,75,0,
+2.1.1,76,0,
+2.1.1,77,0,
+2.1.1,78,0,
+2.1.1,79,0,
+2.1.1,80,0,
+2.1.1,81,0,
+2.1.1,82,0,
+2.1.1,83,0,
+2.1.1,84,0,
+2.1.1,85,0,BrowserMetrics-spare.pma
+2.1.1,86,0,
+2.1.1,87,0,
+2.1.1,88,0,
+2.1.1,89,24576,Local State
+2.1.1,90,0,
+2.1.1,91,0,
+2.1.1,92,0,
+2.1.1,93,0,
+2.1.1,94,0,
+2.1.1,95,0,
+2.1.1,96,0,
+2.1.1,97,0,
+2.1.1,98,0,
+2.1.1,99,0,

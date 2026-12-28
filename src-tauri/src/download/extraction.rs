@@ -422,7 +422,8 @@ fn extraction_destination(archive_path: &Path) -> Result<PathBuf, String> {
 fn extract_zip_blocking(archive_path: &Path, password: Option<&str>) -> Result<PathBuf, String> {
     let file = fs::File::open(archive_path).map_err(|error| error.to_string())?;
     let mut archive =
-        zip::ZipArchive::new(file).map_err(|error| format!("ZIP inválido: {error}"))?;
+        zip::ZipArchive::new(io::BufReader::with_capacity(128 * 1024, file))
+            .map_err(|error| format!("ZIP inválido: {error}"))?;
     if archive.len() > 10_000 {
         return Err("O ZIP contém arquivos demais e foi bloqueado por segurança.".to_string());
     }
@@ -476,12 +477,15 @@ fn extract_zip_blocking(archive_path: &Path, password: Option<&str>) -> Result<P
             if let Some(parent) = output.parent() {
                 fs::create_dir_all(parent).map_err(|error| error.to_string())?;
             }
-            let mut target = fs::OpenOptions::new()
+            let file = fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
                 .open(&output)
                 .map_err(|error| error.to_string())?;
+            // Batch small decoder writes. Never rely on Drop to report a failed flush.
+            let mut target = io::BufWriter::with_capacity(256 * 1024, file);
             io::copy(&mut entry, &mut target).map_err(|error| error.to_string())?;
+            io::Write::flush(&mut target).map_err(|error| error.to_string())?;
         }
         Ok(())
     })();
@@ -610,6 +614,24 @@ mod tests {
                 .count(),
             0
         );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn zip_flushes_the_last_partial_buffer() {
+        let root = std::env::temp_dir().join(format!("sf-zip-buffer-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let archive = root.join("sample.zip");
+        let mut writer = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
+        let data: Vec<u8> = (0..262_181_u32).map(|i| (i % 251) as u8).collect();
+        writer
+            .start_file("part.bin", zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored))
+            .unwrap();
+        writer.write_all(&data).unwrap();
+        writer.finish().unwrap();
+        let output = extract_zip_blocking(&archive, None).unwrap();
+        assert_eq!(fs::read(output.join("part.bin")).unwrap(), data);
         let _ = fs::remove_dir_all(root);
     }
 

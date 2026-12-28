@@ -25,7 +25,7 @@ export function TorrentFileSelectionWindow({ taskId }: { taskId: string }) {
     setLoading(true);
     setError(null);
     try {
-      const currentTask = (await service.listDownloads()).find((item) => item.id === taskId);
+      const currentTask = await service.getDownload(taskId);
       if (!currentTask?.infoHash) throw new Error("Torrent não foi encontrado na lista de downloads.");
       setTask(currentTask);
       const data = await service.getTorrentFileSelection(currentTask.infoHash);

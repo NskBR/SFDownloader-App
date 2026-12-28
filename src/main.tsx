@@ -4,16 +4,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { App } from "./app/App";
-import { ConfirmationPage } from "./pages/ConfirmationPage";
-import { DownloadWindow } from "./pages/DownloadWindow";
-import { TorrentConfirmationPage } from "./pages/TorrentConfirmationPage";
-import { TorrentProgressWindow } from "./pages/TorrentProgressWindow";
-import { TorrentFileSelectionWindow } from "./pages/TorrentFileSelectionWindow";
-import { BrowserIntegrationPage } from "./pages/BrowserIntegrationPage";
-import { DebugLogsWindow } from "./pages/DebugLogsWindow";
-import { MediaConfirmationWindow } from "./pages/MediaConfirmationWindow";
-import { MediaProgressWindow } from "./pages/MediaProgressWindow";
 import { applyExternalSettings, loadSettings, SETTINGS_STORAGE_KEY } from "./services/settingsStorage";
 import { applyThemeSettings } from "./services/theme";
 import type { AppSettings } from "./domain/settings";
@@ -29,9 +19,21 @@ import "@fontsource-variable/manrope/index.css";
 import "@fontsource-variable/nunito/index.css";
 import "@fontsource-variable/source-sans-3/index.css";
 import "./styles/font-picker.css";
+import "./styles/transfer-panel.css";
 
 // Prevent only the browser default; custom React context-menu handlers still run.
 document.addEventListener("contextmenu", event => event.preventDefault());
+
+const App = React.lazy(() => import("./app/App").then(page => ({ default: page.App })));
+const ConfirmationPage = React.lazy(() => import("./pages/ConfirmationPage").then(page => ({ default: page.ConfirmationPage })));
+const DownloadWindow = React.lazy(() => import("./pages/DownloadWindow").then(page => ({ default: page.DownloadWindow })));
+const TorrentConfirmationPage = React.lazy(() => import("./pages/TorrentConfirmationPage").then(page => ({ default: page.TorrentConfirmationPage })));
+const TorrentProgressWindow = React.lazy(() => import("./pages/TorrentProgressWindow").then(page => ({ default: page.TorrentProgressWindow })));
+const TorrentFileSelectionWindow = React.lazy(() => import("./pages/TorrentFileSelectionWindow").then(page => ({ default: page.TorrentFileSelectionWindow })));
+const BrowserIntegrationPage = React.lazy(() => import("./pages/BrowserIntegrationPage").then(page => ({ default: page.BrowserIntegrationPage })));
+const DebugLogsWindow = React.lazy(() => import("./pages/DebugLogsWindow").then(page => ({ default: page.DebugLogsWindow })));
+const MediaConfirmationWindow = React.lazy(() => import("./pages/MediaConfirmationWindow").then(page => ({ default: page.MediaConfirmationWindow })));
+const MediaProgressWindow = React.lazy(() => import("./pages/MediaProgressWindow").then(page => ({ default: page.MediaProgressWindow })));
 
 const label = getCurrentWindow().label;
 const mediaConfirmMatch = label.match(/^media-confirm-(.*)$/);
@@ -125,8 +127,31 @@ window.addEventListener("storage", (event) => {
 const disposeTooltips = installTooltips();
 if (import.meta.hot) import.meta.hot.dispose(disposeTooltips);
 
+// Start the reveal sequence only after the selected window chunk has mounted.
+function RevealWindow() {
+  React.useEffect(() => {
+    if (isMainWindow) return;
+    let active = true;
+    const reveal = () => {
+      if (!active) return;
+      active = false;
+      void invoke("show_ready_window").catch(console.error);
+    };
+    const fallback = window.setTimeout(reveal, 2000);
+    requestAnimationFrame(() => requestAnimationFrame(async () => {
+      await document.fonts?.ready;
+      window.clearTimeout(fallback);
+      reveal();
+    }));
+    return () => { active = false; window.clearTimeout(fallback); };
+  }, []);
+  return null;
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
+    <React.Suspense fallback={null}>
+    <RevealWindow />
     {mediaConfirmMatch ? (
       <MediaConfirmationWindow />
     ) : mediaProgressMatch ? (
@@ -148,15 +173,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     ) : (
       <App />
     )}
+    </React.Suspense>
   </React.StrictMode>,
 );
-
-if (label !== "main") {
-  const reveal = () => void invoke("show_ready_window").catch(console.error);
-  const fallback = window.setTimeout(reveal, 2000);
-  requestAnimationFrame(() => requestAnimationFrame(async () => {
-    await document.fonts?.ready;
-    window.clearTimeout(fallback);
-    reveal();
-  }));
-}

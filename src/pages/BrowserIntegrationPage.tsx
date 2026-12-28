@@ -1,3 +1,4 @@
+import { visibleInterval } from "../services/visibleInterval";
 import { useState, useEffect } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -50,11 +51,10 @@ export function BrowserIntegrationPage() {
         if (active) setBridgeStatus(result);
       }).catch(() => {});
     };
-    refresh();
-    const timer = window.setInterval(refresh, 2000);
+    const stop = visibleInterval(refresh, 2000);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      stop();
     };
   }, []);
 

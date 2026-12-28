@@ -480,62 +480,67 @@ export function DownloadsPage({
     return () => window.removeEventListener("sf-download-request", receive);
   }, [settings.rootDownloadFolder]);
 
-  const filtered = downloads.filter((item) => {
-    if (
-      filter === "active" &&
-      ![
-        "pending",
-        "checking_files",
-        "downloading",
-        "paused",
-        "assembling",
-        "extracting",
-        "failed",
-      ].includes(item.status)
-    )
-      return false;
-    if (filter === "completed" && item.status !== "completed") return false;
-    const ext =
-      cleanExtension(item.fileName) ||
-      (item.extension ? item.extension.toLowerCase().trim() : "") ||
-      cleanExtension(item.finalPath) ||
-      cleanExtension(item.originalUrl);
-    if (filter === "torrents") {
+  const visible = useMemo(() => {
+    const needle = search.toLowerCase();
+    const allKnown = Object.values(groups).flat();
+    const filtered = downloads.filter((item) => {
       if (
-        item.downloadType !== "torrent" &&
-        !item.originalUrl.startsWith("magnet:") &&
-        ext !== "torrent"
+        filter === "active" &&
+        ![
+          "pending",
+          "checking_files",
+          "downloading",
+          "paused",
+          "assembling",
+          "extracting",
+          "failed",
+        ].includes(item.status)
       )
         return false;
-    } else if (filter === "others") {
-      const allKnown = Object.values(groups).flat();
-      const cat = categoryForFile(
-        item.fileName,
-        settings.customCategories,
-        item.finalPath,
-        item.originalUrl,
-      );
-      if (allKnown.includes(ext) || cat !== "Outros") return false;
-    } else if (filter in groups) {
-      const extensions = groups[filter];
-      const catName = categoryForFile(
-        item.fileName,
-        settings.customCategories,
-        item.finalPath,
-        item.originalUrl,
-      );
-      const matchesCategoryName =
-        (filter === "archives" && catName === "Compactados") ||
-        (filter === "videos" && catName === "Vídeos") ||
-        (filter === "music" && catName === "Áudios") ||
-        (filter === "documents" && catName === "Documentos") ||
-        (filter === "applications" && catName === "Aplicativos");
+      if (filter === "completed" && item.status !== "completed") return false;
+      const ext =
+        cleanExtension(item.fileName) ||
+        (item.extension ? item.extension.toLowerCase().trim() : "") ||
+        cleanExtension(item.finalPath) ||
+        cleanExtension(item.originalUrl);
+      if (filter === "torrents") {
+        if (
+          item.downloadType !== "torrent" &&
+          !item.originalUrl.startsWith("magnet:") &&
+          ext !== "torrent"
+        )
+          return false;
+      } else if (filter === "others") {
+        const cat = categoryForFile(
+          item.fileName,
+          settings.customCategories,
+          item.finalPath,
+          item.originalUrl,
+        );
+        if (allKnown.includes(ext) || cat !== "Outros") return false;
+      } else if (filter in groups) {
+        const extensions = groups[filter];
+        const catName = categoryForFile(
+          item.fileName,
+          settings.customCategories,
+          item.finalPath,
+          item.originalUrl,
+        );
+        const matchesCategoryName =
+          (filter === "archives" && catName === "Compactados") ||
+          (filter === "videos" && catName === "Vídeos") ||
+          (filter === "music" && catName === "Áudios") ||
+          (filter === "documents" && catName === "Documentos") ||
+          (filter === "applications" && catName === "Aplicativos");
 
-      if (!matchesCategoryName && !extensions.includes(ext)) return false;
-    }
-    return item.fileName.toLowerCase().includes(search.toLowerCase());
-  });
-  const visible = sortDownloads(filtered, sort);
+        if (!matchesCategoryName && !extensions.includes(ext)) return false;
+      }
+      return item.fileName.toLowerCase().includes(needle);
+    });
+    return sortDownloads(filtered, sort);
+  }, [downloads, filter, search, settings.customCategories, sort]);
+  const visibleIds = useMemo(() => visible.map(item => item.id), [visible]);
+
 
   const {
     selected,
@@ -544,7 +549,7 @@ export function DownloadsPage({
     deselectAll,
     selectOnly,
     handleSelect,
-  } = useDownloadSelection(visible.map((item) => item.id));
+  } = useDownloadSelection(visibleIds);
   const sortOptions: { key: SortKey; label: string }[] = [
     { key: "status", label: t.downloads.sortStatus },
     { key: "size", label: t.downloads.sortSize },

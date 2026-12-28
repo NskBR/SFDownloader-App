@@ -129,6 +129,8 @@ fn current_theme_settings(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    retro_brand::initialize_taskbar_group();
     queue_torrent_files(torrent_paths_from_args(std::env::args()));
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -324,6 +326,7 @@ pub fn run() {
             browser_bridge::update_extension_theme,
             commands::context_menu::show_download_context_menu,
             commands::downloads::create_download,
+            commands::downloads::download_category_counts,
             commands::downloads::list_downloads,
             commands::downloads::get_download,
             commands::downloads::update_download,
@@ -349,6 +352,9 @@ pub fn run() {
             commands::task_control::pause_download,
             commands::task_control::resume_download,
             commands::task_control::replace_download_url,
+            commands::recovery::last_transfer_error,
+            commands::recovery::retry_archive_extraction,
+            commands::recovery::change_download_destination,
             commands::windows::open_progress_window,
             commands::windows::open_complete_window,
             commands::windows::show_ready_window,

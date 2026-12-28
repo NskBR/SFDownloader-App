@@ -334,6 +334,7 @@ pub async fn resume_download(
 
 #[tauri::command]
 pub async fn replace_download_url(
+    browser_bridge: State<'_, BrowserBridge>,
     database: State<'_, Database>,
     id: String,
     new_url: String,
@@ -361,7 +362,7 @@ pub async fn replace_download_url(
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|error| error.to_string())?
-        .get(parsed)
+        .get(parsed.clone())
         .header(header::RANGE, "bytes=0-4095")
         .header(header::ACCEPT_ENCODING, "identity")
         .send()
@@ -425,6 +426,9 @@ pub async fn replace_download_url(
         }
     }
     let connection = database.connect()?;
+    if Url::parse(&task.current_url).map(|old| old.origin() != parsed.origin()).unwrap_or(true) {
+        browser_bridge.remove_headers(&id);
+    }
     downloads::replace_url(&connection, &id, &new_url).map_err(|error| error.to_string())?;
     downloads::find(&connection, &id)
         .map_err(|error| error.to_string())?
@@ -583,7 +587,7 @@ pub async fn resume_owned(
             }
         }
         if runtime.has(&task.id) {
-            runtime.remove(&task.id);
+            return Err("Aguarde a operação atual terminar antes de retomar.".into());
         }
     }
     let _ = windows::open_progress_window(app.clone(), task.id.clone()).await;

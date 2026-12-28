@@ -117,6 +117,7 @@ const accentColors: Record<string, { base: string; solid: string; stop1: string;
 };
 
 let cosmicAnimationId: number | null = null;
+let detachVisibility: (() => void) | undefined;
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace("#", "");
@@ -135,13 +136,7 @@ function lerpColor(c1: [number, number, number], c2: [number, number, number], t
 function startCosmicFlow(root: HTMLElement, config:RgbConfig, animate:boolean, animateAccent:boolean, animateBackground:boolean, accentConfig:RgbConfig) {
   root.dataset.rgbMotion = String(animate);
 
-  if (cosmicAnimationId !== null) {
-    cancelAnimationFrame(cosmicAnimationId);
-    cosmicAnimationId = null;
-  }
-
-
-
+  stopCosmicFlow();
   let lastUpdate = 0;
 
   const frame = (time: number) => {
@@ -154,13 +149,23 @@ function startCosmicFlow(root: HTMLElement, config:RgbConfig, animate:boolean, a
         root.style.setProperty("--rgb-wash",wash);
       }
     }
-    if(animate) cosmicAnimationId = requestAnimationFrame(frame);
+    if (animate && !document.hidden) cosmicAnimationId = requestAnimationFrame(frame);
   };
 
   frame(20);
+  if (animate) {
+    const sync = () => {
+      if (cosmicAnimationId !== null) cancelAnimationFrame(cosmicAnimationId);
+      cosmicAnimationId = document.hidden ? null : requestAnimationFrame(frame);
+    };
+    document.addEventListener("visibilitychange", sync);
+    detachVisibility = () => document.removeEventListener("visibilitychange", sync);
+  }
 }
 
 function stopCosmicFlow() {
+  detachVisibility?.();
+  detachVisibility = undefined;
   if (cosmicAnimationId !== null) {
     cancelAnimationFrame(cosmicAnimationId);
     cosmicAnimationId = null;

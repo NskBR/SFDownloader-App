@@ -1,3 +1,4 @@
+import { visibleInterval } from "../services/visibleInterval";
 import {BrowserLogo} from "./BrowserLogo";
 import {invoke} from "@tauri-apps/api/core";
 import {useEffect, useState} from "react";
@@ -18,9 +19,8 @@ export function BrowserSendHistory() {
         if(active){setRows(data);setFailed(false);}
       } catch {if(active)setFailed(true);}
     }
-    void refresh();
-    const timer=setInterval(refresh,10000);
-    return ()=>{active=false;clearInterval(timer);};
+    const stop=visibleInterval(refresh,10000);
+    return ()=>{active=false;stop();};
   },[]);
   if(failed)return <p role="alert">Não foi possível ler os envios. Tentando novamente…</p>;
   if(!rows)return <p role="status">Consultando envios…</p>;

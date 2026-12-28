@@ -58,6 +58,9 @@ struct UpdateRuntime {
     approved_installer: Option<(String, String, u64)>,
     approved_digest: Option<String>,
     ready_digest: Option<String>,
+    logo: Option<Vec<u8>>,
+    motion: bool,
+    version: String,
     theme: Vec<String>,
 }
 
@@ -70,6 +73,9 @@ impl Default for UpdateRuntime {
             approved_installer: None,
             approved_digest: None,
             ready_digest: None,
+            logo: None,
+            motion: true,
+            version: String::new(),
             theme: vec!["#10141A".into(), "#F4F6FA".into(), "#06B6D4".into()],
         }
     }
@@ -266,6 +272,8 @@ pub async fn download_update(
     installer_url: String,
     installer_name: String,
     theme: Option<Vec<String>>,
+    logo: Option<String>,
+    motion: Option<bool>,
 ) -> Result<(), String> {
     let installer_name = safe_file_name(&installer_name);
     if !installer_name.to_ascii_lowercase().ends_with(".exe") {
@@ -286,6 +294,12 @@ pub async fn download_update(
         let expected_digest = state.approved_digest.clone().ok_or("SHA-256 indisponível.")?;
         state.ready_installer = None;
         state.ready_digest = None;
+        use base64::Engine;
+        state.logo = logo.filter(|s| s.len() <= 512 * 1024)
+            .and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok())
+            .filter(|data| data.starts_with(b"\x89PNG\r\n\x1a\n"));
+        state.motion = motion.unwrap_or(true);
+        state.version = installer_url.split('/').nth_back(1).unwrap_or_default().into();
         if let Some(theme) = theme.filter(|colors| colors.len() == 3 && colors.iter().all(|c| c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|v| v.is_ascii_hexdigit()))) { state.theme = theme; }
         state.progress.status = "downloading".into();
         state.cancellation = Some(cancellation.clone());
@@ -445,18 +459,16 @@ pub async fn install_downloaded_update(app: AppHandle) -> Result<(), String> {
     let folder = installer.parent().ok_or("Pasta de atualização inválida")?.join(uuid::Uuid::new_v4().to_string());
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let script = folder.join("install.ps1");
-    let logo = folder.join("logo.svg");
-    let icon = folder.join("sfdownloader.ico");
+    let icon = folder.join("logo.png");
     let ready = folder.join("ready");
     let go = folder.join("go");
     let error_file = folder.join("error");
     let config = folder.join("config.json");
-    let (digest, theme) = { let state = runtime().lock().map_err(|e| e.to_string())?; (state.ready_digest.clone().ok_or("SHA-256 indisponível")?, state.theme.clone()) };
+    let (digest, theme, logo, motion, version) = { let state = runtime().lock().map_err(|e| e.to_string())?; (state.ready_digest.clone().ok_or("SHA-256 indisponível")?, state.theme.clone(), state.logo.clone(), state.motion, state.version.clone()) };
     // Windows PowerShell 5.1 requires a BOM to decode UTF-8 script literals.
     std::fs::write(&script, format!("\u{feff}{}", include_str!("update-helper.ps1"))).map_err(|e| e.to_string())?;
-    std::fs::write(&logo, include_str!("../../../src/assets/sf-logo.svg")).map_err(|e| e.to_string())?;
-    std::fs::write(&icon, include_bytes!("../../icons/icon.ico")).map_err(|e| e.to_string())?;
-    let payload = serde_json::json!({"icon": icon, "installer": installer, "executable": executable, "destination": executable.parent(), "parent": std::process::id(), "sha256": digest, "logo": logo, "ready": ready, "go": go, "error": error_file, "background": theme[0], "foreground": theme[1], "accent": theme[2]});
+    std::fs::write(&icon, logo.as_deref().unwrap_or(include_bytes!("../../icons/128x128@2x.png"))).map_err(|e| e.to_string())?;
+    let payload = serde_json::json!({"icon": icon, "installer": installer, "executable": executable, "destination": executable.parent(), "parent": std::process::id(), "sha256": digest, "version": version, "motion": motion, "ready": ready, "go": go, "error": error_file, "background": theme[0], "foreground": theme[1], "accent": theme[2]});
     std::fs::write(&config, serde_json::to_vec(&payload).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let mut command = std::process::Command::new("powershell.exe");
     command.args(["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File"]).arg(script).arg("-ConfigPath").arg(config);

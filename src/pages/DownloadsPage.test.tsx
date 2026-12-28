@@ -65,6 +65,24 @@ describe("DownloadsPage empty and error states", () => {
     await waitFor(()=>expect(state.setUploadLimit).toHaveBeenCalledWith('torrent',104858));expect(state.setSpeedLimit).not.toHaveBeenCalled();
   });
 
+  it("switches categories in place without carrying over search or selection", () => {
+    const task = {id:"one",fileName:"example.zip",extension:"zip",status:"completed",
+      originalUrl:"https://example.test/example.zip",fileSize:1024,totalDownloaded:1024,
+      createdAt:"2026-08-28T00:00:00Z",completedAt:"2026-08-28T00:00:01Z"} as DownloadTask;
+    useDownloads.mockReturnValue(hookState(null,[task]));
+    const props={settings:{...defaultSettings,rootDownloadFolder:"C:/Downloads"},onSave:vi.fn()};
+    const {container,rerender}=render(<DownloadsPage {...props} filter="downloads"/>);
+    const search=screen.getByRole("textbox");
+    fireEvent.change(search,{target:{value:"example"}});
+    fireEvent.click(container.querySelector(".download-card")!);
+    expect(container.querySelector(".download-card.selected")).toBeTruthy();
+    rerender(<DownloadsPage {...props} filter="archives"/>);
+    expect(screen.getByRole("textbox")).toBe(search);
+    expect(search).toHaveProperty("value","");
+    expect(container.querySelector(".download-card")).toBeTruthy();
+    expect(container.querySelector(".download-card.selected")).toBeNull();
+  });
+
   it.each(["cyberpunk", "cs2", "custom"] as const)("keeps Ctrl/Shift clicks and Ctrl+A working with the %s theme", (theme) => {
     const downloads = ["one", "two", "three"].map((id) => ({
       id, fileName: `${id}.zip`, fileSize: 1024, totalDownloaded: 1024,

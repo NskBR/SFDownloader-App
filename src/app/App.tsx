@@ -12,7 +12,7 @@ import { FolderSetup, setupKey } from "../components/FolderSetup";
 import { DownloadsPage } from "../pages/DownloadsPage";
 import { useTaskbarProgress } from "../hooks/useTaskbarProgress";
 import { useSettings } from "../hooks/useSettings";
-import { isPageId, type PageId } from "./navigation";
+import { categoryPages, isPageId, type PageId } from "./navigation";
 import * as downloadService from "../services/downloadService";
 import { applyThemeSettings } from "../services/theme";
 import { completionSoundGate } from "../domain/completionSound";
@@ -23,7 +23,6 @@ const SettingsPage = lazy(() => import("../pages/SettingsPage").then(page => ({ 
 const MetricsPage = lazy(() => import("../pages/MetricsPage").then(page => ({ default: page.MetricsPage })));
 const ProfilePage = lazy(() => import("../pages/ProfilePage").then(page => ({ default: page.ProfilePage })));
 interface BrowserDownloadRequest { mediaSettings?: {fps?:number;bitrate?:number;cover?:boolean}; quality?:number; requestId:string;url:string;fileName:string|null;fileSize:number|null;mimeType:string|null }
-const categoryPages:PageId[]=["downloads","active","completed","documents","music","videos","archives","applications","torrents","others"];
 const normalizePage=(page:PageId):PageId=>({home:"downloads",organization:"settings",active:"downloads",completed:"downloads"} as Partial<Record<PageId,PageId>>)[page]??page;
 const pageFromHash = (): PageId => { const hash = location.hash.slice(1); if(isPageId(hash))return normalizePage(hash); const saved=localStorage.getItem("sf-downloader.last-page")??""; return isPageId(saved)?normalizePage(saved):"active"; };
 export function App() {

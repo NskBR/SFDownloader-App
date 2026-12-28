@@ -23,7 +23,7 @@ import {
 } from "../icons";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from "react";
 import { createPortal } from "react-dom";
-import type { PageId } from "../../app/navigation";
+import { categoryPages, type PageId } from "../../app/navigation";
 import { listen } from "@tauri-apps/api/event";
 import * as downloadService from "../../services/downloadService";
 import { TitleBar } from "./TitleBar";
@@ -405,7 +405,8 @@ export function AppShell({
         </aside>}
 
         <main className="main-content">
-          <div key={activePage} className="page-transition">{children}</div>
+          {/* Categories filter the same mounted history and progress subscription. */}
+          <div key={categoryPages.includes(activePage) ? "downloads" : activePage} className="page-transition">{children}</div>
         </main>
       </div>
 

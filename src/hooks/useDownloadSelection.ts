@@ -9,7 +9,8 @@ export function useDownloadSelection(visibleIds: string[]) {
   }, [visibleIds]);
 
   const deselectAll = useCallback(() => {
-    setSelected(new Set());
+    lastSelectedRef.current = null;
+    setSelected(current => current.size ? new Set<string>() : current);
   }, []);
 
   const selectOnly = useCallback((id: string) => {

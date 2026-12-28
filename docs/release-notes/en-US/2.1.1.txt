@@ -10,6 +10,7 @@
 - Archive password — If the password is missing or incorrect, enter a new one in the download window and retry extraction without downloading the file again.
 
 ## Fixes
+- Categories — Switching file types now filters the loaded history without flashing a loading screen.
 - Title bar — Minimize, maximize and close buttons show only the selected style’s symbols from startup.
 - Download list — Cards keep their spacing when you resize the window without switching categories.
 - Windows taskbar — Secondary windows share the main window’s app ID so Windows can group them under one icon.

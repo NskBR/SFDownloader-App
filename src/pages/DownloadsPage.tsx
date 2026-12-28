@@ -31,7 +31,7 @@ import {
   Check,
   Copy,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
   type DownloadSortKey as SortKey,
   useDownloadViewPreferences,
@@ -550,6 +550,13 @@ export function DownloadsPage({
     selectOnly,
     handleSelect,
   } = useDownloadSelection(visibleIds);
+
+  useLayoutEffect(() => {
+    setSearch("");
+    setCtxMenu(null);
+    deselectAll();
+  }, [filter, deselectAll, setCtxMenu]);
+
   const sortOptions: { key: SortKey; label: string }[] = [
     { key: "status", label: t.downloads.sortStatus },
     { key: "size", label: t.downloads.sortSize },

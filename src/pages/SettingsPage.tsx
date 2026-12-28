@@ -60,6 +60,7 @@ import { suggestedAccent, selectedSettingsThemeId, settingsThemePresets } from "
 import { downloadCategories } from "../domain/categories";
 import { appFonts, bundledFonts, loadImportedFont, type AppFont, type ImportedFont } from "../domain/appFonts";
 import { open } from "@tauri-apps/plugin-dialog";
+import { ArchiveVaultManager } from "../components/ArchiveVaultManager";
 import { normalizedCategoryExtensions, validCustomCategoryName } from "../domain/customCategories";
 import { exportSettingsBackup, importSettingsBackup } from "../services/settingsStorage";
 import {
@@ -1101,6 +1102,8 @@ export function SettingsPage({ settings, onSave, saved }: Props) {
                     </div>
                   </div>
                 </div>
+
+                <ArchiveVaultManager english={draft.language==="en-US"}/>
 
                 {/* Card 2: Sobre as categorias */}
                 <div className="cfg-card cfg-info-card">

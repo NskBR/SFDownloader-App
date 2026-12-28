@@ -60,6 +60,7 @@ pub struct BrowserInstance {
 
 #[derive(Clone)]
 pub struct BrowserBridge {
+    reloads: Arc<Mutex<HashMap<String, (String, u64)>>>,
     token: String,
     contexts: Arc<Mutex<HashMap<String, HeaderContext>>>,
     last_seen: Arc<AtomicU64>,
@@ -77,6 +78,7 @@ pub struct BrowserBridge {
 impl Default for BrowserBridge {
     fn default() -> Self {
         Self {
+            reloads: Default::default(),
             token: Uuid::new_v4().to_string(),
             contexts: Arc::new(Mutex::new(HashMap::new())),
             last_seen: Arc::new(AtomicU64::new(0)),
@@ -340,6 +342,7 @@ struct BridgeState {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SyncResponse {
+    reload_version: Option<String>,
     enabled: bool,
     token: String,
     file_exts: Vec<&'static str>,
@@ -353,6 +356,7 @@ struct SyncResponse {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BrowserRequest {
+    history_title: Option<String>,
     media_settings: Option<MediaSettings>,
     #[serde(default)]
     quality_selected: bool,
@@ -515,7 +519,7 @@ fn cors_headers(request_headers: &AxumHeaderMap) -> AxumHeaderMap {
     );
     headers.insert(
         "access-control-allow-headers",
-        AxumHeaderValue::from_static("content-type, x-sf-extension-version, x-sf-instance-id, x-sf-browser-name"),
+        AxumHeaderValue::from_static("content-type, x-sf-extension-version, x-sf-instance-id, x-sf-browser-name, x-sf-send-id"),
     );
     headers.insert(
         "access-control-allow-private-network",
@@ -634,6 +638,43 @@ async fn disconnect(State(state): State<BridgeState>, request_headers: AxumHeade
     (headers, Json(serde_json::json!({ "ok": true }))).into_response()
 }
 
+#[tauri::command]
+pub fn request_browser_update(app: AppHandle, bridge: tauri::State<'_, BrowserBridge>, id: String) -> Result<String,String> {
+    let peer = bridge.extension_versions.lock().map_err(|_| "Conexão ocupada")?
+        .get(&id).cloned().ok_or("Reconecte a extensão.")?;
+    let now = BrowserBridge::now_seconds();
+    if peer.legacy || now.saturating_sub(peer.last_seen) > EXTENSION_VERSION_TTL_SECONDS ||
+        bridge.disabled_instances.lock().map_err(|_| "Conexão ocupada")?.contains_key(&id) {
+        return Err("Reconecte a extensão.".into());
+    }
+    let firefox = peer.browser_name == "Firefox";
+    let browser = if firefox { "firefox" } else { "chromium" };
+    let version = crate::commands::browser_extension::bundled_version(browser)?;
+    let installed = peer.version.as_deref().and_then(extension_version_parts).ok_or("Versão desconhecida.")?;
+    if installed >= extension_version_parts(&version).ok_or("Versão inválida.")? {
+        return Ok("current".into());
+    }
+    if firefox {
+        let path = crate::commands::browser_extension::get_firefox_xpi_path(app)?;
+        crate::commands::downloads::open_file(path)?;
+        return Ok("confirm".into());
+    }
+    crate::commands::browser_extension::get_extension_dir(app, browser.into())?;
+    if installed < [0,4,6,0] { return Ok("manual".into()); }
+    let mut pending=bridge.reloads.lock().map_err(|_| "Conexão ocupada")?;
+    pending.retain(|_,(_,until)| *until > now);
+    pending.insert(id,(version,now+90));
+    Ok("waiting".into())
+}
+
+impl BrowserBridge {
+    fn take_reload(&self, headers: &AxumHeaderMap) -> Option<String> {
+        let (id,_,_) = Self::extension_peer_identity(headers);
+        let (version,until) = self.reloads.lock().ok()?.remove(&id)?;
+        (until > Self::now_seconds()).then_some(version)
+    }
+}
+
 async fn sync(State(state): State<BridgeState>, request_headers: AxumHeaderMap) -> Response {
     let headers = cors_headers(&request_headers);
     if !has_trusted_bridge_origin(&request_headers) {
@@ -664,6 +705,7 @@ async fn sync(State(state): State<BridgeState>, request_headers: AxumHeaderMap) 
     (
         headers,
         Json(SyncResponse {
+            reload_version: state.bridge.take_reload(&request_headers),
             enabled: true,
             token: state.bridge.token.clone(),
             file_exts: vec![
@@ -991,8 +1033,24 @@ async fn download(
         file_size: request.file_size,
         mime_type: request.mime_type,
     };
-    if state.app.emit("browser-download-request", event).is_err() {
+    if state.app.emit("browser-download-request", &event).is_err() {
         return (cors_headers, StatusCode::INTERNAL_SERVER_ERROR).into_response();
+    }
+    // Older extensions and private tabs deliberately omit the history identifier.
+    if let Some(send) = request_headers.get("x-sf-send-id")
+        .and_then(|v| v.to_str().ok()).and_then(|v| Uuid::parse_str(v).ok()) {
+        let (peer, browser, legacy) = BrowserBridge::extension_peer_identity(&request_headers);
+        if !legacy {
+            let db = state.app.state::<crate::database::Database>().inner().clone();
+            let result = tokio::task::spawn_blocking(move || {
+                let conn = db.connect()?;
+                crate::browser_history::record(&conn, &peer, &browser, &send.to_string(),
+                    &event.url, event.file_name.as_deref().or(request.history_title.as_deref())).map_err(|e| e.to_string())
+            }).await;
+            if !matches!(result, Ok(Ok(()))) {
+                eprintln!("Não foi possível registrar o envio do navegador.");
+            }
+        }
     }
     (cors_headers, StatusCode::ACCEPTED).into_response()
 }
@@ -1220,4 +1278,16 @@ mod disabled_instances_tests {
   restored.set_instance_enabled(&id,true).unwrap();assert!(!restored.instance_disabled(&a));
   assert!(!BrowserBridge::with_disabled_instances(path.clone()).unwrap().instance_disabled(&a));std::fs::remove_file(path).unwrap();
  }
+}
+
+#[test]
+fn reload_is_scoped_to_one_instance_and_consumed_once() {
+    let bridge = BrowserBridge::default();
+    let mut headers = AxumHeaderMap::new();
+    headers.insert("x-sf-instance-id", AxumHeaderValue::from_static("11111111-1111-4111-8111-111111111111"));
+    let id = BrowserBridge::extension_peer_identity(&headers).0;
+    bridge.reloads.lock().unwrap().insert(id, ("0.4.7".into(), BrowserBridge::now_seconds()+90));
+    assert_eq!(bridge.take_reload(&AxumHeaderMap::new()), None);
+    assert_eq!(bridge.take_reload(&headers).as_deref(), Some("0.4.7"));
+    assert_eq!(bridge.take_reload(&headers), None);
 }

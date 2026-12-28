@@ -365,7 +365,7 @@ downloadPageButton?.addEventListener('click',async()=>{
     // Query again on click: never reuse a URL cached before tab navigation.
     const media=await activeMediaTab();
     if(!media){await refreshDownloadPage();return;}
-    const result=await new Promise(resolve=>chrome.runtime.sendMessage({type:'popup-download-media',url:media.url,...(media.privateTab ? {privateTab:true} : {})},response=>resolve(chrome.runtime.lastError?null:response)));
+    const result=await new Promise(resolve=>chrome.runtime.sendMessage({type:'popup-download-media',url:media.url,...(media.title && !media.privateTab ? {title:media.title} : {}),...(media.privateTab ? {privateTab:true} : {})},response=>resolve(chrome.runtime.lastError?null:response)));
     downloadPageHint.textContent=result?.ok
       ?result.delivery==='protocol'?pageText('Confirme a abertura do SFDownloader no navegador.','Confirm opening SFDownloader in your browser.'):pageText('Escolha vídeo ou áudio no SFDownloader.','Choose video or audio in SFDownloader.')
       :pageText('Não foi possível abrir. Inicie o SFDownloader e tente novamente.','Could not open. Start SFDownloader and try again.');

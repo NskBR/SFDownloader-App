@@ -430,7 +430,7 @@ pub async fn start_media_download(
         &format!("media-progress-{}", task.id),
         "Download de mídia",
         460.0,
-        270.0,
+        254.0,
     );
     PREVIEWS
         .lock()
@@ -637,7 +637,7 @@ pub async fn open_media_progress(
         &format!("media-progress-{id}"),
         "Download de mídia",
         460.0,
-        270.0,
+        254.0,
     )
 }
 

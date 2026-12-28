@@ -1,9 +1,28 @@
 use std::path::Path;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-const FIREFOX_XPI_NAME: &str = "sf_downloader_integration-firefox-0.4.5.xpi";
+const FIREFOX_XPI_NAME: &str = "sf_downloader_integration-firefox-0.4.6.xpi";
 const FIREFOX_XPI: &[u8] =
-    include_bytes!("../../../browser-extension/release/7c2944a3066543438b23-0.4.5.xpi");
+    include_bytes!("../../../browser-extension/release/7c2944a3066543438b23-0.4.6.xpi");
+
+#[tauri::command]
+pub async fn browser_icons() -> std::collections::HashMap<String, String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        return tokio::task::spawn_blocking(|| {
+            let shell = std::path::PathBuf::from(std::env::var_os("SystemRoot")?)
+                .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+            let output = std::process::Command::new(shell)
+                .creation_flags(0x08000000)
+                .args(["-NoProfile", "-NonInteractive", "-Command", include_str!("browser_icons.ps1")])
+                .output().ok()?;
+            serde_json::from_slice(&output.stdout).ok()
+        }).await.ok().flatten().unwrap_or_default();
+    }
+    #[cfg(not(windows))]
+    Default::default()
+}
 
 pub fn start_drag_folder(window: &WebviewWindow, path: &str) -> Result<(), String> {
     let requested = Path::new(path);

@@ -29,11 +29,11 @@ it('uses Firefox installation instructions without developer mode',async()=>{
  expect((await screen.findByRole('button',{name:'Instalar no Firefox'})).closest('footer')).toBeTruthy();
 });
 
-it('takes an outdated Chromium instance directly to the drag installation step',async()=>{
- vi.mocked(invoke).mockImplementation(async(command:string)=>command==='browser_extension_diagnostics'?{connected:true,availableVersion:'0.4.1',instances:[{id:'test-brave',browserName:'Brave',version:'0.4.0',connected:true,outdated:true,legacy:false}]} as any:'C:/extension');
+it('updates an outdated Chromium instance without leaving its card',async()=>{
+ vi.mocked(invoke).mockImplementation(async(command:string)=>command==='request_browser_update'?'manual':command==='browser_extension_diagnostics'?{connected:true,availableVersion:'0.4.1',instances:[{id:'test-brave',browserName:'Brave',version:'0.4.0',connected:true,outdated:true,legacy:false}]} as any:'C:/extension');
  render(<BrowserIntegrationWizard onClose={()=>{}}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Atualizar extensão do Brave'}));
- expect(screen.getByRole('progressbar').getAttribute('value')).toBe('2');expect(screen.getByRole('button',{name:/Arrastar extensão/})).toBeTruthy();
+ expect(await screen.findByText(/Arquivos prontos/)).toBeTruthy();expect(screen.getByRole('progressbar').getAttribute('value')).toBe('1');
 });
 it('drags the prepared XPI rather than the Chromium folder',async()=>{
  vi.mocked(invoke).mockImplementation(async(command:string)=>command==='get_firefox_xpi_path'?'C:/extension/test.xpi' as any:{instances:[]});
@@ -45,11 +45,11 @@ it('drags the prepared XPI rather than the Chromium folder',async()=>{
  fireEvent.mouseDown(target,{button:0});
  expect(invoke).toHaveBeenCalledWith('start_drag_folder',{path:'C:/extension/test.xpi'});
 });
-it('takes an outdated Firefox instance directly to Firefox installation',async()=>{
- vi.mocked(invoke).mockImplementation(async(command:string)=>command==='browser_extension_diagnostics'?{connected:true,availableVersion:'0.4.1',instances:[{id:'test-firefox',browserName:'Firefox',version:'0.4.0',connected:true,outdated:true,legacy:false}]} as any:'C:/extension');
+it('keeps Firefox confirmation on the instance card',async()=>{
+ vi.mocked(invoke).mockImplementation(async(command:string)=>command==='request_browser_update'?'confirm':command==='browser_extension_diagnostics'?{connected:true,availableVersion:'0.4.1',instances:[{id:'test-firefox',browserName:'Firefox',version:'0.4.0',connected:true,outdated:true,legacy:false}]} as any:'C:/extension');
  render(<BrowserIntegrationWizard onClose={()=>{}}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Atualizar extensão do Firefox'}));
- expect(screen.getByRole('progressbar').getAttribute('value')).toBe('2');expect((await screen.findByRole('button',{name:'Instalar no Firefox'})).closest('footer')).toBeTruthy();
+ expect(await screen.findByText('Confirme a instalação no Firefox.')).toBeTruthy();expect(screen.getByRole('progressbar').getAttribute('value')).toBe('1');
 });
 
 it('keeps unsigned XPI information out of browser selection and shows a compact notice only on installation',async()=>{
@@ -63,4 +63,20 @@ it('keeps unsigned XPI information out of browser selection and shows a compact 
  fireEvent.click(screen.getByRole('button',{name:'Continuar'}));
  await waitFor(()=>expect(screen.getByRole('button',{name:/Informações sobre o pacote/}).getAttribute('data-tooltip')).toContain('aguarda assinatura'));
  expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByRole('button',{name:'Instalar no Firefox'})).toBeNull();expect(screen.getByRole('button',{name:/Arrastar XPI/}).hasAttribute('disabled')).toBe(true);
+});
+it('shows received sends per profile and returns to connections',async()=>{
+ render(<BrowserIntegrationWizard onClose={()=>{}}/>);
+ await screen.findByText('Escolha seu navegador');
+ vi.mocked(invoke).mockResolvedValueOnce([
+   {peer:'a:12345678',browser:'Brave',source:'example.org',name:'test.zip',sent:123,total:1},
+   {peer:'b:abcdef12',browser:'Firefox',source:'example.org',name:'test.pdf',sent:120,total:1}
+ ]);
+ fireEvent.click(screen.getByRole('button',{name:'Histórico'}));
+ expect(await screen.findByText('2 envios recebidos')).toBeTruthy();
+ expect(screen.getByText('test.zip')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:/Firefox/}));
+ expect(screen.getByText('test.pdf')).toBeTruthy();
+ expect(screen.queryByText('test.zip')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Voltar às conexões'}));
+ expect(screen.getByText('Escolha seu navegador')).toBeTruthy();
 });

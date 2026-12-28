@@ -258,6 +258,15 @@ async function bridgeIdentityHeaders(){
   return {...await browserIdentityPromise,"x-sf-extension-version":chrome.runtime.getManifest().version};
 }
 
+// Only accepted, non-private requests participate in the desktop history.
+async function sendHeaders(isPrivate) {
+  const headers = await bridgeIdentityHeaders();
+  if (!isPrivate) headers["x-sf-send-id"] = crypto.randomUUID();
+  return headers;
+}
+
+let retryDelay = 0;
+let nextAttempt = 0;
 let syncPromise = null;
 
 function syncBridge() {
@@ -269,8 +278,9 @@ function syncBridge() {
     captureEnabledState = captureEnabled;
     disabledExtensionsState = disabledExtensions || [];
     if (!captureEnabledState) {
+      retryDelay = nextAttempt = 0;
       if (bridge.connected) {
-        try { await fetch(`${BRIDGE}/disconnect`, { method: "POST",headers:await bridgeIdentityHeaders() }); } catch {}
+        try { await fetch(`${BRIDGE}/disconnect`, { method: "POST",signal:AbortSignal.timeout(4000),headers:await bridgeIdentityHeaders() }); } catch {}
       }
       bridge.connected = false;
       saveBridgeToStorage();
@@ -280,10 +290,18 @@ function syncBridge() {
 
     try {
       syncFailure = "offline";
-      const response = await fetch(`${BRIDGE}/sync`, { cache: "no-store", headers:await bridgeIdentityHeaders() });
+      const response = await fetch(`${BRIDGE}/sync`, { cache: "no-store", signal:AbortSignal.timeout(4000), headers:await bridgeIdentityHeaders() });
       if (response.status === 403) syncFailure = "blocked";
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
+      if (!data.token) throw new Error("Invalid sync response");
+      retryDelay = nextAttempt = 0;
+      const manifest = chrome.runtime.getManifest();
+      if (data.reloadVersion && !manifest.browser_specific_settings &&
+          data.reloadVersion !== manifest.version && chrome.runtime.reload) {
+        chrome.runtime.reload();
+        return;
+      }
       if (typeof data.themeLogo === "string" && data.themeLogo.length === 5464 && data.themeLogo !== themeLogo) {
         chrome.storage.local.set({themeLogo:data.themeLogo});
       }
@@ -301,6 +319,8 @@ function syncBridge() {
       updateExtensionIcon(true, bridge.language);
       updateContextMenu(bridge.language);
     } catch {
+      retryDelay = Math.min(30000, retryDelay ? retryDelay * 2 : 5000);
+      nextAttempt = Date.now() + retryDelay;
       bridge.connected = false;
       saveBridgeToStorage();
       updateExtensionIcon(false, savedLang || bridge.language);
@@ -478,7 +498,7 @@ async function sendToApp(download) {
     requestHeaders: observed.requestHeaders || download.requestHeaders || { "User-Agent": [navigator.userAgent] }
   };
   try {
-    const response = await fetch(`${BRIDGE}/download`, { method: "POST", body: JSON.stringify(payload) });
+    const response = await fetch(`${BRIDGE}/download`, { method: "POST", headers:await sendHeaders(download.incognito), body: JSON.stringify(payload) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     if (!download.incognito) remember(url);
     return "bridge";
@@ -629,9 +649,15 @@ chrome.storage?.onChanged?.addListener((changes, areaName) => {
     bridge.fileExts = applyExtensionFilters(bridge.allFileExts || bridge.fileExts, disabledExtensionsState);
   }
 });
-chrome.alarms.create("sf-bridge-sync", { periodInMinutes: 1 });
+// Do not postpone the watchdog on every service worker activation.
+async function ensureSyncAlarm() {
+  const name = "sf-bridge-sync";
+  if (chrome.alarms.get && await chrome.alarms.get(name)) return;
+  await chrome.alarms.create(name, { periodInMinutes: 1 });
+}
+void ensureSyncAlarm().catch(() => {});
 chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === "sf-bridge-sync") void syncBridge(); });
-setInterval(() => void syncBridge(), 5000);
+setInterval(() => { if (Date.now() >= nextAttempt) void syncBridge(); }, 5000);
 
 const determiningFilename = chrome.downloads?.["onDeterminingFilename"];
 if (determiningFilename) {
@@ -657,11 +683,11 @@ if (chrome.downloads && chrome.downloads.onChanged) {
   });
 }
 
-chrome.contextMenus.onClicked.addListener(info => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== MENU_ID) return;
   const url = info.linkUrl || info.srcUrl || info.pageUrl;
   if (!validUrl(url)) return;
-  if (bridge.connected) void sendToApp({ url, finalUrl: url, filename: null, fileSize: -1, mime: null, referrer: info.pageUrl }).catch(() => {});
+  if (bridge.connected) void sendToApp({ url, finalUrl: url, filename: null, fileSize: -1, mime: null, incognito: tab?.incognito, referrer: info.pageUrl }).catch(() => {});
   else void launchProtocol(url);
 });
 
@@ -674,7 +700,7 @@ chrome.commands?.onCommand.addListener(async command => {
   if (isBlockedHost(url) || syncFailure === "blocked" && !bridge.connected) return;
   if (!bridge.connected) return launchProtocol(url);
   const response = await fetch(BRIDGE + "/download", {
-    method:"POST", body:JSON.stringify({token:bridge.token,url,requestHeaders:{},qualitySelected:false})
+    method:"POST", headers:await sendHeaders(tab.incognito), body:JSON.stringify({token:bridge.token,url,historyTitle:tab.incognito ? undefined : tab.title,requestHeaders:{},qualitySelected:false})
   });
   if (response.ok && !tab.incognito) remember(url,true);
 });
@@ -753,7 +779,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         try {
           const response = await fetch(`${BRIDGE}/download`, {
             method: "POST",
+            headers: await sendHeaders(_sender.tab?.incognito || message.privateTab),
             body: JSON.stringify({ token: bridge.token, url, requestHeaders: {},
+              historyTitle: _sender.tab?.incognito || message.privateTab ? undefined : (popup ? message.title : _sender.tab?.title),
               qualitySelected: !popup && message.qualitySelected === true &&
                 Number.isInteger(message.quality) && message.quality >= 0 && message.quality <= 16384,
               quality: message.quality, mediaSettings: message.mediaSettings }),
@@ -816,9 +844,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message?.type !== "send-to-app") return;
-  const task = bridge.connected
-    ? sendToApp({ url: message.url, finalUrl: message.url, filename: null, fileSize: -1, mime: null, referrer: null })
-    : launchProtocol(message.url);
+  const task = syncBridge().then(() => bridge.connected
+    ? sendToApp({ incognito: _sender.tab?.incognito || message.privateTab, url: message.url, finalUrl: message.url, filename: null, fileSize: -1, mime: null, referrer: null })
+    : launchProtocol(message.url));
   task.then(() => sendResponse({ ok: true })).catch(error => sendResponse({ ok: false, error: error.message }));
   return true;
 });

@@ -13,9 +13,9 @@ static CREATING_WINDOWS: LazyLock<Mutex<HashSet<String>>> =
 // somente aqui; o frontend preserva essa largura e altera apenas a altura
 // para detalhes, cancelamento e estados que precisam de mais espaço vertical.
 const LIVE_DOWNLOAD_WINDOW_WIDTH: f64 = 440.0;
-const HTTP_DOWNLOAD_WINDOW_HEIGHT: f64 = 220.0;
+const HTTP_DOWNLOAD_WINDOW_HEIGHT: f64 = 212.0;
 const TORRENT_DOWNLOAD_WINDOW_WIDTH: f64 = 552.0;
-const TORRENT_DOWNLOAD_WINDOW_HEIGHT: f64 = 354.0;
+const TORRENT_DOWNLOAD_WINDOW_HEIGHT: f64 = 316.0;
 
 // Dedupe por URL para impedir janelas de confirmação duplicadas da MESMA URL
 // disparadas em sequência por caminhos diferentes (paste, Enter, deep link,
@@ -142,7 +142,7 @@ pub async fn open_progress_window(app: AppHandle, id: String) -> Result<(), Stri
             &format!("media-progress-{id}"),
             "Download de mídia",
             460.0,
-            270.0,
+            254.0,
         );
     }
     let is_torrent = app
@@ -363,7 +363,7 @@ pub async fn open_complete_window(app: AppHandle, id: String) -> Result<(), Stri
             &format!("media-progress-{id}"),
             "Download de mídia",
             460.0,
-            270.0,
+            254.0,
         );
     }
     let label = format!("download-{}", id);

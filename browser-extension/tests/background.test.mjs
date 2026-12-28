@@ -70,6 +70,7 @@ async function loadBackground(
     },
     runtime: {
       id: "sf-test",
+      reload: testOptions.reload,
       getURL: path => `chrome-extension://sf-test/${path}`,
       getManifest: () => ({version:"0.3.8",...(testOptions.firefox ? {browser_specific_settings:{gecko:{id:"integration@sfdownloader.local"}}} : {})}),
       lastError: null,
@@ -102,7 +103,7 @@ async function loadBackground(
       if (testOptions.failSync) throw new Error("App closed");
       return {
         ok: true,
-        json: async () => ({ token: "token", themeLogo:testOptions.themeLogo, fileExts: testOptions.fileExts || [".ZIP"], blockedHosts: [] }),
+        json: async () => ({ token: "token", reloadVersion:testOptions.reloadVersion, themeLogo:testOptions.themeLogo, fileExts: testOptions.fileExts || [".ZIP"], blockedHosts: [] }),
       };
     }
     if (testOptions.failDownload && url.endsWith("/download")) return { ok: false, status: 503 };
@@ -113,7 +114,7 @@ async function loadBackground(
   const source = await readFile(new URL("../src/background.js", import.meta.url), "utf8");
   const youtubeSource = await readFile(new URL("../src/youtube-url.js", import.meta.url), "utf8");
   vm.runInNewContext(`${youtubeSource}\n${source}`, {
-    URL,
+    URL, AbortSignal,
     chrome,
     console,
     fetch,
@@ -502,4 +503,46 @@ test("explicit quality is marked for immediate download",async()=>{
   const request=JSON.parse(posted.at(-1).options.body);
   assert.equal(request.quality,1080);
   assert.equal(request.qualitySelected,true);
+});
+test("alarm reconnects without opening the popup and respects disabled capture", async () => {
+  for (const firefox of [false,true]) {
+    const options={firefox,failSync:true};
+    const {listeners,storageState,syncRequests}=await loadBackground(undefined,options);
+    assert.equal(storageState.connected,false);
+    options.failSync=false;
+    const wake=async()=>{listeners.alarm.first()({name:"sf-bridge-sync"});await new Promise(resolve=>setImmediate(resolve));};
+    await wake();
+    assert.equal(storageState.connected,true);
+    assert.ok(syncRequests.at(-1).signal instanceof AbortSignal);
+    storageState.captureEnabled=false;
+    const count=syncRequests.length;
+    await wake();
+    assert.equal(storageState.connected,false);
+    assert.equal(syncRequests.length,count);
+  }
+});
+
+test("send IDs distinguish repeated sends and skip private history", async()=>{
+  const {listeners,posted}=await loadBackground();
+  const send=incognito=>sendMessage(listeners.message.first(),{type:"social-download",url:"https://www.instagram.com/reel/ABC_123/"},{url:"https://www.instagram.com/",tab:{incognito},frameId:0});
+  await send(false);await send(false);await send(true);
+  const [a,b,c]=posted.map(p=>p.options.headers);
+  assert.ok(a["x-sf-instance-id"]);
+  assert.equal(a["x-sf-instance-id"],b["x-sf-instance-id"]);
+  assert.ok(a["x-sf-send-id"]);
+  assert.notEqual(a["x-sf-send-id"],b["x-sf-send-id"]);
+  assert.equal(c["x-sf-send-id"],undefined);
+});
+test("desktop reload requests affect only Chromium with a different version", async()=>{
+  for (const firefox of [false,true]) {
+    let count=0;
+    const opts={firefox,reload:()=>count++};
+    const {listeners}=await loadBackground(undefined,opts);
+    opts.reloadVersion="0.3.8";
+    await sendMessage(listeners.message.first(),{type:"bridge-status"});
+    assert.equal(count,0);
+    opts.reloadVersion="0.4.6";
+    await sendMessage(listeners.message.first(),{type:"bridge-status"});
+    assert.equal(count,firefox?0:1);
+  }
 });

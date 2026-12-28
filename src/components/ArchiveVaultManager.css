@@ -1,0 +1,26 @@
+.cfg-card.vault-launch{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;padding:14px 16px;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.vault-launch svg:first-child,.vault-dialog header>svg{color:var(--ember-solid)}
+.vault-launch svg:last-child,.vault-dialog header button{margin-left:auto}
+.vault-launch:hover{background:var(--surface-2)}
+dialog.vault-dialog{position:fixed;inset:0;margin:auto;width:min(490px,92vw);max-height:88vh;overflow:auto;box-sizing:border-box;padding:20px;background:var(--panel);color:var(--text);border:0;border-radius:16px;box-shadow:0 18px 56px #0005;font-size:13px}
+.vault-dialog::backdrop{background:#0007;backdrop-filter:blur(5px)}
+.vault-dialog :is(header,footer,li,.vault-tools,.vault-field,button){display:flex;align-items:center;gap:8px}
+.vault-dialog header{margin-bottom:14px}
+.vault-dialog h2{margin:0;font-size:20px}
+.vault-dialog button,.vault-dialog input{color:inherit;border:none;background:transparent;font:inherit}
+.vault-dialog button{cursor:pointer;padding:9px;border-radius:8px;font-weight:600;white-space:nowrap}
+.vault-dialog button:hover,.vault-dialog footer button{background:var(--surface-2)}
+.vault-dialog button:disabled{opacity:.5;cursor:default}
+.vault-dialog button.vault-primary,.vault-dialog button.vault-delete{background:color-mix(in srgb,var(--ember-solid) 24%,var(--surface));padding-inline:14px}
+.vault-dialog button.vault-delete,.vault-dialog [role=alert]{background:color-mix(in srgb,var(--st-failed) 22%,var(--panel))}
+.vault-dialog button:focus-visible,.vault-dialog .vault-field:focus-within,.vault-dialog label>input:focus-visible{outline:2px solid var(--ember-solid)}
+.vault-dialog .vault-field,.vault-dialog form label>input{display:flex;flex:1;min-width:0;background:var(--surface);border-radius:9px;padding-inline:10px}
+.vault-dialog input{min-width:0;width:100%;box-sizing:border-box;height:36px;outline:none}
+.vault-dialog form label{display:grid;gap:6px;margin:12px 0}
+.vault-dialog footer{justify-content:flex-end;margin-top:18px}
+.vault-dialog ul{list-style:none;margin:12px 0;padding:0;max-height:42vh;overflow:auto}
+.vault-dialog li{border-radius:10px;background:var(--surface);padding:9px 10px 9px 14px;margin-bottom:5px;gap:3px}
+.vault-dialog li>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.vault-dialog li span{display:block;white-space:pre-wrap;color:var(--text-2);margin-top:4px;user-select:text}
+.vault-dialog p{padding:12px;border-radius:8px;overflow-wrap:anywhere}
+.vault-dialog small{display:block;color:var(--text-2);line-height:1.5;font-size:12px}

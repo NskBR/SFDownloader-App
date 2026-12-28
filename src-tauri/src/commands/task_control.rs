@@ -465,7 +465,7 @@ pub async fn resume_owned(
             &format!("media-progress-{}", task.id),
             "Download de mídia",
             460.0,
-            270.0,
+            254.0,
         );
         let connection = database.connect()?;
         return downloads::find(&connection, &task.id)

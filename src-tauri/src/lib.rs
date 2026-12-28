@@ -318,6 +318,8 @@ pub fn run() {
             create_category_folders,
             browser_bridge::browser_extension_status,
             browser_bridge::set_browser_instance_enabled,
+            browser_bridge::request_browser_update,
+            browser_history::browser_send_history,
             browser_bridge::browser_extension_diagnostics,
             browser_bridge::update_extension_theme,
             commands::context_menu::show_download_context_menu,
@@ -363,6 +365,8 @@ pub fn run() {
             commands::scheduling::get_global_download_schedule,
             commands::scheduling::update_global_download_schedule,
             commands::windows::open_browser_integration_window,
+            commands::archive_vault::archive_vault,
+            commands::browser_extension::browser_icons,
             commands::browser_extension::get_extension_dir,
             commands::browser_extension::get_firefox_xpi_path,
             commands::system::open_folder,
@@ -403,6 +407,7 @@ pub fn run() {
         .expect("erro ao iniciar o SF Downloader");
 }
 mod browser_bridge;
+mod browser_history;
 mod commands;
 mod database;
 mod download;

@@ -176,7 +176,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
   useEffect(() => {
     const fit = async () => {
       await document.fonts?.ready.catch(() => {});
-      const targetHeight = cancelOpen ? 276 : detailsOpen ? 370 : 354;
+      const targetHeight = cancelOpen ? 276 : 316;
       const [innerSize, scaleFactor] = await Promise.all([
         appWindow.innerSize(),
         appWindow.scaleFactor(),
@@ -186,7 +186,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
         .catch(() => {});
     };
     void fit();
-  }, [detailsOpen, cancelOpen, status, error]);
+  }, [cancelOpen]);
 
   const notFoundCount = useRef(0);
 
@@ -472,10 +472,10 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
             <button className="tx-btn tx-push" onClick={()=>void service.revealInFolder(task.finalPath).finally(()=>appWindow.close())}><FolderOpen size={16}/>{t.common.openFolder}</button>
             <button className="tx-btn tx-primary" onClick={()=>void service.openFile(task.finalPath).finally(()=>appWindow.close())}><FileText size={16}/>{t.common.openFile}</button>
           </> : <>
-            <button className="tx-btn tx-push" onClick={()=>setCancelOpen(true)} disabled={busy}>{t.common.cancel}</button>
+            <button className="tx-btn tx-push" onClick={()=>isFailed?void appWindow.close():setCancelOpen(true)} disabled={busy}>{isFailed?t.common.close:t.common.cancel}</button>
             <button className="tx-btn tx-primary" disabled={busy || !!transportAction || (!isRunning && !isFailed && status!=="paused")} aria-busy={!!transportAction}
-              aria-label={transportAction?transportLabel:isRunning?t.downloads.pauseDownload:t.downloads.resumeDownload} onClick={()=>void pauseResume()}>
-              {isRunning?<Pause size={16}/>:<Play size={16}/>}{isRunning?(pt?"Pausar":"Pause"):(pt?"Retomar":"Resume")}
+              aria-label={transportAction?transportLabel:isFailed?(pt?"Tentar novamente":"Retry"):isRunning?t.downloads.pauseDownload:t.downloads.resumeDownload} onClick={()=>void pauseResume()}>
+              {isRunning?<Pause size={16}/>:<Play size={16}/>}{isFailed?(pt?"Tentar novamente":"Retry"):isRunning?(pt?"Pausar":"Pause"):(pt?"Retomar":"Resume")}
             </button>
           </>}
         </footer>
@@ -499,7 +499,7 @@ export function TorrentProgressWindow({ downloadId }: { downloadId: string }) {
             {detailsTab==="peers" ? <div className="dw-details-card torrent-connection-details">
               <TorrentPeerDetails details={connectionDetails} error={connectionError} formatBytes={bytes}/>
             </div> : <div className="dw-details-card">
-              <div className="dw-detail-row"><span className="dw-detail-label">Info hash</span><span className="dw-detail-val">{task.infoHash || "—"}</span></div>
+              <div className="dw-detail-row"><span className="dw-detail-label">Info hash</span><span className="dw-detail-val" title={task.infoHash || undefined}>{task.infoHash || "—"}</span></div>
               <div className="dw-detail-row"><span className="dw-detail-label">Recebido / total</span><span className="dw-detail-val">{bytes(downloaded)} / {bytes(total)}</span></div>
               <div className="dw-detail-row"><span className="dw-detail-label">Total enviado</span><span className="dw-detail-val">{bytes(totalUploaded)}</span></div>
               <div className="dw-detail-row"><span className="dw-detail-label">Ratio (enviado / recebido)</span><span className="dw-detail-val">{peerRatio(downloaded,totalUploaded)}</span></div>

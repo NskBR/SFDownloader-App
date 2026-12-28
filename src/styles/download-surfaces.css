@@ -71,3 +71,24 @@
     }
   }
 }
+
+/* Fixed-size progress and detail views share the same action positions. */
+.dw-window .dw-detail-row { flex-wrap:nowrap; gap:8px; flex-shrink:0 }
+.dw-window .dw-detail-label { flex-shrink:0 }
+.dw-window .dw-detail-val { white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis }
+.dw-window .dw-details-card { padding:6px 9px; gap:3px }
+.dw-window .dw-footer { min-height:44px; padding:5px 12px; flex-wrap:nowrap }
+.dw-window .dw-footer-actions { flex-wrap:nowrap }
+.dw-window .dw-footer-actions button { min-height:32px; padding:5px 9px; font-size:12px; white-space:nowrap }
+.dw-window .dw-file-badge { padding:5px }
+.dw-window.tx-shell .tx-chart { height:68px }
+.dw-window.tx-shell .tx-dashboard { margin:10px 16px 0 }
+.dw-window.tx-shell .tx-metrics { margin-top:12px }
+.dw-window.tx-shell .tx-foot { padding:9px 16px }
+.media-progress-card .media-footer { min-height:44px; padding:5px 12px }
+.media-progress-card .media-footer .media-button { min-height:32px; padding:5px 8px; font-size:12px; white-space:nowrap }
+.media-progress-card .media-header { min-height:50px; padding-block:5px }
+.media-progress-card .media-progress-content { padding-block:7px }
+.dw-window:not(.tx-shell) .dw-body { padding:6px 13px; gap:12px }
+.dw-window:not(.tx-shell) .dw-title { height:54px; padding:6px 8px 4px 13px }
+.dw-window:not(.tx-shell) .dw-right { gap:7px }

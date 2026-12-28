@@ -6,6 +6,16 @@
 > Versão da extensão analisada: **0.3.5**
 > Atualizado em: **07/09/2026**
 
+## 2.1.0 — Recursos selecionados para avaliação
+
+- [ ] Recuperar links expirados validando o arquivo antes de retomar.
+- [ ] Monitorar a área de transferência com ativação opcional.
+- [ ] Limpeza inteligente com revisão antes da exclusão.
+- [ ] Central de notificações com ações pendentes.
+- [ ] Prévia de mídia compatível durante o download.
+- [ ] Estatísticas por navegador com volume e contagens.
+- [ ] Fila inteligente com prioridade e reordenação manual.
+
 ## Próxima versão · 2.1.0 — Reconexão automática das extensões
 
 - [ ] Restabelecer a conexão sem recarregar a extensão ou a página quando o aplicativo voltar a responder, o navegador retomar a atividade ou o serviço da extensão despertar.

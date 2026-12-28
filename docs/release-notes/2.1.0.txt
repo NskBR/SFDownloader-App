@@ -1,0 +1,13 @@
+## Melhorias
+- Janelas de download — Os detalhes mantêm o tamanho da janela. Abrir pasta fica à esquerda e Abrir arquivo à direita em downloads comuns, mídias e torrents.
+- Extensões — A atualização começa no cartão do navegador. A versão 0.4.5 ainda precisa de uma atualização pelo navegador. No Firefox, confirme a instalação do pacote assinado.
+
+## Adições
+- Gerenciador de senhas — Em Configurações → Arquivos → Senhas de extração, cadastre, procure, edite ou exclua senhas por site ou nome.
+- Senha de extração — Marque o ícone de salvar ao iniciar o download. Clique no campo de senha para reutilizar ou excluir uma senha salva no Windows.
+- Tentar novamente — Reinicie um download com falha pela própria janela de progresso.
+- Histórico — Em Extensão → Histórico, veja o total recebido e os últimos 100 envios de cada perfil. A lista mostra apenas navegadores com histórico, mesmo depois de desconectados.
+- Histórico local — A contagem começa com os envios recebidos diretamente da extensão 0.4.6. Envios de abas privadas ficam de fora. Um envio não significa que o download foi concluído.
+
+## Correções
+- Reconexão — A extensão limita o tempo de espera das consultas e volta a tentar quando o aplicativo fica disponível. A captura desativada continua desativada.

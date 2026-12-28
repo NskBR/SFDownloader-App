@@ -1,3 +1,4 @@
+pub mod archive_vault;
 pub mod browser_extension;
 mod completion_sound;
 pub mod context_menu;

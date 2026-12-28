@@ -225,13 +225,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
   useEffect(() => {
     const fit = async () => {
       await document.fonts?.ready.catch(() => {});
-      const targetHeight = cancelOpen
-        ? 276
-        : detailsOpen
-          ? 370
-          : status === "failed" || status === "cancelled" || error
-            ? 222
-            : status === "downloading" ? 238 : 220;
+      const targetHeight = cancelOpen ? 276 : status === "downloading" ? 226 : 212;
       const [innerSize, scaleFactor] = await Promise.all([
         appWindow.innerSize(),
         appWindow.scaleFactor(),
@@ -241,7 +235,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
         .catch(() => {});
     };
     void fit();
-  }, [detailsOpen, cancelOpen, status, error]);
+  }, [cancelOpen, status]);
 
   useEffect(() => {
     let active = true;
@@ -363,6 +357,8 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
   }, [downloadId, task === null]);
 
   const pauseResume = async () => {
+    if (busy) return;
+    setBusy(true);
     setError(null);
     try {
       if (["pending", "downloading"].includes(status)) {
@@ -370,12 +366,12 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
         setStatus("paused");
         setSpeed(0);
       } else {
-        await service.resumeDownload(downloadId);
-        setStatus("downloading");
+        const resumed = await service.resumeDownload(downloadId);
+        setStatus(current => ["failed","cancelled","paused"].includes(current) ? resumed.status : current);
       }
     } catch (cause) {
       setError(String(cause));
-    }
+    } finally { setBusy(false); }
   };
 
   const cancel = async (deleteFiles: boolean) => {
@@ -577,21 +573,8 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                   {isActive && <span className="download-disk-write" title="Bytes gravados pelo aplicativo nos arquivos; pode incluir cache do Windows.">Escrita · {diskWriteSpeed===null?"—":`${bytes(diskWriteSpeed)}/s`}</span>}
                 </div>
 
-                {!isCompleted && !isFailed && (
-                      <button
-                        className="dw-btn-ghost dw-transport"
-                        title={
-                          isActive
-                            ? t.downloads.pauseDownload
-                            : t.downloads.resumeDownload
-                        }
-                        onClick={() => void pauseResume()}
-                      >
-                        {isActive ? <Pause /> : <Play />}
-                      </button>
-                    )}
                 <div className="dw-file-badge">
-                  <FileIcon extension={task.extension} width={64} height={74} />
+                  <FileIcon extension={task.extension} width={50} height={56} />
                 </div>
               </div>
 
@@ -622,19 +605,6 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
 {isCompleted ? (
               <div className="dw-footer-actions">
                 <button
-                  className="dw-btn-primary"
-                  onClick={async () => {
-                    try {
-                      await service.openFile(task.finalPath);
-                    } finally {
-                      void appWindow.close();
-                    }
-                  }}
-                >
-                  <FileText size={16} />
-                  {t.common.openFile}
-                </button>
-                <button
                   className="dw-btn-ghost"
                   onClick={async () => {
                     try {
@@ -647,15 +617,37 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                   <FolderOpen size={16} />
                   {t.common.openFolder}
                 </button>
+                <button
+                  className="dw-btn-primary"
+                  onClick={async () => {
+                    try {
+                      await service.openFile(task.finalPath);
+                    } finally {
+                      void appWindow.close();
+                    }
+                  }}
+                >
+                  <FileText size={16} />
+                  {t.common.openFile}
+                </button>
+              </div>
+            ) : isFailed ? (
+              <div className="dw-footer-actions">
+                <button className="dw-btn-ghost" disabled={busy} onClick={()=>void appWindow.close()}>{t.common.close}</button>
+                <button className="dw-btn-primary" disabled={busy} onClick={()=>void pauseResume()}>
+                  {t.common.back==="Voltar"?"Tentar novamente":"Retry"}
+                </button>
               </div>
             ) : (
-              <button
-                className="dw-btn-cancel"
-                onClick={() => setCancelOpen(true)}
-              >
-                <Ban size={15} />
-                {t.common.cancel}
-              </button>
+              <div className="dw-footer-actions">
+                <button className="dw-btn-ghost" disabled={busy} onClick={() => setCancelOpen(true)}>
+                  <Ban size={15} />{t.common.cancel}
+                </button>
+                <button className="dw-btn-primary" disabled={busy || !["pending","downloading","paused"].includes(status)} onClick={()=>void pauseResume()}>
+                  {status==="paused" ? <Play size={15}/> : <Pause size={15}/>}
+                  {status==="paused" ? t.downloads.resumeDownload : t.downloads.pauseDownload}
+                </button>
+              </div>
             )}
           </footer>
         </>
@@ -743,7 +735,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                 <span className="dw-detail-label">
                   {t.downloadWindow.destinationFolder}
                 </span>
-                <span className="dw-detail-val">{destination}</span>
+                <span className="dw-detail-val" title={destination}>{destination}</span>
               </div>
             </div>
           </div>

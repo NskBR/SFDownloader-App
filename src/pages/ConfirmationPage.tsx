@@ -2,12 +2,9 @@ import {
   Archive,
   ChevronDown,
   Download,
-  Eye,
-  EyeOff,
   FileText,
   FolderOpen,
   Globe,
-  LockKeyhole,
   Minus,
   Package,
   X,
@@ -30,6 +27,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { emit } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { ArchivePassword } from "../components/ArchivePassword";
+import { invoke } from "@tauri-apps/api/core";
 import { Toggle } from "../components/ui/Toggle";
 import { CustomSelect } from "../components/ui/CustomSelect";
 import { categoryForFile, downloadCategories } from "../domain/categories";
@@ -109,7 +108,7 @@ export function ConfirmationPage({ token }: { token: string }) {
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [autoExtract, setAutoExtract] = useState(false);
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [savePassword, setSavePassword] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("Outros");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
@@ -256,12 +255,21 @@ export function ConfirmationPage({ token }: { token: string }) {
         payload?.requestId,
         true,
         autoExtract,
-        isArchive && password.trim() ? password : undefined,
+        isArchive && autoExtract && password.trim() ? password : undefined,
         !isCustomFolder && (settings.autoOrganizeEnabled || settings.organizeFoldersOnDemand)
           ? selectedCategory
           : undefined,
         force,
       );
+      if (isArchive && autoExtract && savePassword && password.trim()) {
+        try {
+          await invoke("archive_vault", {action:"save", site:hostName, secret:password});
+        } catch {
+          window.alert(t.common.back==="Voltar"
+            ? "Download iniciado. Não foi possível salvar a senha. Verifique o cofre do Windows ou remova uma senha antiga."
+            : "Download started. Could not save the password. Check Windows Credential Manager or remove an older entry.");
+        }
+      }
       localStorage.removeItem(storageKey);
       setDuplicateOpen(false);
       close();
@@ -483,27 +491,9 @@ export function ConfirmationPage({ token }: { token: string }) {
                 </span>
               </div>
 
-              <div
-                className={`confirm-control-box box-password ${autoExtract ? "" : "is-disabled"}`}
-              >
-                <LockKeyhole className="field-icon" size={16} />
-                <input
-                  className="confirm-input-text"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  disabled={!autoExtract}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder={t.confirmation.passwordPlaceholder}
-                />
-                <button
-                  type="button"
-                  className="confirm-btn-eye"
-                  onClick={() => setShowPassword((value) => !value)}
-                  disabled={!autoExtract}
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
+              <ArchivePassword enabled={autoExtract} value={password} onChange={setPassword}
+                save={savePassword} onSave={setSavePassword} placeholder={t.confirmation.passwordPlaceholder}
+                pt={t.common.back==="Voltar"}/>
             </div>
           </div>
 

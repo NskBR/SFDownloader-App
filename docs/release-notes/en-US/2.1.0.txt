@@ -1,0 +1,13 @@
+## Improvements
+- Download windows — Details fit inside the progress window. Open folder stays on the left and Open file on the right for files, media and torrents.
+- Extensions — Start updates from the browser card. Version 0.4.5 still needs an update from the browser. Firefox requires confirmation of the signed package.
+
+## Additions
+- Password manager — In Settings → Files → Archive passwords, add, find, edit or delete passwords by site or name.
+- Archive passwords — Select the bookmark when starting a download. Click the password field to reuse or delete passwords saved in Windows.
+- Retry — Retry failed downloads directly from the progress window.
+- History — Open Extension → History to see the total received and the latest 100 requests from each profile. Only browsers with a history appear, even after disconnecting.
+- Local history — Counts start with requests received directly from extension 0.4.6. Private tabs are excluded. Sending a request does not mean the download finished.
+
+## Fixes
+- Reconnection — The extension now times out stalled checks and retries when the app becomes available. Disabled capture stays off.

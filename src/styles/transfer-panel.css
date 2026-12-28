@@ -107,6 +107,27 @@
   min-width:0;
   align-items:center;
 }
+.transfer-panel .transfer-protection-notice {
+  flex: none;
+  margin: 4px 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb,var(--text) 7%,transparent);
+  color: var(--text);
+  font-size: 12px;
+}
+.transfer-panel .transfer-protection-notice p { margin: 0 0 4px; }
+.transfer-panel .transfer-protection-notice button {
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.transfer-panel .transfer-protection-notice button:hover {
+  background: color-mix(in srgb,var(--text) 10%,transparent);
+}
 .transfer-panel .transfer-editor input {
   box-sizing:border-box;
   width:100%;

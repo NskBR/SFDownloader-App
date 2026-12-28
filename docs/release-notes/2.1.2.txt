@@ -1,0 +1,11 @@
+## Melhorias
+- Confirmação de download — Para extrair um RAR dividido automaticamente, informe a senha antes de iniciar. Se a proteção não for detectada, você também pode escolher “Sem senha”. A origem, o tamanho e o formato continuam visíveis.
+- Progresso — O aviso “Aguardando partes do arquivo” indica qual parte falta quando possível. O aplicativo verifica o conjunto novamente a cada parte concluída.
+- Extração — A tela de senha exibe um aviso para arquivos com OFME no nome e oferece um atalho para o Histórico de proteção do Windows.
+
+## Adições
+- RAR em partes — O SFDownloader agrupa volumes pelo nome e pela pasta de destino, com ou sem senha. Mesmo que os downloads terminem fora de ordem, a extração só começa após a confirmação da última parte e a verificação de toda a sequência. O aplicativo extrai o conjunto uma única vez, a partir da primeira parte.
+
+## Correções
+- Recuperação — O aplicativo diferencia partes ausentes, volumes corrompidos e senhas incorretas. Use “Nova senha” para tentar a extração novamente sem repetir os downloads.
+- Estabilidade — Corrigida uma falha que podia fechar o aplicativo durante a troca de volumes RAR.

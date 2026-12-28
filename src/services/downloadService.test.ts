@@ -9,6 +9,13 @@ const service = await import("./downloadService");
 describe("download service", () => {
   beforeEach(() => invoke.mockClear());
 
+  it("preserves the explicit passwordless choice when sending a multipart RAR", async () => {
+    await service.startDownload("https://example.test/game.part01.rar", defaultSettings, "D:/Archive", undefined, true, true, "");
+    expect(invoke).toHaveBeenCalledWith("start_download", {
+      input: expect.objectContaining({ autoExtract: true, archivePassword: "" }),
+    });
+  });
+
   it("organizes on demand without requesting creation of every category", async () => {
     const settings = { ...defaultSettings, autoOrganizeEnabled: false, organizeFoldersOnDemand: true };
     await service.startDownload("https://example.test/file.zip", settings);

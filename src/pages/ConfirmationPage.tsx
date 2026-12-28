@@ -36,6 +36,7 @@ import {
   hasCompletePreview,
   isArchivePreview,
   mergeHttpPreview,
+  multipartPrompt,
   previewDisplayExtension,
   previewFromTorrent,
 } from "../domain/confirmationPreview";
@@ -106,7 +107,8 @@ export function ConfirmationPage({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
-  const [autoExtract, setAutoExtract] = useState(false);
+  const [extractChoice, setAutoExtract] = useState<boolean | null>(null);
+  const [confirmedPlain, setConfirmedPlain] = useState(false);
   const [password, setPassword] = useState("");
   const [savePassword, setSavePassword] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("Outros");
@@ -223,7 +225,12 @@ export function ConfirmationPage({ token }: { token: string }) {
   );
 
   const close = () => void appWindow.close();
-  const isArchive = isArchivePreview(preview);
+  const pt = t.common.back === "Voltar";
+  const protectedArchive = preview?.archiveProtection === "protected";
+  const { multipart, plain, blocked } = multipartPrompt(preview?.fileName ?? "", protectedArchive, password, confirmedPlain);
+  const isArchive = multipart || isArchivePreview(preview);
+  const autoExtract = extractChoice ?? multipart;
+  const needsAnswer = autoExtract && blocked;
   const categories = [
     ...downloadCategories.map((item) => item.name),
     ...settings.customCategories.map((item) => item.name),
@@ -244,7 +251,7 @@ export function ConfirmationPage({ token }: { token: string }) {
   };
 
   const finish = async (force = false) => {
-    if (!preview) return;
+    if (!preview || needsAnswer) return;
     setBusy(true);
     setError(null);
     try {
@@ -255,7 +262,7 @@ export function ConfirmationPage({ token }: { token: string }) {
         payload?.requestId,
         true,
         autoExtract,
-        isArchive && autoExtract && password.trim() ? password : undefined,
+        isArchive && autoExtract && password.trim() ? password : plain && autoExtract ? "" : undefined,
         !isCustomFolder && (settings.autoOrganizeEnabled || settings.organizeFoldersOnDemand)
           ? selectedCategory
           : undefined,
@@ -484,17 +491,29 @@ export function ConfirmationPage({ token }: { token: string }) {
                   label={t.confirmation.autoExtract}
                   checked={isArchive && autoExtract}
                   onChange={setAutoExtract}
-                  disabled={!isArchive}
+                  disabled={!isArchive || needsAnswer}
                 />
                 <span className="toggle-label">
                   {t.confirmation.autoExtract}
                 </span>
               </div>
 
-              <ArchivePassword enabled={autoExtract} value={password} onChange={setPassword}
-                save={savePassword} onSave={setSavePassword} placeholder={t.confirmation.passwordPlaceholder}
-                pt={t.common.back==="Voltar"}/>
+              <ArchivePassword enabled={autoExtract} value={password} onChange={value => { setConfirmedPlain(false); setPassword(value); }}
+                save={savePassword} onSave={setSavePassword} placeholder={multipart ? (pt ? "Senha do arquivo" : "Archive password") : t.confirmation.passwordPlaceholder}
+                pt={pt} plain={plain}
+                onTogglePlain={multipart && !protectedArchive ? () => setConfirmedPlain(!plain) : undefined}/>
             </div>
+            {multipart && autoExtract && (
+              <div className="multipart-prompt" role="status">
+                <Info size={14} aria-hidden="true" />
+                <strong>{pt ? "RAR dividido" : "Multipart RAR"}</strong>
+                <span>{needsAnswer
+                  ? protectedArchive
+                    ? (pt ? "Informe a senha para iniciar e verificar as partes." : "Enter the password to start and check the volumes.")
+                    : (pt ? "Para iniciar, informe a senha ou marque “Sem senha”." : "Enter the password or choose “No password” to start.")
+                  : (pt ? "A extração começa quando todas as partes chegarem." : "Extraction starts once all volumes are available.")}</span>
+              </div>
+            )}
           </div>
 
           {/* 3. Rodapé Fixo */}
@@ -513,7 +532,7 @@ export function ConfirmationPage({ token }: { token: string }) {
               </button>
               <button
                 className="confirm-btn-start"
-                disabled={busy || loading || !preview}
+                disabled={busy || loading || !preview || needsAnswer}
                 onClick={() => void finish()}
               >
                 <Download size={18} />

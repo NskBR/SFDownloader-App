@@ -54,6 +54,24 @@ fn default_priority() -> i64 {
     1
 }
 
+// Empty is the explicit "Sem senha" choice. An omitted value means no answer.
+fn validate_archive_choice(name: &str, auto: bool, password: Option<&str>) -> Result<(), String> {
+    if auto && crate::download::extraction::multipart::part(name).is_some()
+        && !password.is_some_and(|p| p.is_empty() || !p.trim().is_empty())
+    {
+        return Err("RAR em partes: informe a senha ou confirme que o arquivo não tem senha.".into());
+    }
+    Ok(())
+}
+
+#[test]
+fn multipart_requires_an_explicit_choice() {
+    assert!(validate_archive_choice("jogo.part01.rar", true, None).is_err());
+    assert!(validate_archive_choice("jogo.part01.rar", true, Some("")).is_ok());
+    assert!(validate_archive_choice("jogo.part1.rar", true, Some("test212")).is_ok());
+    assert!(validate_archive_choice("jogo.rar", true, None).is_ok());
+}
+
 fn reject_duplicate(database: &Database, candidate: &CreateDownloadInput) -> Result<(), String> {
     let connection = database.connect()?;
     let duplicate = downloads::find_duplicate(&connection, candidate)
@@ -94,6 +112,7 @@ pub async fn queue_download(
         input.delete_archive_after_extract,
     )
     .await?;
+    validate_archive_choice(&prepared.input.file_name, input.auto_extract, input.archive_password.as_deref())?;
     prepared.input.priority = input.priority.clamp(0, 3);
     if !input.force {
         reject_duplicate(&database, &prepared.input)?;
@@ -161,6 +180,7 @@ pub async fn start_download(
         input.delete_archive_after_extract,
     )
     .await?;
+    validate_archive_choice(&prepared.input.file_name, input.auto_extract, input.archive_password.as_deref())?;
     prepared.input.priority = input.priority.clamp(0, 3);
     if !input.force {
         reject_duplicate(&database, &prepared.input)?;

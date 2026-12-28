@@ -1,6 +1,6 @@
 [package]
 name = "SFDownloader"
-version = "2.1.1"
+version = "2.1.2"
 description = "A modern desktop download manager"
 authors = ["SFDownloader Contributors"]
 edition = "2021"
@@ -38,6 +38,7 @@ sevenz-rust2 = { version = "0.21.2", features = ["aes256"] }
 flate2 = "1"
 tar = "0.4"
 unrar-ng = "0.7.7"
+tempfile = "3"
 drag = "2.1.1"
 librqbit = "9.0.1"
 
@@ -50,9 +51,11 @@ windows = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_Fou
 sevenz-rust2 = { version = "0.21.2", features = ["aes256", "compress"] }
 
 [patch.crates-io]
+unrar-ng = { path = "vendor/unrar-ng" }
 librqbit = { path = "vendor/librqbit" }
 
 [workspace]
+exclude = ["vendor/unrar-ng"]
 members = ["vendor/librqbit"]
 default-members = ["."]
 resolver = "2"

@@ -82,3 +82,8 @@ it("retries extraction without starting another download",async()=>{
  expect(mocks.retryArchiveExtraction).toHaveBeenCalledWith("one","test");
  expect(mocks.resumeDownload).not.toHaveBeenCalled();
 });
+
+it("shows the missing volume after the download completes", async () => {
+  renderFailure("Aguardando partes do arquivo · falta a parte 2", true);
+  expect(await screen.findByText(/falta a parte 2|missing part 2/)).toBeTruthy();
+});

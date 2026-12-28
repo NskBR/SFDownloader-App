@@ -94,3 +94,9 @@ export function isArchivePreview(preview: DownloadPreview | null): boolean {
   const extension = preview?.extension?.toLowerCase() ?? "";
   return ["zip", "7z", "rar", "tar", "gz", "tgz"].includes(extension);
 }
+
+export function multipartPrompt(name: string, protectedArchive: boolean, password: string, confirmedPlain: boolean) {
+  const multipart = /^.+\.part0*[1-9]\d*\.rar$/i.test(name);
+  const plain = multipart && !protectedArchive && confirmedPlain && !password.trim();
+  return { multipart, plain, blocked: multipart && !plain && !password.trim() };
+}

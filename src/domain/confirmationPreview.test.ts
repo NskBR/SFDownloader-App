@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  multipartPrompt,
   hasCompletePreview,
   isArchivePreview,
   mergeHttpPreview,
@@ -84,4 +85,14 @@ describe("confirmation preview", () => {
     expect(isArchivePreview(base)).toBe(true);
     expect(isArchivePreview({ ...base, extension: "mp4" })).toBe(false);
   });
+});
+
+it("requires an explicit multipart choice and refuses a passwordless protected RAR", () => {
+  for (const name of ["jogo.part1.rar", "JOGO.PART02.RAR"]) {
+    expect(multipartPrompt(name, false, " ", false).blocked).toBe(true);
+    expect(multipartPrompt(name, false, "", true).plain).toBe(true);
+    expect(multipartPrompt(name, true, "", true).blocked).toBe(true);
+    expect(multipartPrompt(name, true, "test212", false).blocked).toBe(false);
+  }
+  expect(multipartPrompt("single.rar", true, "", false).blocked).toBe(false);
 });

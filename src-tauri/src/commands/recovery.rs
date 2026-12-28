@@ -17,6 +17,7 @@ use tauri::{Emitter, State};
 
 #[tauri::command]
 pub async fn retry_archive_extraction(
+    app: tauri::AppHandle,
     database: State<'_, Database>,
     id: String,
     password: String,
@@ -35,6 +36,10 @@ pub async fn retry_archive_extraction(
         return Err("Informe a senha do arquivo.".into());
     }
     paths::validate_destructive_path(Path::new(&task.save_path), Path::new(&task.final_path))?;
+    if extraction::multipart::part(&task.file_name).is_some() {
+        extraction::multipart::handle(&app, &task, Some(Some(password)), true).await?;
+        return extraction::extraction_status(id).ok_or_else(|| "Resultado indisponível.".into());
+    }
     let outcome = extraction::extract_archive(task.final_path.clone(), Some(password)).await;
     let _ = extraction::take_extracted_size(&task.final_path);
     let message = match outcome {

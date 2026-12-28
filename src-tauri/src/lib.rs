@@ -377,6 +377,7 @@ pub fn run() {
             commands::browser_extension::get_firefox_xpi_path,
             commands::system::open_folder,
             commands::system::open_url,
+            commands::system::open_protection_history,
             commands::system::play_completion_sound,
             commands::system::import_completion_sound,
             commands::transfer::start_drag_folder,

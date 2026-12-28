@@ -43,6 +43,20 @@ pub fn open_folder(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn open_protection_history() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        std::process::Command::new("explorer.exe")
+            .arg("windowsdefender://fullhistory/")
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+    #[cfg(not(windows))]
+    Err("Protection History is available on Windows.".into())
+}
+
+#[tauri::command]
 pub fn open_url(url: String) -> Result<(), String> {
     let url = url.as_str();
     let parsed = Url::parse(url).map_err(|error| format!("URL inválida: {error}"))?;

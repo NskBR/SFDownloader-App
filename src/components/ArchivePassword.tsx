@@ -5,9 +5,9 @@ import {Bookmark,Eye,EyeOff,LockKeyhole,Trash2} from "lucide-react";
 import "./ArchivePassword.css";
 
 type Saved={id:string;site:string};
-type Props={enabled:boolean;value:string;onChange:(value:string)=>void;save:boolean;onSave:(save:boolean)=>void;placeholder:string;pt:boolean};
+type Props={enabled:boolean;value:string;onChange:(value:string)=>void;save:boolean;onSave:(save:boolean)=>void;placeholder:string;pt:boolean;plain?:boolean;onTogglePlain?:()=>void};
 
-export function ArchivePassword({enabled,value,onChange,save,onSave,placeholder,pt}:Props){
+export function ArchivePassword({enabled,value,onChange,save,onSave,placeholder,pt,plain,onTogglePlain}:Props){
   const root=useRef<HTMLDivElement>(null);
   const menu=useRef<HTMLDivElement>(null);
   const [visible,setVisible]=useState(false);
@@ -67,7 +67,11 @@ export function ArchivePassword({enabled,value,onChange,save,onSave,placeholder,
   return <div ref={root} className={"confirm-control-box box-password archive-field"+(enabled?"":" is-disabled")}>
     <LockKeyhole className="field-icon" size={16}/>
     <input className="confirm-input-text" autoComplete="off" type={visible?"text":"password"} value={value}
-      disabled={!enabled} onFocus={open} onClick={open} onChange={e=>{close();onChange(e.target.value);}} placeholder={placeholder}/>
+      disabled={!enabled} onFocus={open} onClick={open} onChange={e=>{close();onChange(e.target.value);}} aria-label={placeholder} placeholder={onTogglePlain && !value ? (pt ? "Senha" : "Password") : placeholder}/>
+    {onTogglePlain && !value && <button type="button" className="archive-plain" disabled={!enabled}
+      aria-pressed={plain} onClick={()=>{close();onTogglePlain();}}>
+      {plain && "✓ "}{pt ? "Sem senha" : "No password"}
+    </button>}
     <button type="button" className="confirm-btn-eye" disabled={!enabled} title={eye} aria-label={eye} onClick={()=>{close();setVisible(!visible);}}><Icon size={15}/></button>
     <button type="button" className="confirm-btn-eye" disabled={!enabled} title={label} aria-label={label} aria-pressed={save}
       onClick={()=>{close();onSave(!save);}}><Bookmark size={15} fill={save?"currentColor":"none"}/></button>

@@ -48,7 +48,7 @@ const input = (
   browserRequestId: browserRequestId || null,
   resumeSupport,
   autoExtract,
-  archivePassword: archivePassword || null,
+  archivePassword: archivePassword ?? null,
   selectedCategory: selectedCategory || null,
   force,
   priority: Math.max(
@@ -201,6 +201,7 @@ export const browserExtensionDiagnostics = (includeVersion=true) =>
   invoke<BrowserBridgeDiagnostics>("browser_extension_diagnostics",{includeVersion});
 export const extractionStatus = (id: string) =>
   invoke<string | null>("extraction_status", { id });
+export const openProtectionHistory = () => invoke<void>("open_protection_history");
 export const openUrl = (url: string) => invoke<void>("open_url", { url });
 export const setLaunchOnStartup = (enabled: boolean) =>
   invoke<void>("set_autostart", { enabled });

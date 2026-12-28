@@ -18,7 +18,15 @@ pub(crate) async fn run_auto_extraction(
     task: &DownloadTask,
     delete_archive: bool,
 ) -> (i64, i64) {
-    let Some(password) = crate::download::extraction::take(&task.id) else {
+    use crate::download::extraction::{self, multipart};
+    let request = extraction::take(&task.id);
+    if multipart::part(&task.file_name).is_some() {
+        return multipart::handle(app, task, request, false).await.unwrap_or_else(|error| {
+            extraction::save_result(&task.id, format!("Erro na extração: {error}"));
+            (0, 0)
+        });
+    }
+    let Some(password) = request else {
         return (0, 0);
     };
     update_state(

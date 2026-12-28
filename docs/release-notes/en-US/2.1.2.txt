@@ -1,0 +1,11 @@
+## Improvements
+- Download confirmation — Enter the password before starting a multipart RAR download with automatic extraction. If protection is not detected, you can also choose “No password”. The source, size and format stay visible.
+- Progress — The “Waiting for archive volumes” message identifies the missing part when possible. The app checks the set again each time a volume finishes downloading.
+- Extraction — The password screen shows a notice for filenames containing OFME and offers a shortcut to Windows Protection History.
+
+## Additions
+- Multipart RAR — SFDownloader groups volumes by name and destination folder, with or without a password. Even when downloads finish out of order, extraction waits until the last volume is confirmed and the entire sequence is verified. The app extracts the set once, starting with the first volume.
+
+## Fixes
+- Recovery — The app distinguishes missing volumes, damaged archives and incorrect passwords. Choose “New password” to retry extraction without downloading the files again.
+- Stability — Fixed a crash that could occur when switching RAR volumes.

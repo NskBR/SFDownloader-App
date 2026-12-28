@@ -230,10 +230,12 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
     void appWindow.setFocus().catch(() => {});
   }, []);
 
+  const showProtectionNotice = editor === "password" && /OFME/i.test(task?.fileName ?? "");
+
   useEffect(() => {
     const fit = async () => {
       await document.fonts?.ready.catch(() => {});
-      const targetHeight = cancelOpen ? 276 : 212;
+      const targetHeight = cancelOpen ? 276 : showProtectionNotice ? 304 : 212;
       const [innerSize, scaleFactor] = await Promise.all([
         appWindow.innerSize(),
         appWindow.scaleFactor(),
@@ -243,7 +245,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
         .catch(() => {});
     };
     void fit();
-  }, [cancelOpen]);
+  }, [cancelOpen, showProtectionNotice]);
 
   useEffect(() => {
     let active = true;
@@ -317,6 +319,9 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
 
     const stopRefresh = visibleInterval(fetchTask, task ? 3000 : 400);
 
+    const archiveListener = listen<[string, string]>("archive-status", ({ payload: [id, message] }) => {
+      if (active && id === downloadId) setExtraction(message);
+    });
     const listener = listen<DownloadProgress>(
       "download-progress",
       ({ payload }) => {
@@ -379,6 +384,7 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
     return () => {
       active = false;
       stopRefresh();
+      void archiveListener.then((dispose) => dispose());
       void listener.then((dispose) => dispose());
     };
   }, [downloadId, task === null]);
@@ -655,6 +661,8 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
                 onChange={event => {setValue(event.target.value);setActionError("");}}
                 onKeyDown={event => {if(event.key === "Escape" && !busy) dismissEditor();}} />
             </form>
+          ) : isCompleted && !warning && extraction?.startsWith("Aguardando partes do arquivo") ? (
+            <div className="transfer-notice" role="status"><span>{pt ? extraction : extraction.replace("Aguardando partes do arquivo · falta a parte", "Waiting for archive volumes · missing part")}</span></div>
           ) : isCompleted && !warning ? (
             <div className="transfer-destination" data-tooltip-overflow="" data-tooltip={destination}>
               <FolderOpen size={15}/><span>{destination}</span>
@@ -672,6 +680,18 @@ export function DownloadWindow({ downloadId }: { downloadId: string }) {
             </div>
           )}
 
+          {showProtectionNotice && (
+            <aside className="transfer-protection-notice">
+              <p>{pt ? "O nome do arquivo contém OFME. Consulte o histórico para verificar se o Microsoft Defender detectou algo." : "The filename contains OFME. Check Protection History for any Microsoft Defender detections."}</p>
+              <button type="button" onClick={() => {
+                void service.openProtectionHistory().catch(() => setActionError(pt
+                  ? "Abra Segurança do Windows → Histórico de proteção."
+                  : "Open Windows Security → Protection History."));
+              }}>
+                {pt ? "Abrir Histórico de proteção" : "Open Protection History"}
+              </button>
+            </aside>
+          )}
           <footer className="dw-footer">
             {editor ? (
               <div className="recovery-feedback" role="status" data-tooltip={actionError || undefined}>

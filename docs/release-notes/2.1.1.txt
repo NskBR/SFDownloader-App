@@ -10,6 +10,7 @@
 - Senha de extração — Se a senha estiver incorreta ou ausente, informe uma nova na própria janela e repita a extração sem baixar o arquivo de novo.
 
 ## Correções
+- Barra de título — Os botões de minimizar, maximizar e fechar mostram apenas os símbolos do estilo escolhido desde a abertura do aplicativo.
 - Lista de downloads — Os cards mantêm o espaçamento ao redimensionar a janela, sem precisar trocar de categoria.
 - Barra de tarefas do Windows — As janelas auxiliares usam a mesma identidade da janela principal para que o Windows possa agrupá-las no mesmo ícone.
 - Logo — A marca personalizada permanece centralizada e legível durante a atualização.

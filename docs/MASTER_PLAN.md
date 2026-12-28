@@ -6,6 +6,12 @@
 > Versão da extensão analisada: **0.3.5**
 > Atualizado em: **07/09/2026**
 
+## 2.1.1 — Janela de instalação da atualização
+
+- [ ] Corrigir ou redesenhar a janela “Instalando atualização…”. Na captura da 2.1.0, a logo aparece minúscula e deslocada para o canto superior esquerdo do indicador.
+- [ ] Manter a logo escolhida centralizada e legível durante toda a animação. Conferir o progresso e a reabertura automática do app.
+- [ ] Validar no Windows com as logos padrão e personalizada, temas claro e escuro e escalas de 100%, 125% e 150%.
+
 ## 2.1.0 — Recursos selecionados para avaliação
 
 - [ ] Recuperar links expirados validando o arquivo antes de retomar.
@@ -16,14 +22,14 @@
 - [ ] Estatísticas por navegador com volume e contagens.
 - [ ] Fila inteligente com prioridade e reordenação manual.
 
-## Próxima versão · 2.1.0 — Reconexão automática das extensões
+## 2.1.0 — Reconexão automática das extensões
 
 - [ ] Restabelecer a conexão sem recarregar a extensão ou a página quando o aplicativo voltar a responder, o navegador retomar a atividade ou o serviço da extensão despertar.
 - [ ] Limitar o tempo de espera da sincronização e repetir tentativas com intervalos progressivos, respeitando a captura desativada e as instâncias bloqueadas.
 - [ ] Confirmar a conexão por uma resposta recente do aplicativo. Manter o ícone, o painel da extensão e a lista de instâncias do aplicativo coerentes.
 - [ ] Reproduzir e investigar o caso do Brave em que o ícone indicava conexão, mas o painel pedia para abrir o aplicativo. Validar a recuperação no Chromium e Firefox após reiniciar o app e suspender o navegador, sem duplicar instâncias ou envios.
 
-## Próxima versão · 2.1.0 — Envios das extensões
+## 2.1.0 — Envios das extensões
 
 - [ ] Adicionar **Envios** ao modal de integração com navegadores do SFDownloader.
 - [ ] Exibir somente instâncias que já se conectaram e têm histórico de envios. Identificar navegador e perfil, inclusive após desconectar. Ocultar instâncias sem registros.
